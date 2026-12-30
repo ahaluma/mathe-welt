@@ -29,6 +29,10 @@ Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
 | Garten | Beete, Lichterketten und Zäune fortsetzen | Muster fortsetzen, Fehler finden, abbilden, übertragen |
 | Markt | Kisten beschriften, vergleichen, mit Münzen einkaufen | Ziffer und Menge, gleiche Menge anders gezeigt, Unterschied, Geld |
 
+Die Wiese hat drei Spielplätze (Körbe, Teich, Nest) und der Bahnhof zwei (Depot, Bahnsteig), die anderen
+Orte je einen. Regt sich dort nichts, spielt das Kind beim Hingehen etwas, das es schon kennt. Gesprochen
+wird nur an zwei Stellen, an denen das Zahlwort selbst dazugehört: bei Ziffern und bei der Uhr.
+
 Später möglich: zählen bis 20, Wege und Raster, einfache Bildtabellen. Bewusst nicht dabei sind
 Rechenaufgaben mit Zeichen (3 + 2 = ?), Stellenwert und alles, wofür das Kind lesen müsste.
 
@@ -57,10 +61,10 @@ und wirklicher Stufe je Fähigkeit; „ohne“ heißt, jedes Kind beginnt bei nu
 | Kind kann | Aufgaben | Sauber gelöst | Fehler | Ohne Erkennung | 2+ Stufen zu hoch |
 | --- | --- | --- | --- | --- | --- |
 | nichts | 5,5 | 24 % | 0,00 | 0,00 | 0 % |
-| 10 % der Stufen | 15,1 | 63 % | 0,25 | 0,31 | 1 % |
-| 25 % | 15,7 | 67 % | 0,61 | 0,77 | 2 % |
-| 50 % | 15,9 | 72 % | 0,97 | 1,56 | 5 % |
-| 75 % | 15,3 | 77 % | 0,91 | 2,33 | 5 % |
+| 10 % der Stufen | 15,0 | 63 % | 0,26 | 0,31 | 1 % |
+| 25 % | 15,5 | 66 % | 0,62 | 0,77 | 2 % |
+| 50 % | 15,8 | 71 % | 0,97 | 1,56 | 5 % |
+| 75 % | 15,3 | 77 % | 0,92 | 2,33 | 5 % |
 | alles | 11,1 | 93 % | 0,46 | 3,10 | 0 % |
 
 Die Erkennung hilft vor allem Kindern, die schon viel können. Bei Kindern mit wenig Vorwissen ist der
@@ -114,4 +118,7 @@ immer zur Kamera. Gebaut ist sie mit Three.js. Damit sie auch für Vierjährige 
 - Das Kind tippt, wohin die Figur gehen soll. Einen Steuerknüppel gibt es nicht.
 - Die Kamera folgt von selbst und schaut immer aus derselben Richtung.
 - An einem Spielort steht sie still und zeigt alles, was zur Aufgabe gehört.
+- Nichts hängt allein an der Farbe: Beim Sortieren hat jede Farbe ein eigenes Muster (Rot Streifen, Gelb
+  Punkte, Blau Sterne), und alles zum Anfassen hat eine dunkle Kontur. `test/kontrast.test.js` prüft das
+  mit simulierter Farbenblindheit.
 - Alles geht mit Antippen, Ziehen ist nur eine zweite Möglichkeit.

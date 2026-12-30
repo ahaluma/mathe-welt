@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as F from './formen.js';
+import * as D from './dinge.js';
 import { kulisse } from './kulisse.js';
 import { createRng } from '../core/uebernommen/random.js';
 import { gleite, hops, wackel, wachse } from './ablauf.js';
@@ -7,12 +8,22 @@ import { ton } from './ton.js';
 import { STATIONEN } from './stationen.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-export const RAND = 17.6; // so weit vom Mittelpunkt kann man laufen
+export const RAND = 30; // so weit vom Mittelpunkt kann man laufen
 export const TEICH = { mitte: V(-10, 0, -8.8), r: 4.9 };
-const GLEIS = 20.4;
+export const GLEIS = 33.5;
 const BLUMEN = [0xf4a6b7, 0xffffff, 0xf7c331, 0xb58be0, 0xe4513d, 0x7cc4f0];
 /** Höchstens so viel wächst je Ort. Danach bleibt das Tal, wie es ist. */
-const MAX = { sort: 40, 'one-to-one': 8, count: 10, 'number-sequence': 5, ordinal: 5 };
+const MAX = {
+  sort: 40,
+  'one-to-one': 8,
+  count: 10,
+  'number-sequence': 5,
+  ordinal: 5,
+  werkstatt: 9,
+  garten: 12,
+  baeckerei: 9,
+  markt: 9,
+};
 
 /** Das Tal: Landschaft, Dinge zum Anstupsen und alles, was durch die Hilfe des Kindes dazukommt. */
 export class Tal {
@@ -30,7 +41,10 @@ export class Tal {
       const g = new THREE.Group();
       g.position.copy(s.platz);
       scene.add(g);
-      return { ...s, g, ...s.baue(g) };
+      const da = s.baue(g);
+      // Um die Häuser geht man herum.
+      if (da.haus) this.hindernisse.push({ mitte: s.platz.clone().add(da.haus.position), r: 1.7 });
+      return { ...s, g, da };
     });
   }
 
@@ -39,7 +53,7 @@ export class Tal {
     const rng = createRng(11);
     kulisse(scene, { rng, teich: TEICH, plaetze: STATIONEN.map((s) => s.platz), gleis: GLEIS });
 
-    const baeume = [[-15.6, 3], [-16.2, 9.5], [-2.6, 14.6], [-4.2, -14.5], [5.4, -14.2], [15.8, 0.6], [4.6, 14.6], [-3.9, -5.4], [16.6, -4.4]]; // prettier-ignore
+    const baeume = [[-16.4, 1.2], [-17, 10.5], [-17.5, 14], [-5, -16], [5.8, -14.6], [16.4, 2.6], [5.4, 13.2], [-3.9, -4.4], [17.4, -6], [-20, -8], [-14, -18], [-28.5, 7.5], [-15, 21], [-8.5, 25], [4.8, 24.5], [20, 12], [25, 8.5], [24, -10], [12, -20], [0, -21], [21.5, 19]]; // prettier-ignore
     baeume.forEach(([x, z], i) => {
       const b = F.baum(i % 2 === 0);
       b.position.set(x, 0, z);
@@ -55,10 +69,18 @@ export class Tal {
     });
 
     // Pilze sind Trampoline.
-    this.pilze = [V(3.4, 0, 2.2), V(5.2, 0, 0.2), V(4.6, 0, 9.6)].map((p, i) => {
+    this.pilze = [
+      V(3.4, 0, 2.2),
+      V(5.2, 0, 0.2),
+      V(4.6, 0, 9.6),
+      V(-16, 0, -14),
+      V(-20, 0, 16),
+      V(19, 0, 7.5),
+      V(17, 0, -14),
+    ].map((p, i) => {
       const o = F.pilz();
       o.position.copy(p);
-      o.scale.setScalar(1 + i * 0.12);
+      o.scale.setScalar(1 + (i % 3) * 0.12);
       scene.add(o);
       this.spielzeuge.push({ obj: o, hoehe: 0.6, pilz: true, tipp: () => wackel(o) });
       return o;
@@ -149,6 +171,8 @@ export class Tal {
     } else if (skill === 'number-sequence') {
       neu = this.#neuerWagen();
       this.stelleZug(this.zug.winkel);
+    } else if (skill !== 'ordinal') {
+      neu = this.#neuesAmOrt(skill, i);
     } else {
       const [x, z] = [[15.7, -8.6], [14, -11], [11.9, -13.2], [9.4, -15.1], [6.7, -16.5]][i]; // prettier-ignore
       neu = F.haus(
@@ -163,6 +187,26 @@ export class Tal {
     }
     if (zeigen) wachse(neu, { dur: 0.9, delay: 0.5 });
     return neu;
+  }
+
+  /** An den neuen Orten wächst es im Bogen hinter dem Haus und an den Seiten. */
+  #neuesAmOrt(id, i) {
+    const { platz } = STATIONEN.find((s) => s.id === id);
+    const was = {
+      werkstatt: () => (i % 2 ? D.vogelhaus() : D.zaun()),
+      garten: () => D.pflanze(['tulpe', 'sonne', 'stern', 'glocke'][i % 4]),
+      baeckerei: () => D.torte(),
+      markt: () => D.kuerbis(),
+    }[id];
+    const o = was();
+    // Abwechselnd links und rechts, von der Mitte nach außen.
+    const seite = i % 2 ? 1 : -1;
+    const k = Math.floor(i / 2);
+    o.position.copy(platz).add(V(seite * (4.2 + (k % 3) * 1.25), 0, -4.4 - Math.floor(k / 3) * 1.2 + (k % 3) * 0.35));
+    if (id === 'garten') o.scale.setScalar(1.25);
+    this.scene.add(o);
+    this.spielzeuge.push({ obj: o, hoehe: 0.6, tipp: () => (ton.piep(), wackel(o)) });
+    return o;
   }
 
   /** Während die Enten Brot bekommen, dürfen keine anderen mitschwimmen: Das Kind zählt sie. */

@@ -179,6 +179,12 @@ export class Vorwissen {
     return this.nodes.reduce((l, n, i) => (n.skill === skill && p[i] >= VORWISSEN.usual ? Math.max(l, n.level) : l), 1);
   }
 
+  /** Ob das Kind Stufe 1 dieser Fähigkeit vermutlich schafft. */
+  likely(skill) {
+    const p = this.chances();
+    return this.nodes.some((n, i) => n.skill === skill && n.level === 1 && p[i] >= VORWISSEN.usual);
+  }
+
   #timesSeen(skill) {
     return this.seen.filter((s) => s.skill === skill).length;
   }

@@ -17,7 +17,7 @@ function solve(zug) {
   for (let i = 0; i < 50 && !zug.done; i++) {
     const s = zug.next();
     if (s.ring) expect(zug.ring()).toBe('fertig');
-    else expect(['liegt', 'passt', 'fertig']).toContain(zug.put(s.piece, s.target));
+    else expect(['liegt', 'passt', 'fertig'], zug.aufgabe.skill).toContain(zug.put(s.piece, s.target));
   }
   return zug;
 }
@@ -37,11 +37,40 @@ describe('Aufgaben', () => {
       if (a.check === 'glocke') expect(zug.ring()).toBe('falsch');
       else {
         const wrong = a.pieces.flatMap((p) => a.targets.filter((t) => !a.fits(p, t)).map((t) => [p.id, t.id]));
-        expect(wrong.length).toBeGreaterThan(0);
+        expect(wrong.length, a.skill).toBeGreaterThan(0);
         expect(zug.put(...wrong[0])).toBe('falsch');
       }
       solve(zug);
       expect(zug.result()).toMatchObject({ solved: true, mistakes: 1 });
+    });
+  });
+
+  it('jede der 39 Fähigkeiten hat eine Aktivität', () => {
+    expect(Object.keys(AUFGABEN).sort()).toEqual(Object.keys(skills).sort());
+  });
+
+  it('von jedem Durcheinander führt die Hilfe zur Lösung', () => {
+    every((a) => {
+      if (a.check !== 'glocke') return;
+      const rng = createRng(7);
+      const zug = new Spielzug(a);
+      for (const p of a.pieces) if (rng.next() < 0.6) zug.put(p.id, rng.pick(a.targets).id);
+      for (let i = 0; i < 60 && !zug.done; i++) {
+        const s = zug.next();
+        if (s.ring) zug.ring();
+        else if (s.back != null) zug.takeBack(s.back);
+        else zug.put(s.piece, s.target);
+      }
+      expect(zug.done, a.skill).toBe(true);
+    });
+  });
+
+  it('jedes Teil, das übrig bleiben darf, passt nirgends', () => {
+    every((a) => {
+      if (a.check !== 'stueck' || a.needs) return;
+      // Wäre ein Teil an zwei Plätzen richtig, könnte ein anderer Platz leer bleiben.
+      const zug = solve(new Spielzug(a));
+      expect(zug.placed.size, a.skill).toBe(zug.needed);
     });
   });
 
@@ -52,12 +81,12 @@ describe('Aufgaben', () => {
   });
 });
 
-describe('Der Prototyp mit fünf Fähigkeiten', () => {
+describe('Das ganze Spiel', () => {
   it('führt ein starkes Kind über Wochen, ohne dass die Angebote ausgehen', () => {
     const rng = createRng(4);
     const kind = new Kind(skills, { seed: 4, playable: spielbar });
-    for (let i = 0; i < 80; i++) {
-      const now = new Date(2026, 0, 5 + Math.floor(i / 5));
+    for (let i = 0; i < 700; i++) {
+      const now = new Date(2026, 0, 5 + Math.floor(i / 8));
       const offers = kind.offers({ now });
       // Ganz am Anfang regt sich nur ein Ort, der leichteste. Nach der Erkennung sind es immer drei.
       expect(offers.length).toBeGreaterThanOrEqual(kind.vorwissen ? 1 : 3);

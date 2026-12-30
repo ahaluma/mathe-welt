@@ -9,14 +9,24 @@ import { ablauf, gleite, hops, wackel } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
 import * as F from './formen.js';
 import { Tal } from './tal.js';
-import { STATIONEN } from './stationen.js';
+import { STATIONEN, ortVon } from './stationen.js';
 import * as speicher from './speicher.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TEMPO = 5.2; // Einheiten je Sekunde
 const TIPP = 12; // Pixel: weniger Bewegung ist ein Tipp, kein Ziehen
-const FAHRT = 16; // Sekunden für eine Runde mit dem Zug
+const FAHRT = 24; // Sekunden für eine Runde mit dem Zug
 const KAMERA = 14.7 * F.ANSICHT.nah; // Abstand zum Kind; der Blick geht immer von vorn oben nach Norden
+
+/** Ein dunkler Ring unter dem hellen: So hebt er sich von Wiese und Sand gleichermaßen ab. */
+function dunklerRing(innen, aussen) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(innen, aussen, 48),
+    new THREE.MeshBasicMaterial({ color: F.FARBE.tinte, transparent: true, opacity: 0.6, depthWrite: false }),
+  );
+  m.renderOrder = -2;
+  return m;
+}
 
 /**
  * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft ab,
@@ -38,6 +48,7 @@ export class Spiel {
     this.scene.add(this.kind3d, this.freund3d);
 
     this.zeiger = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); // prettier-ignore
+    this.zeiger.add(dunklerRing(0.25, 0.47));
     this.zeiger.rotation.x = -Math.PI / 2;
     this.zeiger.renderOrder = -1;
     this.zeiger.visible = false;
@@ -47,13 +58,14 @@ export class Spiel {
       this.tal.stationen.map((s) => {
         const m = new THREE.Mesh(
           new THREE.RingGeometry(3.1, 3.45, 48),
-          new THREE.MeshBasicMaterial({ color: 0xfff3a8, transparent: true, depthWrite: false }),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }),
         );
+        m.add(dunklerRing(3, 3.55));
         m.rotation.x = -Math.PI / 2;
         m.position.copy(s.platz).add(V(0, 0.035, 0.4));
         m.renderOrder = -1;
         this.scene.add(m);
-        return [s.skill, m];
+        return [s.id, m];
       }),
     );
 
@@ -89,6 +101,11 @@ export class Spiel {
     this.offers = new Map(this.kind.offers().map((o) => [o.skill, o]));
   }
 
+  /** Das Angebot, wegen dem sich an diesem Ort etwas regt. */
+  #angebot(station) {
+    return [...this.offers.values()].find((o) => ortVon[o.skill] === station.id);
+  }
+
   // ---- Größe und Kamera ----
 
   groesse() {
@@ -114,7 +131,7 @@ export class Spiel {
       ort = blick.clone().add(V(0, 5.5, 8).multiplyScalar(F.ANSICHT.nah));
     } else if (this.buehne) {
       const s = this.station;
-      const d = this.#abstand(s.breite + 0.4, 10.5 * F.ANSICHT.nah);
+      const d = this.#abstand(this.buehne.breite + 0.4, 10.5 * F.ANSICHT.nah);
       blick = s.platz.clone().add(V(0, 0.5, -0.4));
       ort = blick.clone().add(V(...F.ANSICHT.buehne).multiplyScalar(d));
     } else {
@@ -219,10 +236,10 @@ export class Spiel {
     this.zeiger.visible = true;
   }
 
-  geheZu(skill) {
+  geheZu(ort) {
     if (this.zustand !== 'welt') return;
     tonAn();
-    this.#geheZurStation(this.tal.stationen.find((s) => s.skill === skill));
+    this.#geheZurStation(this.tal.stationen.find((s) => s.id === ort));
   }
 
   #geheZurStation(s) {
@@ -232,12 +249,17 @@ export class Spiel {
   // ---- Aufgabe ----
 
   #beginne(station) {
-    const wahl = this.offers.get(station.skill) ?? this.kind.taskFor(station.skill);
+    const wahl = this.#angebot(station) ?? this.kind.taskAt(Object.keys(station.spiele));
     const aufgabe = neueAufgabe({ ...wahl, eased: wahl.eased ?? false }, this.rng);
     this.station = station;
     this.zug = new Spielzug(aufgabe, { onHelp: (stufe) => (this.hilfeWartet = stufe) });
-    this.buehne = station.buehne(aufgabe);
-    this.tal.zeigeEnten(station.skill !== 'one-to-one');
+    const spiel = station.spiele[aufgabe.skill];
+    const bleibt = spiel.mit?.(station.da) ?? [];
+    for (const o of station.da.weicht) o.visible = bleibt.includes(o);
+    station.da.regt(0);
+    this.buehne = spiel.buehne(station.g, aufgabe, station.da);
+    this.buehne.breite ??= station.breite;
+    this.tal.zeigeEnten(station.id !== 'teich');
     this.zustand = 'aufgabe';
     this.halt = null;
     this.gewaehlt = null;
@@ -250,8 +272,8 @@ export class Spiel {
       fig.rotation.y = x > 0 ? -0.9 : 0.9;
       return gleite(fig, nach, { dur: 0.6, hoch: 0.6 });
     };
-    an(this.kind3d, -station.breite - 0.1);
-    an(this.freund3d, station.breite + 0.1);
+    an(this.kind3d, -this.buehne.breite - 0.1);
+    an(this.freund3d, this.buehne.breite + 0.1);
     this.ui.aufgabe(true);
   }
 
@@ -275,10 +297,24 @@ export class Spiel {
     const frei = this.zug.aufgabe.check === 'glocke';
     const dinge = this.#teile()
       .filter(({ id }) => frei || !this.zug.placed.has(id))
-      .map(({ id, obj }) => ({ id, obj, p: this.#welt(obj.position).add(V(0, 0.35, 0)), r: 0.65 }));
+      .map(({ id, obj }) => ({
+        id,
+        obj,
+        p: this.#welt(obj.position).add(V(0, obj.userData.mitte ?? 0.35, 0)),
+        r: obj.userData.r ?? 0.65,
+      }));
     if (this.buehne.glocke)
       dinge.push({ glocke: true, p: this.#welt(this.buehne.glocke.position).add(V(0, 1.35, 0.2)), r: 0.9 });
-    const nah = this.#getroffen(x, y, dinge);
+    // Erst ein Teil antippen, dann das Ziel: So geht es auch ohne Ziehen. Ist eins gewählt, zählt das Ziel mit, und was dort liegt, ist nicht im Weg.
+    const wahl = this.gewaehlt;
+    const nah = this.#getroffen(
+      x,
+      y,
+      wahl == null
+        ? dinge
+        : [...dinge.filter((d) => !this.zug.placed.has(d.id)), ...this.#ziele().map((z) => ({ ...z, ziel: true }))],
+    );
+    if (nah?.ziel) return this.#lege(wahl, nah.id);
     if (nah?.glocke) return this.#laeute();
     if (nah) {
       this.zug.help.activity();
@@ -286,10 +322,12 @@ export class Spiel {
       ton.nimm();
       return;
     }
-    // Erst ein Teil antippen, dann das Ziel: So geht es auch ohne Ziehen.
-    if (this.gewaehlt == null) return;
-    const ziel = this.#getroffen(x, y, this.#ziele());
-    if (ziel) this.#lege(this.gewaehlt, ziel.id);
+    // Manches zeigt beim Antippen noch einmal, was darunter ist oder wie es klingt.
+    const tipps = (this.buehne.tipps ?? []).map((t) => ({ ...t, p: this.#welt(t.p) }));
+    const tipp = this.#getroffen(x, y, tipps);
+    if (!tipp) return;
+    this.zug.help.activity();
+    tipp.tipp();
   }
 
   #ziehe(x, y) {
@@ -320,8 +358,13 @@ export class Spiel {
   }
 
   #waehle(id) {
-    if (this.gewaehlt != null && this.gewaehlt !== id) this.buehne.teile.get(this.gewaehlt).position.y = 0;
+    if (this.gewaehlt != null && this.gewaehlt !== id)
+      this.buehne.teile.get(this.gewaehlt).position.y = this.#heimhoehe(this.gewaehlt);
     this.gewaehlt = id;
+  }
+
+  #heimhoehe(id) {
+    return this.buehne.teile.get(id).userData.heim.y;
   }
 
   #zurueck(id) {
@@ -337,7 +380,7 @@ export class Spiel {
     for (const { id } of this.zug.aufgabe.targets)
       this.zug.lying(id).forEach((teil, k) => {
         const obj = this.buehne.teile.get(teil);
-        const platz = this.buehne.liegt(id, k);
+        const platz = this.buehne.liegt(id, k, teil);
         if (obj.position.distanceTo(platz) > 0.05) gleite(obj, platz, { dur: 0.25, hoch: 0.2 });
       });
   }
@@ -352,7 +395,7 @@ export class Spiel {
     if (wie === 'liegt') {
       ton.leg();
       this.#ordne();
-      return gleite(obj, this.buehne.liegt(ziel, k), { hoch: 0.5, dur: 0.3 });
+      return gleite(obj, this.buehne.liegt(ziel, k, id), { hoch: 0.5, dur: 0.3 });
     }
     if (wie === 'falsch') {
       this.zustand = 'szene';
@@ -365,7 +408,7 @@ export class Spiel {
     }
     if (wie === 'fertig') this.zustand = 'szene';
     ton.passt();
-    await gleite(obj, this.buehne.liegt(ziel, k), { hoch: 0.4, dur: 0.3 });
+    await gleite(obj, this.buehne.liegt(ziel, k, id), { hoch: 0.4, dur: 0.3 });
     if (wie === 'fertig') await this.#geschafft();
   }
 
@@ -385,13 +428,12 @@ export class Spiel {
     this.ui.aufgabe(false);
     this.ui.hand(null);
     this.#melde(zug.result());
-    if (station.skill !== 'one-to-one' && station.skill !== 'count') ton.fertig();
     hops(this.kind3d, { mal: 3 });
     hops(this.freund3d, { mal: 3, delay: 0.1 });
     await this.buehne.fertig(zug);
     // Die Kamera zeigt, was dadurch im Tal gewachsen ist.
     this.tal.zeigeEnten(true);
-    const neu = this.tal.belohne(station.skill);
+    const neu = this.tal.belohne(station.waechst);
     this.#sichere();
     if (neu) {
       const ort = neu.userData.ort ?? neu.position;
@@ -425,6 +467,7 @@ export class Spiel {
     const { station } = this;
     for (const o of this.buehne.teile.values()) F.weg(o);
     this.buehne.ende?.();
+    for (const o of station.da.weicht) o.visible = true;
     this.tal.zeigeEnten(true);
     this.buehne = this.station = this.zug = this.halt = null;
     this.gewaehlt = null;
@@ -452,7 +495,7 @@ export class Spiel {
         const k = zug.lying(s.target).length;
         zug.put(s.piece, s.target);
         ton.leg();
-        await gleite(this.buehne.teile.get(s.piece), this.buehne.liegt(s.target, k), { hoch: 0.8, dur: 0.45 });
+        await gleite(this.buehne.teile.get(s.piece), this.buehne.liegt(s.target, k, s.piece), { hoch: 0.8, dur: 0.45 });
       }
     }
     this.zustand = 'aufgabe';
@@ -462,9 +505,15 @@ export class Spiel {
     if (offen() > 1) return this.#zeigeWo();
     const obj = this.buehne.teile.get(s?.piece ?? s?.back);
     if (!obj) return;
-    // Beim Einsteigen gibt es nur einen Gast; dort hüpft der richtige Wagen.
-    const wagen = zug.aufgabe.skill === 'ordinal' && this.buehne.teile.get('wagen' + s.target);
-    hops(wagen || obj, { mal: 3, hoch: 0.35 });
+    // Gibt es nur ein Teil und viele Ziele, hüpft das richtige Ziel.
+    const ziel = this.#einTeil() && this.buehne.zielding(s.target);
+    hops(ziel || obj, { mal: 3, hoch: 0.35 });
+  }
+
+  /** Ein einziges Teil und mehrere Ziele, wie beim Einsteigen: Hier wird das Ziel gewählt. */
+  #einTeil() {
+    const { pieces, targets } = this.zug.aufgabe;
+    return pieces.length === 1 && targets.length > 1;
   }
 
   /** Die Hand zeigt den Weg von den Teilen zum Ziel, nie welches Teil oder wie viele. */
@@ -473,7 +522,7 @@ export class Spiel {
     const frei = this.#teile().filter(({ id }) => !zug.placed.has(id));
     const punkte = [];
     if (frei.length) punkte.push(this.#welt(frei[Math.floor(frei.length / 2)].obj.userData.heim));
-    for (const z of this.#ziele()) if (zug.aufgabe.skill === 'ordinal' || punkte.length < 4) punkte.push(z.p);
+    for (const z of this.#ziele()) if (this.#einTeil() || punkte.length < 4) punkte.push(z.p);
     if (buehne.glocke && zug.placed.size) punkte.push(this.#welt(buehne.glocke.position).add(V(0, 1.2, 0)));
     // Ein einzelner Weg wird zweimal gezeigt.
     if (punkte.length === 2) punkte.push(...punkte);
@@ -573,7 +622,8 @@ export class Spiel {
     } else if (this.zustand === 'aufgabe') {
       if (!this.halt) this.zug.help.tick(dt * 1000);
       if (this.gewaehlt != null)
-        this.buehne.teile.get(this.gewaehlt).position.y = 0.3 + Math.abs(Math.sin(this.zeit * 5)) * 0.2;
+        this.buehne.teile.get(this.gewaehlt).position.y =
+          this.#heimhoehe(this.gewaehlt) + 0.3 + Math.abs(Math.sin(this.zeit * 5)) * 0.2;
       if (this.hilfeWartet != null && !this.halt) {
         const stufe = this.hilfeWartet;
         this.hilfeWartet = null;
@@ -585,12 +635,12 @@ export class Spiel {
     F.gehBewegung(this.freund3d, dt, freundTempo);
     this.zeiger.scale.setScalar(1 + Math.sin(this.zeit * 8) * 0.12);
     for (const s of this.tal.stationen) {
-      const regt = this.offers.has(s.skill) && this.zustand !== 'szene' && this.station !== s;
-      const kreis = this.kreise.get(s.skill);
+      const regt = Boolean(this.#angebot(s)) && this.zustand !== 'szene' && this.station !== s;
+      const kreis = this.kreise.get(s.id);
       kreis.visible = regt && !this.buehne;
       kreis.material.opacity = 0.55 + Math.sin(this.zeit * 3) * 0.3;
       // Alle paar Sekunden regt sich etwas, dann ist kurz Ruhe.
-      if (this.station !== s) s.regt(regt && this.zeit % 3.2 < 1.5 ? this.zeit : 0);
+      if (this.station !== s) s.da.regt(regt && this.zeit % 3.2 < 1.5 ? this.zeit : 0);
     }
     this.#kameraZiel(1 - Math.exp(-dt * (this.zustand === 'fahrt' ? 6 : 3.6)));
     this.#blasen();
@@ -623,7 +673,7 @@ export class Spiel {
 
   /** Steht das Kind, schaut der Freund zum nächsten Ort, an dem sich etwas regt. */
   #freundSchaut(dt) {
-    const orte = this.tal.stationen.filter((s) => this.offers.has(s.skill));
+    const orte = this.tal.stationen.filter((s) => this.#angebot(s));
     if (!orte.length) return;
     const p = this.freund3d.position;
     const nah = orte.reduce((a, b) => (a.platz.distanceTo(p) < b.platz.distanceTo(p) ? a : b)).platz;
@@ -634,7 +684,7 @@ export class Spiel {
 
   /** Blasen am Bildrand zeigen zu den Orten, die gerade nicht zu sehen sind. */
   #blasen() {
-    const orte = this.zustand === 'welt' ? this.tal.stationen.filter((s) => this.offers.has(s.skill)) : [];
+    const orte = this.zustand === 'welt' ? this.tal.stationen.filter((s) => this.#angebot(s)) : [];
     this.ui.blasen(
       orte.map((s) => {
         const p = this.aufSchirm(s.platz.clone().add(V(0, 0.8, 0)));
@@ -645,7 +695,7 @@ export class Spiel {
         const d = s.platz.clone().sub(this.kind3d.position);
         const k = Math.min((b / 2 - 52) / Math.abs(d.x || 0.01), (h / 2 - 52) / Math.abs(d.z || 0.01));
         return {
-          skill: s.skill,
+          id: s.id,
           zeichen: s.zeichen,
           drin,
           x: b / 2 + d.x * k,
@@ -662,6 +712,6 @@ export class Spiel {
   }
 }
 
-const RANDOST = 17.4; // Bahnsteig am Ring, ganz im Osten
+const RANDOST = 29.8; // Bahnsteig am Ring, ganz im Osten
 
 export { STATIONEN, skills };
