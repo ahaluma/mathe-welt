@@ -1,2 +1,19 @@
-# mathe-welt
-Offene Mathe-Spielwelt fuer Kinder von 4 bis 6 (Arbeitstitel)
+# Mathe-Welt (Arbeitstitel)
+
+Eine offene, fast wortlose Spielwelt, in der Kinder von 4 bis 6 Jahren Mathematik im Tun lernen.
+Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach passende Dinge an.
+
+| Dokument | Inhalt |
+| --- | --- |
+| [docs/konzept.md](docs/konzept.md) | Was für ein Spiel das wird und warum |
+| [docs/plan.md](docs/plan.md) | In welcher Reihenfolge es entsteht, und wann eine Etappe fertig ist |
+| [docs/uebernahme.md](docs/uebernahme.md) | Was aus slides&ice kommt und was nicht |
+
+**Stand:** Konzept und Lernkern. Es gibt noch nichts zu spielen.
+
+```sh
+npm install
+npm test          # alle Tests
+npm run simulate  # simulierte Kinder prüfen die Erkennung des Vorwissens
+npm run lint
+```

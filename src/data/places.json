@@ -1,0 +1,26 @@
+{
+  "wiese": {
+    "name": "Wiese am Teich",
+    "need": "Tiere kommen an und wollen Futter, Körbe und Verstecke"
+  },
+  "baeckerei": {
+    "name": "Bäckerei",
+    "need": "Bleche füllen, Kisten packen, gerecht verteilen"
+  },
+  "bahnhof": {
+    "name": "Bahnhof",
+    "need": "Wagen ordnen, Gleise ergänzen, der Zug soll fahren"
+  },
+  "werkstatt": {
+    "name": "Werkstatt",
+    "need": "Brücken, Treppen und Häuser aus passenden Teilen bauen"
+  },
+  "garten": {
+    "name": "Garten",
+    "need": "Beete, Lichterketten und Zäune in Mustern fortsetzen"
+  },
+  "markt": {
+    "name": "Markt",
+    "need": "Kisten beschriften, vergleichen und mit Münzen einkaufen"
+  }
+}
