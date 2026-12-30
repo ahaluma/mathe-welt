@@ -212,9 +212,9 @@ await page.waitForTimeout(500);
 await bild('welt-spaeter');
 await page.hover('#erwachsene');
 await page.mouse.down();
-await page.waitForTimeout(2300);
+// Gedrückt halten, bis die Seite da ist: Ohne Grafikkarte dauert ein Bild leicht eine Sekunde.
+await page.waitForSelector('#beobachtung table', { timeout: 20000 });
 await page.mouse.up();
-pruefe(await page.isVisible('#beobachtung table'), 'Die Beobachtungsseite öffnet sich nicht');
 await bild('beobachtung');
 console.log('ok Speichern und Beobachtung');
 
