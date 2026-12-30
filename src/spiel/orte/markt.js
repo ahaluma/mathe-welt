@@ -8,7 +8,7 @@ import { zuVielZuWenig } from './wiese.js';
 export const markt = {
   id: 'markt',
   waechst: 'markt',
-  platz: V(23, 0, 0),
+  platz: V(11.5, 0, -20),
   breite: 4.6,
   zeichen: '🍎',
   baue(g) {

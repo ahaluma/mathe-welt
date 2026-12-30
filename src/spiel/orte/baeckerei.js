@@ -59,7 +59,7 @@ const freunde = {
 export const baeckerei = {
   id: 'baeckerei',
   waechst: 'baeckerei',
-  platz: V(-1.5, 0, 17.5),
+  platz: V(-11.5, 0, 24),
   breite: 4.6,
   zeichen: '🥨',
   baue(g) {

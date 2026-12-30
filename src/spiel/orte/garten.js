@@ -12,7 +12,7 @@ const welle = async (dinge) => {
 export const garten = {
   id: 'garten',
   waechst: 'garten',
-  platz: V(12, 0, 21),
+  platz: V(11.5, 0, 24),
   breite: 4.7,
   zeichen: '🌷',
   baue(g) {

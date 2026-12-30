@@ -6,11 +6,12 @@ import { createRng } from '../core/uebernommen/random.js';
 import { gleite, hops, wackel, wachse } from './ablauf.js';
 import { ton } from './ton.js';
 import { STATIONEN } from './stationen.js';
+import { INSELN, anLand } from './inseln.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-export const RAND = 30; // so weit vom Mittelpunkt kann man laufen
-export const TEICH = { mitte: V(-10, 0, -8.8), r: 4.9 };
-export const GLEIS = 33.5;
+export const TEICH = { mitte: V(-31, 0, -7.8), r: 4.9 };
+export const GLEIS = 43;
+const BEET = V(-24.4, 0, 4.6); // hier blüht es, wenn die Körbe sortiert sind
 const BLUMEN = [0xf4a6b7, 0xffffff, 0xf7c331, 0xb58be0, 0xe4513d, 0x7cc4f0];
 /** Höchstens so viel wächst je Ort. Danach bleibt das Tal, wie es ist. */
 const MAX = {
@@ -25,7 +26,7 @@ const MAX = {
   markt: 9,
 };
 
-/** Das Tal: Landschaft, Dinge zum Anstupsen und alles, was durch die Hilfe des Kindes dazukommt. */
+/** Das Tal, also alle Inseln: Landschaft, Dinge zum Anstupsen und alles, was durch die Hilfe des Kindes dazukommt. */
 export class Tal {
   constructor(scene) {
     this.scene = scene;
@@ -53,38 +54,58 @@ export class Tal {
     const rng = createRng(11);
     kulisse(scene, { rng, teich: TEICH, plaetze: STATIONEN.map((s) => s.platz), gleis: GLEIS });
 
-    const baeume = [[-16.4, 1.2], [-17, 10.5], [-17.5, 14], [-5, -16], [5.8, -14.6], [16.4, 2.6], [5.4, 13.2], [-3.9, -4.4], [17.4, -6], [-20, -8], [-14, -18], [-28.5, 7.5], [-15, 21], [-8.5, 25], [4.8, 24.5], [20, 12], [25, 8.5], [24, -10], [12, -20], [0, -21], [21.5, 19]]; // prettier-ignore
-    baeume.forEach(([x, z], i) => {
-      const b = F.baum(i % 2 === 0);
-      b.position.set(x, 0, z);
-      b.scale.setScalar(0.85 + rng.next() * 0.35);
-      scene.add(b);
-      this.hindernisse.push({ mitte: V(x, 0, z), r: 0.7 });
-      const tipp = () => {
-        ton.raschel();
-        wackel(b.userData.krone, { stark: 0.18 });
-        if (i % 2 === 0) this.#apfelFaellt(b);
-      };
-      this.spielzeuge.push({ obj: b, hoehe: 2, tipp });
-    });
+    // Bäume je Landschaft, von der Inselmitte aus. Vor den Spielorten und Brücken bleibt es frei.
+    const herbst = [[0xe4713d, 0xf2935c, 0xb5562a], [0xf0b232, 0xf8cc62, 0xc98a1e], [0xc9482f, 0xe06a4d, 0x96331f]]; // prettier-ignore
+    const seiten = [[-8, -2.6], [7.9, -2.8], [-7.6, 3.6], [7.7, 3.4], [-3.3, -7.2], [3.4, -7.3]]; // prettier-ignore
+    const wo = {
+      wiese: [[-11.3, 1.6], [-9.7, -8.6], [1.8, -10.8], [-3, -11.7]],
+      wald: [...seiten, [-5.4, -6.4], [5.6, -6], [0, -7.9], [-9, 0.8], [8.9, 0.6]],
+      wueste: seiten,
+      schnee: [[10.2, -7.8], [-10.3, -4.6], [9.8, 6.4], [-5.6, 11], [6.5, 11]],
+      blumen: seiten.slice(2, 4),
+      herbst: seiten,
+    }; // prettier-ignore
+    for (const [insel, liste] of Object.entries(wo))
+      liste.forEach(([dx, dz], i) => {
+        const apfel = insel === 'wiese' || insel === 'blumen';
+        const b =
+          {
+            wald: () => (i % 3 === 1 ? F.baum(false) : F.tanne(false)),
+            schnee: () => F.tanne(true),
+            wueste: () => (i % 2 ? F.palme() : F.kaktus()),
+            herbst: () => F.baum(false, herbst[i % 3]),
+          }[insel]?.() ?? F.baum(true);
+        const p = INSELN[insel].mitte.clone().add(V(dx, 0, dz));
+        b.position.copy(p);
+        b.scale.setScalar(0.85 + rng.next() * 0.3);
+        scene.add(b);
+        this.hindernisse.push({ mitte: p, r: 0.7 });
+        const tipp = () => {
+          ton.raschel();
+          wackel(b.userData.krone, { stark: 0.18 });
+          if (apfel) this.#apfelFaellt(b);
+        };
+        this.spielzeuge.push({ obj: b, hoehe: 2, tipp });
+      });
 
-    // Pilze sind Trampoline.
-    this.pilze = [
-      V(3.4, 0, 2.2),
-      V(5.2, 0, 0.2),
-      V(4.6, 0, 9.6),
-      V(-16, 0, -14),
-      V(-20, 0, 16),
-      V(19, 0, 7.5),
-      V(17, 0, -14),
-    ].map((p, i) => {
-      const o = F.pilz();
-      o.position.copy(p);
-      o.scale.setScalar(1 + (i % 3) * 0.12);
-      scene.add(o);
-      this.spielzeuge.push({ obj: o, hoehe: 0.6, pilz: true, tipp: () => wackel(o) });
-      return o;
-    });
+    // Ein Schneemann, der wackelt und hüpft.
+    const mann = F.schneemann();
+    mann.position.set(21.6, 0, 3.4);
+    scene.add(mann);
+    this.hindernisse.push({ mitte: mann.position.clone(), r: 0.7 });
+    this.spielzeuge.push({ obj: mann, hoehe: 1, tipp: () => (ton.hops(), hops(mann, { mal: 2 })) });
+
+    // Pilze sind Trampoline. Der erste steht gleich hinter der Brücke zur Wiese.
+    this.pilze = [V(-17, 0, 3), V(-23.5, 0, 8.6), V(-19.6, 0, -23.4), V(-3.6, 0, -18.4), V(-5.8, 0, 27.4), V(6, 0, 27.6)].map(
+      (p, i) => {
+        const o = F.pilz();
+        o.position.copy(p);
+        o.scale.setScalar(1 + (i % 3) * 0.12);
+        scene.add(o);
+        this.spielzeuge.push({ obj: o, hoehe: 0.6, pilz: true, tipp: () => wackel(o) });
+        return o;
+      },
+    ); // prettier-ignore
 
     for (let i = 0; i < 3; i++) this.#neueEnte(false, i);
   }
@@ -154,15 +175,15 @@ export class Tal {
         const b = F.blume(BLUMEN[(i + k) % BLUMEN.length]);
         const a = n * 2.4;
         const r = 0.35 * Math.sqrt(n + 1);
-        b.position.set(-4.6 + Math.cos(a) * r, 0, 5 + Math.sin(a) * r);
+        b.position.copy(BEET).add(V(Math.cos(a) * r, 0, Math.sin(a) * r));
         neu.add(b);
       }
-      neu.userData.ort = V(-4.6, 0, 5);
+      neu.userData.ort = BEET;
       this.scene.add(neu);
     } else if (skill === 'one-to-one') neu = this.#neueEnte(true, i);
     else if (skill === 'count') {
       neu = F.kueken();
-      const heim = V(4.9 + (i % 5) * 0.75, 0, -12.2 + Math.floor(i / 5) * 1.1);
+      const heim = V(-19.8 + (i % 5) * 0.75, 0, -3.6 + Math.floor(i / 5) * 1.1);
       neu.position.copy(heim);
       this.scene.add(neu);
       this.kueken.push({ obj: neu, heim, a: i * 1.7 });
@@ -174,7 +195,7 @@ export class Tal {
     } else if (skill !== 'ordinal') {
       neu = this.#neuesAmOrt(skill, i);
     } else {
-      const [x, z] = [[15.7, -8.6], [14, -11], [11.9, -13.2], [9.4, -15.1], [6.7, -16.5]][i]; // prettier-ignore
+      const [x, z] = [[24, -13.4], [27, -14.6], [30, -14.9], [33, -14], [35.8, -12]][i]; // prettier-ignore
       neu = F.haus(
         [0xfbe3b4, 0xd8ecc4, 0xf9cfc0, 0xcfe3f5, 0xf5e0f0, 0xfff1c9][i],
         [0xe4513d, 0x3b7dd8, 0x4f9d4a][i % 3],
@@ -228,7 +249,7 @@ export class Tal {
     }
   }
 
-  /** Hält einen Punkt im Tal und außerhalb der Hindernisse. */
+  /** Hält einen Punkt an Land und außerhalb der Hindernisse. */
   begehbar(p) {
     for (const h of this.hindernisse) {
       const d = Math.hypot(p.x - h.mitte.x, p.z - h.mitte.z);
@@ -237,9 +258,6 @@ export class Tal {
       p.x = h.mitte.x + (p.x - h.mitte.x) * k;
       p.z = h.mitte.z + (d ? (p.z - h.mitte.z) * k : h.r);
     }
-    const d = Math.hypot(p.x, p.z);
-    if (d > RAND) p.multiplyScalar(RAND / d);
-    p.y = 0;
-    return p;
+    return anLand(p);
   }
 }

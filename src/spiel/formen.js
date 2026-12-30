@@ -629,13 +629,14 @@ export function schienen() {
   return m;
 }
 
-export function baum(apfel = false) {
+/** `laub`: Farbe der Krone, helle Tupfen, Striche. */
+export function baum(apfel = false, laub = [FARBE.wald, 0x67b558, 0x3f8540]) {
   const krone = new THREE.Group();
   krone.add(
-    bild('krone' + apfel, [-1.4, -1.1, 1.4, 1.5], (s) => {
-      for (const [x, y, r] of [[-0.75, -0.25, 0.6], [0.75, -0.25, 0.6], [0, -0.35, 0.7], [-0.5, 0.45, 0.68], [0.5, 0.45, 0.68], [0, 0.8, 0.62], [0, 0.1, 0.8]]) s.ei(FARBE.wald, x, y, r); // prettier-ignore
-      for (const [x, y, r] of [[-0.55, 0.62, 0.4], [0.1, 0.95, 0.38], [-0.8, -0.05, 0.3]]) s.ei(0x67b558, x, y, r); // prettier-ignore
-      s.strich(0x3f8540, 0.045, (x) => {
+    bild('krone' + apfel + laub[0], [-1.4, -1.1, 1.4, 1.5], (s) => {
+      for (const [x, y, r] of [[-0.75, -0.25, 0.6], [0.75, -0.25, 0.6], [0, -0.35, 0.7], [-0.5, 0.45, 0.68], [0.5, 0.45, 0.68], [0, 0.8, 0.62], [0, 0.1, 0.8]]) s.ei(laub[0], x, y, r); // prettier-ignore
+      for (const [x, y, r] of [[-0.55, 0.62, 0.4], [0.1, 0.95, 0.38], [-0.8, -0.05, 0.3]]) s.ei(laub[1], x, y, r); // prettier-ignore
+      s.strich(laub[2], 0.045, (x) => {
         for (const [a, b] of [[0.35, 0.3], [-0.2, 0.15], [0.7, -0.2], [-0.5, -0.45], [0.15, -0.5]]) {
           x.moveTo(a - 0.14, b);
           x.quadraticCurveTo(a, b - 0.13, a + 0.14, b);
@@ -667,6 +668,105 @@ export function baum(apfel = false) {
   g.userData.krone = krone;
   gibtFrei(g, krone.children[0], 1.9, 4.6);
   return schatten(g, 1.3, 0.6);
+}
+
+export function tanne(schnee = false) {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('tanne' + schnee, [-1.25, 0, 1.25, 3.5], (s) => {
+      for (const [y, b, h] of [[0, 1.2, 1.5], [0.85, 0.98, 1.4], [1.7, 0.75, 1.7]]) {
+        s.eck(0x3c8a5c, [-b, y], [0, y + h], [b, y]);
+        s.eck(0x2f7450, [0.1, y], [0, y + h], [b, y]);
+        if (schnee) s.eck(0xffffff, [-b * 0.5, y + h * 0.5], [0, y + h], [b * 0.5, y + h * 0.5], [b * 0.2, y + h * 0.38], [0, y + h * 0.5], [-b * 0.2, y + h * 0.38]);
+      }
+    }, { kontur: K }), // prettier-ignore
+  );
+  krone.position.set(0, 0.6, 0.05);
+  const g = papier(
+    bild('tannenstamm', [-0.2, 0, 0.2, 0.9], (s) => s.kasten(FARBE.stamm, -0.17, 0, 0.34, 0.9, 0.04)),
+    krone,
+  );
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 1.6, 5);
+  return schatten(g, 1.1, 0.5);
+}
+
+export function kaktus() {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('kaktus', [-1, 0, 1, 2.5], (s) => {
+      const f = 0x4f9d4a;
+      s.kasten(f, -0.85, 0.85, 0.34, 0.85, 0.17);
+      s.kasten(f, -0.85, 0.75, 0.8, 0.34, 0.17);
+      s.kasten(f, 0.5, 1.05, 0.34, 0.8, 0.17);
+      s.kasten(f, 0.05, 0.95, 0.79, 0.34, 0.17);
+      s.kasten(f, -0.33, 0, 0.66, 2.25, 0.3);
+      s.strich(0x3a7c38, 0.05, (x) => {
+        for (const a of [-0.13, 0.13]) {
+          x.moveTo(a, 0.2);
+          x.lineTo(a, 1.95);
+        }
+      });
+      for (const [x, y] of [[-0.16, 2.28], [0, 2.38], [0.16, 2.28]]) s.ei(0xf06a9b, x, y, 0.12);
+    }, { kontur: K }), // prettier-ignore
+  );
+  const g = papier(krone);
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 1.1, 3.6);
+  return schatten(g, 0.7, 0.3);
+}
+
+export function palme() {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('palmkrone', [-1.8, -1, 1.8, 1.1], (s) => {
+      for (const [x, y, f] of [[-1.7, -0.5, 0x3f8540], [1.7, -0.5, 0x3f8540], [-1.5, 0.45, FARBE.wald], [1.5, 0.45, FARBE.wald], [-0.5, 1.0, 0x67b558], [0.6, 1.0, 0x67b558]])
+        s.pfad(f, (c) => {
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(x * 0.5, y + 0.75, x, y);
+          c.quadraticCurveTo(x * 0.45, y + 0.15, 0, -0.1);
+        });
+      for (const [x, y] of [[-0.18, -0.2], [0.18, -0.18]]) s.ei(0x8a5a35, x, y, 0.17);
+    }, { kontur: K }), // prettier-ignore
+  );
+  krone.position.set(0.3, 2.75, 0.05);
+  const g = papier(
+    bild('palmstamm', [-0.35, 0, 0.55, 2.8], (s) => {
+      s.strich(0xb5834f, 0.3, (x) => {
+        x.moveTo(-0.1, 0.05);
+        x.quadraticCurveTo(-0.1, 1.5, 0.3, 2.7);
+      });
+      s.strich(0x8a5a35, 0.05, (x) => {
+        for (const [a, y] of [[-0.1, 0.5], [-0.07, 1], [0, 1.5], [0.12, 2]]) {
+          x.moveTo(a - 0.13, y);
+          x.lineTo(a + 0.13, y + 0.04);
+        }
+      });
+    }), // prettier-ignore
+    krone,
+  );
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 2, 4.6);
+  return schatten(g, 1.2, 0.5);
+}
+
+export function schneemann() {
+  return schatten(
+    papier(
+      bild('schneemann', [-0.8, 0, 0.8, 2.3], (s) => {
+        s.ei(0xffffff, 0, 0.6, 0.62);
+        s.ei(0xffffff, 0, 1.4, 0.44);
+        s.kasten(FARBE.tinte, -0.42, 1.72, 0.84, 0.1, 0.04);
+        s.kasten(FARBE.tinte, -0.27, 1.75, 0.54, 0.48, 0.05);
+        s.kasten(FARBE.rot, -0.4, 0.98, 0.8, 0.17, 0.08);
+        for (const x of [-0.15, 0.15]) auge(s, x, 1.48, 0.055);
+        s.eck(0xf2892e, [0, 1.42], [0.36, 1.34], [0, 1.3]);
+        for (const y of [0.45, 0.72]) s.ei(FARBE.tinte, 0, y, 0.06);
+      }, { kontur: K }), // prettier-ignore
+    ),
+    0.7,
+    0.3,
+  );
 }
 
 export function pilz() {
