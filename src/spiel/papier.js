@@ -5,6 +5,7 @@ import * as THREE from 'three';
  * Weil alle Ausschnitte parallel stehen, verdecken sie einander richtig und schneiden sich nie.
  */
 const PX = 150; // Pixel je Einheit
+export const KONTUR = '#2f2a3a'; // um alles, was das Kind anfassen kann: hebt es von jedem Boden ab
 const RAND = 0.045; // heller Papierrand um jeden Ausschnitt
 const zurKamera = new THREE.Quaternion();
 
@@ -156,8 +157,8 @@ function koernung() {
 }
 
 /** Zeichnet auf Papier: Farbe, leichter Schatten nach unten, Körnung und ein heller Schnittrand. */
-export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, steht = false } = {}) {
-  const luft = rand + 2 / px;
+export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, steht = false, kontur = 0 } = {}) {
+  const luft = rand + kontur + 2 / px;
   const c = document.createElement('canvas');
   c.width = Math.ceil((r - l + 2 * luft) * px);
   c.height = Math.ceil((o - u + 2 * luft) * px);
@@ -181,14 +182,24 @@ export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, ste
     form.width = c.width;
     form.height = c.height;
     const f = form.getContext('2d');
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * Math.PI * 2;
-      f.drawImage(c, Math.cos(a) * rand * px, Math.sin(a) * rand * px);
+    // Erst eine dunkle Kontur, wenn gewünscht, darauf der helle Rand.
+    for (const [weit, farbe] of [
+      [rand + kontur, KONTUR],
+      [rand, '#fffdf6'],
+    ].slice(kontur ? 0 : 1)) {
+      const umriss = document.createElement('canvas');
+      umriss.width = c.width;
+      umriss.height = c.height;
+      const g = umriss.getContext('2d');
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        g.drawImage(c, Math.cos(a) * weit * px, Math.sin(a) * weit * px);
+      }
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = farbe;
+      g.fillRect(0, 0, c.width, c.height);
+      f.drawImage(umriss, 0, 0);
     }
-    f.globalCompositeOperation = 'source-in';
-    f.fillStyle = '#fffdf6';
-    f.fillRect(0, 0, c.width, c.height);
-    f.globalCompositeOperation = 'source-over';
     f.drawImage(c, 0, 0);
     // Was am Boden steht wie eine Hügelkette, braucht unten keinen Rand.
     if (steht) f.clearRect(0, Math.floor(c.height - luft * px) - 1, c.width, c.height);

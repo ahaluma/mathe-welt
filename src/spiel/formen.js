@@ -20,6 +20,42 @@ export const FARBE = {
   grau: 0xa9a6b0,
 };
 
+/**
+ * Zu jeder Farbe gehört ein Muster. So lässt sich nach Farbe sortieren, auch wenn ein Kind die Farben nicht
+ * unterscheiden kann: Rot hat Streifen, Gelb Punkte, Blau Sterne.
+ */
+export const MUSTER = { rot: 0xffffff, gelb: 0x7a3f00, blau: 0xffffff };
+function maleMuster(s, color, r) {
+  const f = MUSTER[color];
+  if (f == null) return;
+  s.x.save();
+  s.x.globalCompositeOperation = 'source-atop';
+  if (color === 'rot')
+    s.strich(f, r * 0.17, (x) => {
+      for (let i = -3; i <= 3; i++) {
+        x.moveTo(-r * 1.4, r + (i * 0.62 - 1.0) * r);
+        x.lineTo(r * 1.4, r + (i * 0.62 + 1.0) * r);
+      }
+    });
+  else
+    for (let j = 0; j < 5; j++)
+      for (let i = -2; i <= 2; i++) {
+        const [a, b] = [(i + (j % 2) * 0.5) * r * 0.66, r * (0.3 + j * 0.42)];
+        if (color === 'gelb') s.ei(f, a, b, r * 0.12);
+        else {
+          const zacken = Array.from({ length: 10 }, (_, k) => {
+            const w = (k / 10) * Math.PI * 2 + Math.PI / 2;
+            const l = r * (k % 2 ? 0.085 : 0.2);
+            return [a + Math.cos(w) * l, b + Math.sin(w) * l];
+          });
+          s.eck(f, ...zacken);
+        }
+      }
+  s.x.restore();
+}
+
+const K = 0.022; // Breite der dunklen Kontur
+
 const FOV = 26;
 export const ANSICHT = {
   fov: FOV,
@@ -293,12 +329,12 @@ export const ei = () =>
       bild('ei', [-0.23, 0, 0.23, 0.58], (s) => {
         s.pfad(0xffe3bd, eiform);
         for (const [a, b] of [[-0.08, 0.38], [0.09, 0.28], [-0.04, 0.17], [0.05, 0.46]]) s.ei(0xe3b98a, a, b, 0.022); // prettier-ignore
-      }, { ton: 0.22 }), // prettier-ignore
+      }, { ton: 0.22, kontur: K }), // prettier-ignore
     ),
     0.26,
     0.15,
   );
-export const leeresEi = () => papier(bild('leeres-ei', [-0.23, 0, 0.23, 0.58], (s) => s.pfad('rgba(255,255,255,.6)', eiform), { rand: 0 })); // prettier-ignore
+export const leeresEi = () => papier(bild('leeres-ei', [-0.23, 0, 0.23, 0.58], (s) => s.pfad('rgba(255,255,255,.75)', eiform), { rand: 0.02, kontur: K })); // prettier-ignore
 
 export const apfel = () =>
   papier(
@@ -339,14 +375,14 @@ export function brot() {
             x.moveTo(a - 0.04, 0.18);
             x.lineTo(a + 0.03, 0.3);
           });
-      }),
+      }, { kontur: K }), // prettier-ignore
     ),
     0.36,
     0.18,
   );
 }
 
-/** Ein Klotz zum Sortieren. */
+/** Ein Klotz zum Sortieren. Graue Muster-Klötze haben kein Muster: Bei ihnen zählt nur Form oder Größe. */
 export function klotz({ color, shape, size }) {
   const r = { klein: 0.26, mittel: 0.39, gross: 0.56 }[size];
   const f = FARBE[color];
@@ -374,7 +410,8 @@ export function klotz({ color, shape, size }) {
       });
       s.ei(heller(f, 0.65), -r * 0.35, r * 1.4, r * 0.2, r * 0.14, 0.6);
     }
-  });
+    maleMuster(s, color, r);
+  }, { kontur: K }); // prettier-ignore
   return schatten(papier(b), r * 1.25, r * 0.7);
 }
 
@@ -393,7 +430,7 @@ export function korb() {
     s.pfad(0xa97746, wand);
     s.ei(0xa97746, 0, H, 0.98, 0.4);
     s.ei(0x7d5530, 0, H, 0.86, 0.3);
-  }, { tiefe: -DICK }); // prettier-ignore
+  }, { tiefe: -DICK, kontur: K }); // prettier-ignore
   const vorn = bild('korb-vorn', [-1, -0.32, 1, H + 0.02], (s) => {
     s.pfad(FARBE.holz, wand);
     s.x.save();
@@ -472,7 +509,7 @@ export function glocke() {
         x.quadraticCurveTo(0, -0.48, 0.29, -0.4);
       });
       s.ei(0xfff0b0, -0.12, -0.16, 0.045, 0.1, -0.2);
-    }),
+    }, { kontur: K }), // prettier-ignore
   );
   schelle.position.set(0.12, 1.74, 0.05);
   const g = papier(
@@ -549,7 +586,7 @@ export function wagen(color = FARBE.blau) {
       s.kasten(color, -b, 0.22, 2 * b, 0.6, 0.07);
       s.kasten(heller(color, 0.3), -b, 0.72, 2 * b, 0.1, 0.05);
       s.kasten(dunkler(color), -b, 0.22, 2 * b, 0.09, 0.04);
-    }, { tiefe: DICK }), // prettier-ignore
+    }, { tiefe: DICK, kontur: K }), // prettier-ignore
   ];
   const seite = wand('-seite', 0.58, (s) => (rad(s, -0.33), rad(s, 0.33)));
   const stirn = wand('-stirn', 0.46, (s) => [-0.38, 0.2].forEach((a) => s.kasten(T, a, 0, 0.18, 0.34, 0.05)));
@@ -560,9 +597,9 @@ export function wagen(color = FARBE.blau) {
 export const geist = () =>
   papier(
     bild('geist', [-0.58, 0, 0.58, 0.98], (s) => {
-      s.kasten('rgba(255,255,255,.45)', -0.56, 0.1, 1.12, 0.84, 0.1);
+      s.kasten('rgba(255,255,255,.7)', -0.56, 0.1, 1.12, 0.84, 0.1);
       s.x.setLineDash([0.13, 0.11]);
-      s.strich('#ffffff', 0.05, (x) => x.roundRect(-0.53, 0.13, 1.06, 0.78, 0.1));
+      s.strich(T, 0.055, (x) => x.roundRect(-0.53, 0.13, 1.06, 0.78, 0.1));
     }, { rand: 0, z: -0.15, ton: 0 }), // prettier-ignore
   );
 
@@ -697,7 +734,7 @@ export function tafel(draw, { w = 1.6, h = 1.2 } = {}) {
     s.x.transform(k, 0, 0, -k, -w / 2, h / 2);
     draw(s.x, w / k, 256);
     s.x.restore();
-  }, { ton: 0.04, rand: 0.03, px: 170 }); // prettier-ignore
+  }, { ton: 0.04, rand: 0.03, kontur: K, px: 170 }); // prettier-ignore
   const m = new THREE.Mesh(geometry, material);
   m.userData.eigen = true; // gehört nur diesem Schild und wird mit ihm freigegeben
   return m;

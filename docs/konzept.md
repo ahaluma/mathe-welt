@@ -114,4 +114,7 @@ immer zur Kamera. Gebaut ist sie mit Three.js. Damit sie auch für Vierjährige 
 - Das Kind tippt, wohin die Figur gehen soll. Einen Steuerknüppel gibt es nicht.
 - Die Kamera folgt von selbst und schaut immer aus derselben Richtung.
 - An einem Spielort steht sie still und zeigt alles, was zur Aufgabe gehört.
+- Nichts hängt allein an der Farbe: Beim Sortieren hat jede Farbe ein eigenes Muster (Rot Streifen, Gelb
+  Punkte, Blau Sterne), und alles zum Anfassen hat eine dunkle Kontur. `test/kontrast.test.js` prüft das
+  mit simulierter Farbenblindheit.
 - Alles geht mit Antippen, Ziehen ist nur eine zweite Möglichkeit.

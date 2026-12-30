@@ -18,6 +18,16 @@ const TIPP = 12; // Pixel: weniger Bewegung ist ein Tipp, kein Ziehen
 const FAHRT = 16; // Sekunden für eine Runde mit dem Zug
 const KAMERA = 14.7 * F.ANSICHT.nah; // Abstand zum Kind; der Blick geht immer von vorn oben nach Norden
 
+/** Ein dunkler Ring unter dem hellen: So hebt er sich von Wiese und Sand gleichermaßen ab. */
+function dunklerRing(innen, aussen) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(innen, aussen, 48),
+    new THREE.MeshBasicMaterial({ color: F.FARBE.tinte, transparent: true, opacity: 0.6, depthWrite: false }),
+  );
+  m.renderOrder = -2;
+  return m;
+}
+
 /**
  * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft ab,
  * Tippen wirkt nicht) und 'fahrt' (im Zug).
@@ -38,6 +48,7 @@ export class Spiel {
     this.scene.add(this.kind3d, this.freund3d);
 
     this.zeiger = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); // prettier-ignore
+    this.zeiger.add(dunklerRing(0.25, 0.47));
     this.zeiger.rotation.x = -Math.PI / 2;
     this.zeiger.renderOrder = -1;
     this.zeiger.visible = false;
@@ -47,8 +58,9 @@ export class Spiel {
       this.tal.stationen.map((s) => {
         const m = new THREE.Mesh(
           new THREE.RingGeometry(3.1, 3.45, 48),
-          new THREE.MeshBasicMaterial({ color: 0xfff3a8, transparent: true, depthWrite: false }),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }),
         );
+        m.add(dunklerRing(3, 3.55));
         m.rotation.x = -Math.PI / 2;
         m.position.copy(s.platz).add(V(0, 0.035, 0.4));
         m.renderOrder = -1;
