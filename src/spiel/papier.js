@@ -226,6 +226,14 @@ export function bild(name, feld, draw, { z = 0, tiefe = 0, ...wie } = {}) {
   return m;
 }
 
+/** Ein Bild, das es nur für dieses eine Ding gibt und das mit ihm freigegeben wird (`weg` in formen.js). */
+export function einzelbild(feld, draw, { tiefe = 0, ...wie } = {}) {
+  const { geometry, material } = male(feld, draw, wie);
+  const m = new THREE.Mesh(geometry, material);
+  Object.assign(m.userData, { tiefe, eigen: true });
+  return m;
+}
+
 /** Etwas Flaches am Boden. Es verdeckt nie, was darauf steht. */
 export function flach(name, feld, draw, { ebene = 0, ...wie } = {}) {
   const m = bild('flach-' + name, feld, draw, wie);

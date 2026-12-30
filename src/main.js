@@ -11,10 +11,10 @@ const ui = {
     if (p) $('hand').style.transform = `translate(${p.x}px, ${p.y}px)`;
   },
   blasen(liste) {
-    for (const [skill, b] of blasen) if (!liste.some((o) => o.skill === skill && !o.drin)) b.hidden = true;
+    for (const [id, b] of blasen) if (!liste.some((o) => o.id === id && !o.drin)) b.hidden = true;
     for (const o of liste) {
       if (o.drin) continue;
-      let b = blasen.get(o.skill);
+      let b = blasen.get(o.id);
       if (!b) {
         b = document.createElement('button');
         b.type = 'button';
@@ -22,8 +22,8 @@ const ui = {
         b.innerHTML = '<i></i><span></span>';
         b.querySelector('span').textContent = o.zeichen;
         b.setAttribute('aria-label', 'Dorthin laufen');
-        b.onclick = () => spiel.geheZu(o.skill);
-        blasen.set(o.skill, b);
+        b.onclick = () => spiel.geheZu(o.id);
+        blasen.set(o.id, b);
         document.body.append(b);
       }
       b.hidden = false;

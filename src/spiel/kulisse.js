@@ -42,13 +42,13 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
 
   grund(kreis(120), 0x8fcb62);
   const flecken = [];
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 60; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = Math.sqrt(rng.next()) * 34;
+    const r = Math.sqrt(rng.next()) * 50;
     flecken.push(fleck(Math.cos(a) * r, Math.sin(a) * r, rng.range(2, 5), rng.range(1.2, 3), 0.15));
   }
-  grund(flecken.slice(0, 13), 0x9dd570);
-  grund(flecken.slice(13), 0x83c158);
+  grund(flecken.slice(0, 30), 0x9dd570);
+  grund(flecken.slice(30), 0x83c158);
 
   // Wege von der Mitte zu den Orten, je als geschwungenes Band.
   const band = (b) =>
@@ -80,8 +80,8 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   // Der Schienenkreis um das Tal.
   grund(ring(gleis, 1.9), 0xd8cdb4);
   const schwellen = [];
-  for (let i = 0; i < 150; i++) {
-    const a = (i / 150) * Math.PI * 2;
+  for (let i = 0; i < 246; i++) {
+    const a = (i / 246) * Math.PI * 2;
     const c = Math.cos(a);
     const s = Math.sin(a);
     const ecke = (r, q) => new THREE.Vector2(c * (gleis + r) - s * q, s * (gleis + r) + c * q);
@@ -100,11 +100,11 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     for (const [a, h, f] of [[-0.14, 0.2, 0x6cae48], [0.13, 0.22, 0x6cae48], [0, 0.32, 0x5da03f]])
       s.eck(f, [a * 0.5 - 0.05, 0], [a * 1.6, h], [a * 0.5 + 0.05, 0]);
   }, { rand: 0 }); // prettier-ignore
-  const gras = new THREE.InstancedMesh(geometry.clone().rotateX(-0.55), material, 420);
+  const gras = new THREE.InstancedMesh(geometry.clone().rotateX(-0.55), material, 1000);
   const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 1000; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = Math.sqrt(rng.next()) * 32;
+    const r = Math.sqrt(rng.next()) * 46;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     gras.setMatrixAt(i, m4.makeScale(...Array(3).fill(frei(x, z, 4.4) ? rng.range(0.8, 1.5) : 0)).setPosition(x, 0, z));
@@ -129,9 +129,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     s.scale.setScalar(rng.range(0.8, 1.15));
     scene.add(s);
   }
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 110; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = Math.sqrt(rng.next()) * 24;
+    const r = Math.sqrt(rng.next()) * 37;
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
     if (!frei(x, z, 5) || Math.hypot(x, z) < 3) continue;
     const b = blume([0xffffff, 0xf4a6b7, FARBE.gelb][i % 3]);
@@ -158,9 +158,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   }
 
   // Der Waldrand hinter den Schienen.
-  for (let i = 0; i < 40; i++) {
-    const a = Math.PI * 0.95 + (i / 39) * Math.PI * 1.1;
-    const r = rng.range(23, 26.5);
+  for (let i = 0; i < 62; i++) {
+    const a = Math.PI * 0.95 + (i / 61) * Math.PI * 1.1;
+    const r = rng.range(36.2, 40);
     const b = baum();
     b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
     b.scale.setScalar(rng.range(0.9, 1.5));
@@ -187,9 +187,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     o.position.set(0, 0, z);
     scene.add(o);
   };
-  kette('huegel-fern', -44, 62, 9.5, 0xb4dcc0, 0.13);
-  kette('huegel-mitte', -36, 52, 6.2, 0x9bd08f, 0.19, 0x74b27a);
-  kette('huegel-nah', -29.5, 44, 3.2, 0x83c263, 0.24, 0x4f9a55);
+  kette('huegel-fern', -58, 88, 9.5, 0xb4dcc0, 0.13);
+  kette('huegel-mitte', -50, 76, 6.2, 0x9bd08f, 0.19, 0x74b27a);
+  kette('huegel-nah', -43, 66, 3.2, 0x83c263, 0.24, 0x4f9a55);
 
   for (const [x, y, k] of [
     [-22, 13, 1.6],
@@ -203,7 +203,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
         s.kasten(0xffffff, -1.5, 0.05, 3.1, 0.7, 0.35);
       }, { px: 60, ton: 0.06 }), // prettier-ignore
     );
-    w.position.set(x, y, -50);
+    w.position.set(x * 1.4, y, -64);
     w.scale.setScalar(k * 1.5);
     scene.add(w);
   }

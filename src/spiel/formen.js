@@ -25,7 +25,7 @@ export const FARBE = {
  * unterscheiden kann: Rot hat Streifen, Gelb Punkte, Blau Sterne.
  */
 export const MUSTER = { rot: 0xffffff, gelb: 0x7a3f00, blau: 0xffffff };
-function maleMuster(s, color, r) {
+export function maleMuster(s, color, r) {
   const f = MUSTER[color];
   if (f == null) return;
   s.x.save();
@@ -54,7 +54,7 @@ function maleMuster(s, color, r) {
   s.x.restore();
 }
 
-const K = 0.022; // Breite der dunklen Kontur
+export const K = 0.022; // Breite der dunklen Kontur
 
 const FOV = 26;
 export const ANSICHT = {
@@ -62,7 +62,7 @@ export const ANSICHT = {
   nah: Math.tan((21 * Math.PI) / 180) / Math.tan((FOV * Math.PI) / 360),
   // Im Norden senkt sich der Blick, bis die Hügel und der Himmel zu sehen sind.
   welt(z) {
-    const k = Math.min(1, Math.max(0, (-z - 6) / 11));
+    const k = Math.min(1, Math.max(0, (-z - 16) / 13));
     const a = ((34 - 13 * k) * Math.PI) / 180;
     return [0, Math.sin(a), Math.cos(a)];
   },
@@ -70,10 +70,10 @@ export const ANSICHT = {
   richte,
 };
 
-const T = FARBE.tinte;
-const dunkler = (hex, k = 0.82) => new THREE.Color(hex).multiplyScalar(k).getHex();
-const heller = (hex, k = 0.35) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff), k).getHex();
-const auge = (s, x, y, r = 0.06) => {
+export const T = FARBE.tinte;
+export const dunkler = (hex, k = 0.82) => new THREE.Color(hex).multiplyScalar(k).getHex();
+export const heller = (hex, k = 0.35) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff), k).getHex();
+export const auge = (s, x, y, r = 0.06) => {
   s.ei(T, x, y, r, r * 1.25);
   s.ei(0xffffff, x + r * 0.3, y + r * 0.45, r * 0.36);
 };
@@ -90,7 +90,8 @@ const gelenk = (x, y, z, b) => {
 
 /** Kind und Freund: Hampelfiguren, deren Gesicht zur Laufrichtung rutscht. */
 export function figur({ fell, bauch, kleid, ohren }) {
-  const fuchs = ohren === 'spitz';
+  const baer = ohren === 'rund';
+  const fuchs = ohren === 'spitz' || baer; // Kopf und Gesicht sind gleich gebaut, nur Ohren und Schweif nicht
   const wer = [fell, kleid, ohren].join('-');
   const bein = () =>
     bild('bein' + wer, [-0.13, -0.38, 0.17, 0.08], (s) => {
@@ -121,10 +122,16 @@ export function figur({ fell, bauch, kleid, ohren }) {
   });
   const kopfbild = bild('kopf' + wer, [-0.64, -0.42, 0.64, 0.84], (s) => {
     if (fuchs) {
-      for (const k of [-1, 1]) {
-        s.eck(fell, [k * 0.46, 0.12], [k * 0.4, 0.78], [k * 0.05, 0.38]);
-        s.eck(0x5a3a2c, [k * 0.385, 0.42], [k * 0.385, 0.68], [k * 0.21, 0.45]);
-      }
+      if (baer)
+        for (const k of [-1, 1]) {
+          s.ei(fell, k * 0.38, 0.36, 0.17);
+          s.ei(bauch, k * 0.38, 0.36, 0.09);
+        }
+      else
+        for (const k of [-1, 1]) {
+          s.eck(fell, [k * 0.46, 0.12], [k * 0.4, 0.78], [k * 0.05, 0.38]);
+          s.eck(0x5a3a2c, [k * 0.385, 0.42], [k * 0.385, 0.68], [k * 0.21, 0.45]);
+        }
       s.pfad(fell, (x) => {
         x.moveTo(0, 0.44);
         x.bezierCurveTo(0.4, 0.46, 0.6, 0.15, 0.55, -0.08);
@@ -176,7 +183,7 @@ export function figur({ fell, bauch, kleid, ohren }) {
   const koerper = new THREE.Group();
   koerper.add(beinL, beinR, rumpf, armL, armR, kopf);
   let schweif = null;
-  if (fuchs) {
+  if (fuchs && !baer) {
     schweif = gelenk(
       0,
       0.45,
@@ -402,6 +409,15 @@ export function klotz({ color, shape, size }) {
         x.lineTo(r * 1.05, r * 0.28);
         x.quadraticCurveTo(r * 0.7, r * 0.07, r * 0.3, r * 0.03);
       });
+    } else if (shape === 'quader') {
+      s.kasten(f, -r * 1.15, 0, r * 2, r * 0.95, 0.03);
+      s.eck(heller(f), [-r * 1.15, r * 0.95], [-r * 0.8, r * 1.35], [r * 1.2, r * 1.35], [r * 0.85, r * 0.95]);
+      s.eck(dunkler(f, 0.7), [r * 0.85, r * 0.95], [r * 1.2, r * 1.35], [r * 1.2, r * 0.4], [r * 0.85, 0]);
+    } else if (shape === 'walze') {
+      // Eine liegende Walze: So sieht man, dass sie rollt.
+      s.kasten(f, -r * 0.75, 0, r * 1.6, r * 1.5, 0.02);
+      s.ei(f, r * 0.85, r * 0.75, r * 0.32, r * 0.75);
+      s.ei(heller(f, 0.45), -r * 0.75, r * 0.75, r * 0.34, r * 0.75);
     } else {
       s.ei(f, 0, r, r);
       s.pfad(dunkler(f, 0.8), (x) => {
@@ -415,7 +431,7 @@ export function klotz({ color, shape, size }) {
   return schatten(papier(b), r * 1.25, r * 0.7);
 }
 
-const DICK = 0.55; // so weit steht die Vorderwand vor der Rückwand: Was darin liegt, steckt dazwischen
+export const DICK = 0.55; // so weit steht die Vorderwand vor der Rückwand: Was darin liegt, steckt dazwischen
 
 export function korb() {
   const H = 0.62;
@@ -527,7 +543,7 @@ export function glocke() {
   return schatten(g, 0.5, 0.28);
 }
 
-const rad = (s, x, r = 0.19) => {
+export const rad = (s, x, r = 0.19) => {
   s.ei(T, x, r, r);
   s.ei(0xd8d3cc, x, r, r * 0.45);
 };
@@ -746,6 +762,16 @@ export function punkte(n, look) {
   W[5] = [...W[4], [0, 0]];
   W[6] = [...W[4], [-1, 0], [1, 0]];
   if (look === 'wuerfel' && W[n]) return W[n].map(([x, y]) => [x * 0.55, y * 0.55]);
+  if (look === 'verstreut') {
+    // Ein festes Durcheinander: jede Menge sieht immer gleich unordentlich aus, nichts überlappt.
+    const feld = Array.from({ length: 12 }, (_, i) => [(i % 4) - 1.5, Math.floor(i / 4) - 1]);
+    const wert = (i) => (((i + 1) * 7 + n * 5) * 13) % 31;
+    return feld
+      .map(([x, y], i) => [wert(i), [x * 0.5 + (wert(i) / 31 - 0.5) * 0.18, y * 0.62 + (wert(i + 5) / 31 - 0.5) * 0.2]])
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, n)
+      .map(([, p]) => p);
+  }
   const perRow = 5;
   const rows = Math.ceil(n / perRow);
   return Array.from({ length: n }, (_, i) => {

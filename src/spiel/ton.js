@@ -26,7 +26,34 @@ function note(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.12, to = null }
   osc.stop(t + dur + 0.02);
 }
 
+const WORTE = [
+  'null',
+  'eins',
+  'zwei',
+  'drei',
+  'vier',
+  'fünf',
+  'sechs',
+  'sieben',
+  'acht',
+  'neun',
+  'zehn',
+  'elf',
+  'zwölf',
+];
+
 export const ton = {
+  /** Spricht ein Zahlwort, wo das Wort selbst die Aufgabe ist. Ohne deutsche Stimme bleibt es still. */
+  sage(zahl, einheit = '') {
+    const s = window.speechSynthesis;
+    const stimme = s?.getVoices().find((v) => v.lang.startsWith('de'));
+    if (!stimme) return;
+    s.cancel();
+    const wort = einheit && zahl === 1 ? 'ein' : WORTE[zahl];
+    const u = new SpeechSynthesisUtterance(`${wort} ${einheit}`.trim());
+    Object.assign(u, { voice: stimme, lang: stimme.lang, rate: 0.85 });
+    s.speak(u);
+  },
   schritt: () => note(190, { dur: 0.05, type: 'triangle', vol: 0.035 }),
   nimm: () => note(620, { dur: 0.08, to: 840 }),
   leg: () => note(420, { dur: 0.09, type: 'triangle', to: 300 }),

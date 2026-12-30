@@ -1,7 +1,7 @@
 /**
  * Spielt den gebauten Prototyp im Browser: jede Aufgabe auf jeder Stufe, erst mit einem Fehler, dann
  * richtig, mit Tippen und mit Ziehen. Vorher `npm run build`.
- *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch]   (--hoch: Handy hochkant)
+ *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--teil=1/4] [--nur=sort,count]   (--hoch: Handy hochkant)
  */
 import { createRequire } from 'node:module';
 
@@ -14,6 +14,12 @@ try {
 }
 const args = process.argv.slice(2);
 const hoch = args.includes('--hoch');
+// --teil=2/4: nur ein Viertel der Aufgaben, damit mehrere nebeneinander laufen können. --nur=a,b: nur diese.
+const [teil, teile] = (args.find((a) => a.startsWith('--teil='))?.slice(7) ?? '1/1').split('/').map(Number);
+const nur = args
+  .find((a) => a.startsWith('--nur='))
+  ?.slice(6)
+  .split(',');
 const bilder = args.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({
   channel: process.env.BROWSER_KANAL,
@@ -56,12 +62,10 @@ const wo = (was, id) =>
   page.evaluate(
     ([was, id]) => {
       const s = window.__spiel;
-      const p =
-        was === 'ziel'
-          ? s.buehne.ziel(id).clone()
-          : (was === 'teil' ? s.buehne.teile.get(id) : s.buehne.glocke).position.clone();
+      const obj = was === 'teil' ? s.buehne.teile.get(id) : s.buehne.glocke;
+      const p = was === 'ziel' ? s.buehne.ziel(id).clone() : obj.position.clone();
       p.add(s.station.platz);
-      p.y += was === 'glocke' ? 1.35 : 0.35;
+      p.y += was === 'glocke' ? 1.35 : (was === 'teil' && obj.userData.mitte) || 0.35;
       return s.aufSchirm(p);
     },
     [was, id],
@@ -81,7 +85,9 @@ const ziehe = async (a, b) => {
   await page.mouse.up();
 };
 
-const stufen = { sort: 3, 'one-to-one': 3, count: 5, 'number-sequence': 3, ordinal: 3 };
+const stufen = await page.evaluate(() =>
+  Object.fromEntries(Object.entries(window.__spiel.kind.skills).map(([id, s]) => [id, s.maxLevel])),
+);
 await bild('welt');
 
 async function spiele(skill, level, mitZiehen) {
@@ -89,14 +95,15 @@ async function spiele(skill, level, mitZiehen) {
     ([skill, level]) => {
       const s = window.__spiel;
       s.offers = new Map([[skill, { skill, level, eased: false }]]);
-      s.kind3d.position.copy(s.tal.stationen.find((x) => x.skill === skill).platz).z += 6;
-      s.geheZu(skill);
+      const ort = s.tal.stationen.find((x) => x.spiele[skill]);
+      s.kind3d.position.copy(ort.platz).z += 6;
+      s.geheZu(ort.id);
     },
     [skill, level],
   );
   await bis('aufgabe');
   await vor(3);
-  if (level === 1 || level === stufen[skill]) await bild(`${skill}-${level}`);
+  await bild(`${skill}-${level}`);
   const zug = () =>
     page.evaluate(() => {
       const { zug } = window.__spiel;
@@ -152,13 +159,26 @@ async function spiele(skill, level, mitZiehen) {
 }
 
 const start = Date.now();
-for (const [skill, max] of Object.entries(stufen)) for (let l = 1; l <= max; l++) await spiele(skill, l, l % 2 === 0);
+const alle = Object.entries(stufen).filter(([skill], i) => (nur ? nur.includes(skill) : i % teile === teil - 1));
+const kaputt = [];
+for (const [skill, max] of alle)
+  for (let l = 1; l <= max; l++)
+    await spiele(skill, l, l % 2 === 0).catch(async (e) => {
+      // Weiterspielen, damit ein Lauf alles zeigt, was nicht geht.
+      kaputt.push(`${skill} ${l}: ${e.message}`);
+      console.log(`FEHLER ${kaputt.at(-1)}`);
+      await bild(`FEHLER-${skill}-${l}`);
+      await page.reload();
+      await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+    });
+if (teil > 1 || nur) await ende();
 
 // Hilfe: Wer nichts tut, bekommt am Ende alles bis auf den letzten Schritt gezeigt.
 await page.evaluate(() => {
   const s = window.__spiel;
   s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
-  s.geheZu('sort');
+  s.kind3d.position.set(-10.5, 0, 13);
+  s.geheZu('koerbe');
 });
 await bis('aufgabe');
 await vor(45);
@@ -174,7 +194,7 @@ pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück 
 console.log('ok Hilfe und Weggehen');
 
 // Zug fahren und auf dem Pilz hüpfen.
-await page.evaluate(() => window.__spiel.kind3d.position.set(17, 0, 2));
+await page.evaluate(() => window.__spiel.kind3d.position.set(29, 0, 2));
 await vor(3);
 const zugOrt = await page.evaluate(() =>
   window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
@@ -218,6 +238,11 @@ await page.mouse.up();
 await bild('beobachtung');
 console.log('ok Speichern und Beobachtung');
 
-await browser.close();
-pruefe(!fehler.length, 'Fehler im Browser');
-console.log(`Alles gespielt in ${Math.round((Date.now() - start) / 1000)} s`);
+await ende();
+
+async function ende() {
+  await browser.close();
+  console.log(`${alle.length} Fähigkeiten gespielt in ${Math.round((Date.now() - start) / 1000)} s`);
+  if (fehler.length) console.log(`Fehler im Browser:\n${fehler.join('\n')}`);
+  process.exit(kaputt.length || fehler.length ? 1 : 0);
+}

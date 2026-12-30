@@ -8,7 +8,7 @@ unterschiedlich entwickeln sollen.
 | --- | --- | --- |
 | Lernmodell, Fähigkeitenbaum, Denkfallen, Hilfestufen, gestellte Fragen, Zufall (`src/core/uebernommen/`) | übernommen, unverändert | 1 |
 | Fähigkeiten (`skills.json`) | übernommen ohne die Zaubermaschine, ergänzt um Bereich und Ort | 1 |
-| Stufen und Zahlenbereiche der Aufgaben | je Aktivität übernommen; die Situationen und die Prüfung der Lösbarkeit sind neu (`src/aufgaben/`) | 2 bis 4 |
+| Stufen und Zahlenbereiche der Aufgaben | je Aktivität übernommen; die Situationen und die Prüfung der Lösbarkeit sind neu (`src/aufgaben/`); alle 39 Fähigkeiten sind da | 2 bis 4 |
 | Töne, Sprache, Speicher und Sicherung, Profile, Spielzeit | übernehmen und anpassen | 3 und 5 |
 | Offline-Betrieb, Prüfungen vor jeder Veröffentlichung, Browser-Tests | übernehmen und anpassen | 2 und 5 |
 | Automaten und Brücken | als Ideen, neu gestaltet | 2 bis 4 |

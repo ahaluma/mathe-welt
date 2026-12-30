@@ -23,6 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         bild: ['', '--hoch']
+        teil: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +34,6 @@ jobs:
       - run: npm run build
       # Chrome ist auf den Rechnern von GitHub schon da.
       - run: npm i --no-save playwright@1.66.1
-      - run: npm run test:e2e -- ${{ matrix.bild }}
+      - run: npm run test:e2e -- ${{ matrix.bild }} --teil=${{ matrix.teil }}/4
         env:
           BROWSER_KANAL: chrome

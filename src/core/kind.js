@@ -1,6 +1,7 @@
 import { createLearner, dayNumber, recordTask, isClean, isEased, levelOf } from './uebernommen/learner.js';
 import { Vorwissen, applyKnown, correctPlaced } from './vorwissen.js';
 import { offersFor } from './angebote.js';
+import { openSkills } from './uebernommen/skills.js';
 
 /**
  * Ein Kind im Spiel: Die Welt fragt nach Angeboten und meldet, was gespielt wurde. Ob das Vorwissen
@@ -27,6 +28,19 @@ export class Kind {
   taskFor(skill) {
     if (this.vorwissen) return { skill, level: this.vorwissen.levelFor(skill), eased: false };
     return { skill, level: levelOf(this.learner, skill), eased: isEased(this.learner, skill) };
+  }
+
+  /**
+   * Was an einem Ort mit mehreren Fähigkeiten drankommt, wenn sich dort gerade nichts regt: eine, die schon
+   * offen oder gelernt ist, und davon die, die am längsten nicht dran war. Ist noch keine offen, die erste.
+   */
+  taskAt(ids) {
+    const kann = this.vorwissen
+      ? ids.filter((id) => this.vorwissen.likely(id))
+      : ids.filter((id) => this.learner.skills[id].attempts > 0 || openSkills(this.skills, this.learner).includes(id));
+    const zuletzt = this.vorwissen ? this.vorwissen.seen.map((s) => s.skill) : this.learner.history.map((r) => r.skill);
+    const wahl = kann.filter(this.playable).sort((a, b) => zuletzt.lastIndexOf(a) - zuletzt.lastIndexOf(b));
+    return this.taskFor(wahl[0] ?? ids[0]);
   }
 
   /** result: wie bei `recordTask`; `difficulty` ist die Stufe, `obstacle` der Spielort. */
