@@ -1,0 +1,224 @@
+/**
+ * Spielt den gebauten Prototyp im Browser: jede Aufgabe auf jeder Stufe, erst mit einem Fehler, dann
+ * richtig, mit Tippen und mit Ziehen. Vorher `npm run build`.
+ *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--25d]   (--hoch: Handy hochkant, --25d: das Papiertheater)
+ */
+import { createRequire } from 'node:module';
+
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)('playwright'));
+} catch {
+  console.log('Playwright fehlt: npm i --no-save playwright');
+  process.exit(1);
+}
+const args = process.argv.slice(2);
+const hoch = args.includes('--hoch');
+const ordner = args.includes('--25d') ? 'dist-25d' : 'dist';
+const bilder = args.find((a) => !a.startsWith('--'));
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_KANAL,
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: hoch ? { width: 390, height: 844 } : { width: 1024, height: 700 } });
+const fehler = [];
+page.on('pageerror', (e) => fehler.push(e.stack));
+page.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
+await page.goto('file://' + new URL(`../${ordner}/index.html`, import.meta.url).pathname);
+await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+
+const pruefe = (ok, was) => {
+  if (!ok) throw new Error(`${was}\n${fehler.join('\n')}`);
+};
+const bild = (name) => bilder && page.screenshot({ path: `${bilder}/${hoch ? 'hoch-' : ''}${name}.png` });
+// Das Spiel rechnet hier in großen Schritten weiter, damit der Test nicht auf jede Bewegung warten muss.
+const vor = (sek) =>
+  page.evaluate(async (s) => {
+    for (let t = 0; t < s; t += 0.05) {
+      window.__spiel.render = false;
+      window.__spiel.tick(0.05);
+      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    window.__spiel.render = true;
+  }, sek);
+const bis = async (zustand, max = 40) => {
+  for (let t = 0; t < max; t += 1) {
+    if ((await page.evaluate(() => window.__spiel.zustand)) === zustand) return;
+    await vor(1);
+  }
+  throw new Error(
+    `Zustand ${zustand} kam nicht, sondern ${await page.evaluate(() => window.__spiel.zustand)}\n${fehler.join('\n')}`,
+  );
+};
+
+/** Wo ein Teil, ein Ziel oder die Glocke auf dem Bildschirm liegt. */
+const wo = (was, id) =>
+  page.evaluate(
+    ([was, id]) => {
+      const s = window.__spiel;
+      const p =
+        was === 'ziel'
+          ? s.buehne.ziel(id).clone()
+          : (was === 'teil' ? s.buehne.teile.get(id) : s.buehne.glocke).position.clone();
+      p.add(s.station.platz);
+      p.y += was === 'glocke' ? 1.35 : 0.35;
+      return s.aufSchirm(p);
+    },
+    [was, id],
+  );
+const tipp = async (p) => {
+  pruefe(
+    p.x > 0 && p.y > 0 && p.x < page.viewportSize().width && p.y < page.viewportSize().height,
+    `außerhalb: ${JSON.stringify(p)}`,
+  );
+  await page.mouse.click(p.x, p.y);
+};
+const ziehe = async (a, b) => {
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 });
+  await page.mouse.move(b.x, b.y, { steps: 3 });
+  await page.mouse.up();
+};
+
+const stufen = { sort: 3, 'one-to-one': 3, count: 5, 'number-sequence': 3, ordinal: 3 };
+await bild('welt');
+
+async function spiele(skill, level, mitZiehen) {
+  await page.evaluate(
+    ([skill, level]) => {
+      const s = window.__spiel;
+      s.offers = new Map([[skill, { skill, level, eased: false }]]);
+      s.kind3d.position.copy(s.tal.stationen.find((x) => x.skill === skill).platz).z += 6;
+      s.geheZu(skill);
+    },
+    [skill, level],
+  );
+  await bis('aufgabe');
+  await vor(3);
+  if (level === 1 || level === stufen[skill]) await bild(`${skill}-${level}`);
+  const zug = () =>
+    page.evaluate(() => {
+      const { zug } = window.__spiel;
+      const a = zug.aufgabe;
+      const wrong =
+        a.check === 'stueck' &&
+        a.pieces.flatMap((p) => a.targets.filter((t) => !a.fits(p, t)).map((t) => [p.id, t.id]))[0];
+      return {
+        next: zug.next(),
+        wrong,
+        mistakes: zug.mistakes,
+        level: a.level,
+        ziele: a.targets.length,
+        liegen: zug.placed.size,
+      };
+    });
+  const lege = async (teil, ziel, ziele) => {
+    if (mitZiehen) await ziehe(await wo('teil', teil), await wo('ziel', ziel));
+    else {
+      await tipp(await wo('teil', teil));
+      await vor(0.1);
+      if (ziele > 1) await tipp(await wo('ziel', ziel));
+    }
+    await vor(0.6);
+  };
+  let z = await zug();
+  pruefe(z.level === level, `${skill}: Stufe ${z.level} statt ${level}`);
+  if (z.wrong) await lege(...z.wrong, z.ziele);
+  else await tipp(await wo('glocke'));
+  await bis('aufgabe');
+  z = await zug();
+  pruefe(z.mistakes === 1, `${skill} ${level}: Der Fehler wurde nicht bemerkt (${z.mistakes})`);
+  await vor(0.8); // die Hand zeigt den Weg
+  if (level === 1) await bild(`${skill}-hand`);
+  await vor(3);
+  for (let i = 0; i < 30; i++) {
+    if ((await page.evaluate(() => window.__spiel.zustand)) !== 'aufgabe') break;
+    z = await zug();
+    if (z.next.ring) await tipp(await wo('glocke'));
+    else await lege(z.next.piece, z.next.target, z.ziele);
+  }
+  if (level === 1) {
+    await vor(1);
+    await bild(`${skill}-fertig`);
+  }
+  await bis('welt');
+  const letzte = await page.evaluate(() => window.__spiel.stand.gespielt.at(-1));
+  pruefe(
+    letzte.skill === skill && letzte.solved && letzte.mistakes === 1,
+    `${skill} ${level}: ${JSON.stringify(letzte)}`,
+  );
+  console.log(`ok ${skill} Stufe ${level} ${mitZiehen ? 'gezogen' : 'getippt'}`);
+}
+
+const start = Date.now();
+for (const [skill, max] of Object.entries(stufen)) for (let l = 1; l <= max; l++) await spiele(skill, l, l % 2 === 0);
+
+// Hilfe: Wer nichts tut, bekommt am Ende alles bis auf den letzten Schritt gezeigt.
+await page.evaluate(() => {
+  const s = window.__spiel;
+  s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
+  s.geheZu('sort');
+});
+await bis('aufgabe');
+await vor(45);
+await bis('aufgabe');
+const hilfe = await page.evaluate(() => [
+  window.__spiel.zug.maxHelp,
+  window.__spiel.zug.placed.size,
+  window.__spiel.zug.needed,
+]);
+pruefe(hilfe[0] === 3 && hilfe[1] === hilfe[2] - 1, `Hilfe: ${hilfe}`);
+await page.click('#zurueck');
+pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück geht nicht');
+console.log('ok Hilfe und Weggehen');
+
+// Zug fahren und auf dem Pilz hüpfen.
+await page.evaluate(() => window.__spiel.kind3d.position.set(17, 0, 2));
+await vor(3);
+const zugOrt = await page.evaluate(() =>
+  window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
+);
+await tipp(zugOrt);
+await bis('fahrt');
+await vor(5);
+await bild('fahrt');
+await bis('welt');
+console.log('ok Zugfahrt');
+
+await page.evaluate(() => window.__spiel.kind3d.position.set(2, 0, 5));
+await vor(3);
+await tipp(await page.evaluate(() => window.__spiel.aufSchirm(window.__spiel.tal.pilze[0].position.clone().setY(0.6))));
+await bis('szene');
+await bis('welt');
+console.log('ok Pilz');
+await page.waitForTimeout(300);
+const last = await page.evaluate(() => window.__spiel.renderer.info.render);
+console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
+
+// Neu laden: Das Tal bleibt, wie das Kind es gemacht hat.
+const vorher = await page.evaluate(() => [
+  window.__spiel.stand.gespielt.length,
+  JSON.stringify(window.__spiel.tal.gewachsen),
+]);
+await page.reload();
+await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+const nachher = await page.evaluate(() => [
+  window.__spiel.stand.gespielt.length,
+  JSON.stringify(window.__spiel.tal.gewachsen),
+]);
+pruefe(JSON.stringify(vorher) === JSON.stringify(nachher), `Gespeichert: ${vorher} / ${nachher}`);
+await page.waitForTimeout(500);
+await bild('welt-spaeter');
+await page.hover('#erwachsene');
+await page.mouse.down();
+// Gedrückt halten, bis die Seite da ist: Ohne Grafikkarte dauert ein Bild leicht eine Sekunde.
+await page.waitForSelector('#beobachtung table', { timeout: 20000 });
+await page.mouse.up();
+await bild('beobachtung');
+console.log('ok Speichern und Beobachtung');
+
+await browser.close();
+pruefe(!fehler.length, 'Fehler im Browser');
+console.log(`Alles gespielt in ${Math.round((Date.now() - start) / 1000)} s`);

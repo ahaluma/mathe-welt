@@ -104,6 +104,18 @@ Alle Daten bleiben auf dem Gerät. Kein Konto, keine Werbung, keine Käufe.
 
 ## 8. Technik
 
-Browser-Spiel für Tablet und Handy, installierbar und offline nutzbar. Der Lernkern ist reine Logik ohne
-Bilder und unabhängig von der Darstellung. Vorschlag für die Darstellung: eine gezeichnete 2D-Welt
-mit Phaser, wie in slides&ice.
+Browser-Spiel für Tablet und Handy, später installierbar und offline nutzbar. Der Lernkern und die
+Aufgaben sind reine Logik ohne Bilder.
+
+**Die Welt ist in 3D** (entschieden am 30. Dezember 2026), gebaut mit Three.js.
+
+Zum Vergleich gibt es dasselbe Spiel auch in **2.5D als Papiertheater**: gezeichnete, ausgeschnittene
+Figuren stehen in einer räumlichen Landschaft. Aufgaben, Lernkern und Steuerung sind dieselben, nur
+`src/spiel25/` zeichnet anders. Welche Darstellung bleibt, ist noch offen.
+
+In beiden gilt:
+
+- Das Kind tippt, wohin die Figur gehen soll. Einen Steuerknüppel gibt es nicht.
+- Die Kamera folgt von selbst und schaut immer aus derselben Richtung.
+- An einem Spielort steht sie still und zeigt alles, was zur Aufgabe gehört.
+- Alles geht mit Antippen, Ziehen ist nur eine zweite Möglichkeit.

@@ -56,9 +56,13 @@ export function nodesOf(skills) {
 const around = (rng) => Array.from({ length: 6 }, () => rng.next()).reduce((a, b) => a + b - 0.5, 0) * Math.SQRT2;
 
 export class Vorwissen {
-  /** `saved`: was `toJSON` gab, sonst `{ seed }` für ein neues Kind. */
-  constructor(skills, { seed = 1, seen = [] } = {}) {
+  /**
+   * `saved`: was `toJSON` gab, sonst `{ seed }` für ein neues Kind.
+   * `playable(skill)`: ob es dafür schon einen Spielort gibt. Nur was gespielt werden kann, wird erkannt.
+   */
+  constructor(skills, { seed = 1, seen = [] } = {}, playable = () => true) {
     this.skills = skills;
+    this.playable = playable;
     this.seed = seed;
     this.nodes = nodesOf(skills);
     this.seen = [];
@@ -116,9 +120,10 @@ export class Vorwissen {
     this.weights = this.weights.map((w) => w / sum);
   }
 
-  /** Mittlere Unsicherheit je Stufe: 0, wenn alles klar ist, höchstens 0,25. */
+  /** Mittlere Unsicherheit je spielbarer Stufe: 0, wenn alles klar ist, höchstens 0,25. */
   doubt(p = this.chances()) {
-    return p.reduce((sum, x) => sum + x * (1 - x), 0) / p.length;
+    const mine = p.filter((_, i) => this.playable(this.nodes[i].skill));
+    return mine.reduce((sum, x) => sum + x * (1 - x), 0) / mine.length;
   }
 
   get done() {
@@ -126,20 +131,21 @@ export class Vorwissen {
     if (n >= VORWISSEN.max) return true;
     if (n < VORWISSEN.basics) return false;
     const p = this.chances();
-    return Math.max(...p) < VORWISSEN.usual || (n >= VORWISSEN.min && this.doubt(p) < VORWISSEN.clear);
+    const best = Math.max(...p.filter((_, i) => this.playable(this.nodes[i].skill)));
+    return best < VORWISSEN.usual || (n >= VORWISSEN.min && this.doubt(p) < VORWISSEN.clear);
   }
 
   /**
    * Bis zu `n` Aufgaben, unter denen das Kind frei wählt: [{ skill, level, chance }], die nützlichste
-   * zuerst, jede an einem anderen Ort der Welt. `playable(skill)`: ob es dafür schon einen Spielort gibt.
+   * zuerst, wenn möglich jede an einem anderen Ort der Welt.
    */
-  offers(n = 3, playable = () => true) {
+  offers(n = 3) {
     const p = this.chances();
     const last = this.seen.at(-1);
     const atLeast = !last ? VORWISSEN.first : last.clean ? VORWISSEN.usual : VORWISSEN.afterTrouble;
     const all = this.nodes
       .map((node, i) => ({ node, i, chance: p[i] }))
-      .filter(({ node }) => playable(node.skill) && node.skill !== last?.skill);
+      .filter(({ node }) => this.playable(node.skill) && node.skill !== last?.skill);
     let fit = all.filter(({ chance }) => chance >= atLeast);
     // Ist nichts leicht genug, dann das Leichteste, was es gibt.
     if (!fit.length) fit = all.sort((a, b) => b.chance - a.chance).slice(0, n);
@@ -150,15 +156,27 @@ export class Vorwissen {
       .map((c) => ({ ...c, gain: this.#gain(c.i, p) - (this.#timesSeen(c.node.skill) ? 0.002 : 0) }))
       .sort((a, b) => b.gain - a.gain || a.i - b.i);
     const out = [];
-    const places = new Set();
-    for (const { node, chance } of ranked) {
-      const place = this.skills[node.skill].place;
-      if (places.has(place)) continue;
-      places.add(place);
-      out.push({ skill: node.skill, level: node.level, chance });
-      if (out.length === n) break;
-    }
+    const take = (samePlace) => {
+      for (const { node, chance } of ranked) {
+        if (out.length === n) return;
+        if (out.some((o) => o.skill === node.skill || (!samePlace && this.#placeOf(o) === this.#placeOf(node))))
+          continue;
+        out.push({ skill: node.skill, level: node.level, chance });
+      }
+    };
+    take(false);
+    take(true); // Gibt es noch zu wenige Orte, dann auch zweimal am selben.
     return out;
+  }
+
+  #placeOf({ skill }) {
+    return this.skills[skill].place;
+  }
+
+  /** Die höchste Stufe einer Fähigkeit, die das Kind eher kann als nicht; mindestens 1. */
+  levelFor(skill) {
+    const p = this.chances();
+    return this.nodes.reduce((l, n, i) => (n.skill === skill && p[i] >= VORWISSEN.usual ? Math.max(l, n.level) : l), 1);
   }
 
   #timesSeen(skill) {
@@ -182,12 +200,12 @@ export class Vorwissen {
     return gain / both.length;
   }
 
-  /** Wie viele Stufen jede Fähigkeit das Kind sicher genug kann: { count: 2, ... }. */
+  /** Wie viele Stufen jeder spielbaren Fähigkeit das Kind sicher genug kann: { count: 2, ... }. */
   known() {
     const p = this.chances();
     const out = Object.fromEntries(Object.keys(this.skills).map((id) => [id, 0]));
     this.nodes.forEach((n, i) => {
-      if (p[i] >= VORWISSEN.sure && out[n.skill] === n.level - 1) out[n.skill] = n.level;
+      if (this.playable(n.skill) && p[i] >= VORWISSEN.sure && out[n.skill] === n.level - 1) out[n.skill] = n.level;
     });
     return out;
   }

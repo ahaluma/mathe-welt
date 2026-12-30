@@ -44,5 +44,7 @@ export function offersFor(learner, skills, { day, playable = () => true } = {}) 
   take('passend', [...played, ...never].map(at));
   if (tired) take('leicht', easy);
   else take('neu', never.map(at));
+  // Es bleiben immer drei Orte zur Wahl, auch wenn fast alles gelernt ist.
+  while (out.length < Math.min(3, open.length)) take('leicht', [...easy, ...open.map(at)]);
   return out;
 }

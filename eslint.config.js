@@ -3,8 +3,10 @@ import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 
 export default [
-  { ignores: ['dist/'] },
+  { ignores: ['dist/', 'dist-25d/'] },
   js.configs.recommended,
-  { languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node } } },
+  {
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
+  },
   prettier,
 ];

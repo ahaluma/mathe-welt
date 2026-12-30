@@ -8,10 +8,11 @@ unterschiedlich entwickeln sollen.
 | --- | --- | --- |
 | Lernmodell, Fähigkeitenbaum, Denkfallen, Hilfestufen, gestellte Fragen, Zufall (`src/core/uebernommen/`) | übernommen, unverändert | 1 |
 | Fähigkeiten (`skills.json`) | übernommen ohne die Zaubermaschine, ergänzt um Bereich und Ort | 1 |
-| Aufgaben-Generatoren (`src/tasks/`), Stufentabellen, Lösbarkeitsprüfung (`witness.js`) | je Aktivität übernehmen und anpassen | 2 bis 4 |
+| Stufen und Zahlenbereiche der Aufgaben | je Aktivität übernommen; die Situationen und die Prüfung der Lösbarkeit sind neu (`src/aufgaben/`) | 2 bis 4 |
 | Töne, Sprache, Speicher und Sicherung, Profile, Spielzeit | übernehmen und anpassen | 3 und 5 |
 | Offline-Betrieb, Prüfungen vor jeder Veröffentlichung, Browser-Tests | übernehmen und anpassen | 2 und 5 |
 | Automaten und Brücken | als Ideen, neu gestaltet | 2 bis 4 |
+| Phaser | nicht übernommen, weil die Welt in 3D ist; dafür Three.js (MIT-Lizenz) | – |
 | Karte, Runden, Eisladen, Szenen, Grafik, Übungsblätter | nicht übernehmen: Das neue Spiel soll eigenständig sein | – |
 
 **Neu, weil es dort fehlt:** die Erkennung des Vorwissens (dort beginnt jedes Kind bei Stufe 1) und

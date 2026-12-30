@@ -17,3 +17,22 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+  spielen:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bild: ['', '--hoch', '--25d', '--25d --hoch']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Chrome ist auf den Rechnern von GitHub schon da.
+      - run: npm i --no-save playwright@1.66.1
+      - run: npm run test:e2e -- ${{ matrix.bild }}
+        env:
+          BROWSER_KANAL: chrome
