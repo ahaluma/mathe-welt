@@ -8,11 +8,15 @@ const PX = 150; // Pixel je Einheit
 const RAND = 0.045; // heller Papierrand um jeden Ausschnitt
 const zurKamera = new THREE.Quaternion();
 
+const auge = new THREE.Vector3();
+const blick = new THREE.Vector3();
 let helden = [];
 
 /** In jedem Bild: Alle Ausschnitte zeigen zur Kamera, und was vor Kind oder Freund steht, wird durchsichtig. */
 export function richte(kamera, ...figuren) {
   zurKamera.copy(kamera.quaternion);
+  auge.copy(kamera.position);
+  kamera.getWorldDirection(blick);
   helden = figuren;
 }
 
@@ -37,6 +41,7 @@ export const css = (hex) => '#' + new THREE.Color(hex).getHexString();
 
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
+const ort = new THREE.Vector3();
 const s = new THREE.Vector3();
 const Z = new THREE.Vector3(0, 0, 1);
 
@@ -48,6 +53,17 @@ const Z = new THREE.Vector3(0, 0, 1);
 export class Papier extends THREE.Group {
   istPapier = true;
   drehung = 0;
+
+  /** Vorder- und Rückwand rücken auf dem Sehstrahl auseinander: Von jeder Seite passen sie genau aufeinander. */
+  #schiebe(m, tiefe) {
+    const e = m.matrixWorld.elements;
+    const weit = ort.setFromMatrixPosition(this.matrixWorld).sub(auge).dot(blick);
+    const k = 1 - tiefe / weit;
+    for (let i = 0; i < 12; i++) e[i] *= k;
+    e[12] = auge.x + (e[12] - auge.x) * k;
+    e[13] = auge.y + (e[13] - auge.y) * k;
+    e[14] = auge.z + (e[14] - auge.z) * k;
+  }
 
   updateMatrixWorld() {
     const aussen = this.parent;
@@ -66,8 +82,10 @@ export class Papier extends THREE.Group {
     }
     this.beimDrehen?.(this.drehung);
     for (const c of this.children) {
-      if (c !== this.schatten) c.updateMatrixWorld(true);
-      else if ((c.visible = !aussen?.istPapier)) {
+      if (c !== this.schatten) {
+        c.updateMatrixWorld(true);
+        if (c.userData.tiefe) this.#schiebe(c, c.userData.tiefe);
+      } else if ((c.visible = !aussen?.istPapier)) {
         // Der Schatten bleibt am Boden, auch wenn die Figur hüpft.
         const k = 1 / (1 + Math.max(0, p.y) * 0.25);
         c.matrixWorld.compose(p.setY(0.01), q.identity(), s.multiplyScalar(k));
@@ -173,7 +191,7 @@ export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, ste
     f.globalCompositeOperation = 'source-over';
     f.drawImage(c, 0, 0);
     // Was am Boden steht wie eine Hügelkette, braucht unten keinen Rand.
-    if (steht) f.clearRect(0, c.height - luft * px, c.width, luft * px);
+    if (steht) f.clearRect(0, Math.floor(c.height - luft * px) - 1, c.width, c.height);
     bild = form;
   }
   const map = new THREE.CanvasTexture(bild);
@@ -188,11 +206,12 @@ export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, ste
 const fertig = new Map();
 
 /** Ein Bild, das es unter diesem Namen nur einmal im Speicher gibt. `feld`: links, unten, rechts, oben. */
-export function bild(name, feld, draw, { z = 0, ...wie } = {}) {
+export function bild(name, feld, draw, { z = 0, tiefe = 0, ...wie } = {}) {
   if (!fertig.has(name)) fertig.set(name, male(feld, draw, wie));
   const { geometry, material } = fertig.get(name);
   const m = new THREE.Mesh(geometry, material);
   m.position.z = z;
+  m.userData.tiefe = tiefe;
   return m;
 }
 

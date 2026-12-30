@@ -379,7 +379,7 @@ export function korb() {
     s.pfad(0xa97746, wand);
     s.ei(0xa97746, 0, H, 0.98, 0.4);
     s.ei(0x7d5530, 0, H, 0.86, 0.3);
-  }, { z: -DICK }); // prettier-ignore
+  }, { tiefe: -DICK }); // prettier-ignore
   const vorn = bild('korb-vorn', [-1, -0.32, 1, H + 0.02], (s) => {
     s.pfad(FARBE.holz, wand);
     s.x.save();
@@ -396,7 +396,7 @@ export function korb() {
     });
     s.x.restore();
     s.strich(0xa97746, 0.1, (x) => x.ellipse(0, H, 0.94, 0.38, 0, 0, Math.PI, true));
-  }, { z: DICK, rand: 0 }); // prettier-ignore
+  }, { tiefe: DICK, rand: 0 }); // prettier-ignore
   return schatten(papier(hinten, vorn), 1.25, 0.95);
 }
 
@@ -415,11 +415,11 @@ export function nest() {
     s.ei(0xb98a4e, 0, 0.18, 1.38, 0.82);
     s.ei(0x8f6635, 0, 0.18, 1.14, 0.62);
     halme(s, 26, true);
-  }, { z: -DICK }); // prettier-ignore
+  }, { tiefe: -DICK }); // prettier-ignore
   const vorn = bild('nest-vorn', [-1.5, -0.72, 1.5, 0.3], (s) => {
     s.strich(0xb98a4e, 0.3, (x) => x.ellipse(0, 0.2, 1.26, 0.7, 0, 0.05, Math.PI - 0.05, true));
     halme(s, 34, false);
-  }, { rand: 0, z: DICK }); // prettier-ignore
+  }, { rand: 0, tiefe: DICK }); // prettier-ignore
   return schatten(papier(hinten, vorn), 1.6, 1.25);
 }
 
@@ -535,7 +535,7 @@ export function wagen(color = FARBE.blau) {
       s.kasten(color, -b, 0.22, 2 * b, 0.6, 0.07);
       s.kasten(heller(color, 0.3), -b, 0.72, 2 * b, 0.1, 0.05);
       s.kasten(dunkler(color), -b, 0.22, 2 * b, 0.09, 0.04);
-    }, { z: DICK }), // prettier-ignore
+    }, { tiefe: DICK }), // prettier-ignore
   ];
   const seite = wand('-seite', 0.58, (s) => (rad(s, -0.33), rad(s, 0.33)));
   const stirn = wand('-stirn', 0.46, (s) => [-0.38, 0.2].forEach((a) => s.kasten(T, a, 0, 0.18, 0.34, 0.05)));
