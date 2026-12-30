@@ -3,6 +3,8 @@
 Eine offene, fast wortlose Spielwelt, in der Kinder von 4 bis 6 Jahren Mathematik im Tun lernen.
 Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach passende Dinge an.
 
+**Spielen:** https://ahaluma.github.io/mathe-welt/ (am besten auf einem Tablet)
+
 | Dokument | Inhalt |
 | --- | --- |
 | [docs/konzept.md](docs/konzept.md) | Was für ein Spiel das wird und warum |
