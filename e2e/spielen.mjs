@@ -216,6 +216,28 @@ await page.waitForTimeout(300);
 const last = await page.evaluate(() => window.__spiel.renderer.info.render);
 console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
 
+// Wird die Seite mitten im Jubel geschlossen, ist das neue Küken trotzdem da, und keins geht verloren.
+const kueken = () => page.evaluate(() => window.__spiel.tal.kueken.length);
+const davor = await kueken();
+await page.evaluate(() => {
+  const s = window.__spiel;
+  s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
+  s.kind3d.position.set(0.5, 0, -4);
+  s.geheZu('nest');
+});
+await bis('aufgabe');
+await vor(2);
+for (let i = 0; i < 12; i++) {
+  const n = await page.evaluate(() => window.__spiel.zug.next());
+  await tipp(n.ring ? await wo('glocke') : await wo('teil', n.piece));
+  await vor(0.6);
+  if (n.ring) break;
+}
+await page.reload();
+await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+pruefe((await kueken()) === davor + 1, `Küken: ${davor}, nach dem Neuladen ${await kueken()}`);
+console.log('ok Küken bleiben');
+
 // Neu laden: Das Tal bleibt, wie das Kind es gemacht hat.
 const vorher = await page.evaluate(() => [
   window.__spiel.stand.gespielt.length,

@@ -82,37 +82,22 @@ export const koerbe = {
         const n = Math.max(a.oben, a.unten);
         const M = -1.1; // links die beiden Reihen, rechts der Platz für die Karte
         const eng = reihe(n, 0.72).map((x) => x + M);
-        const oben = eng.map(() => F.kueken());
-        const unten = eng.map(() => F.apfel());
+        const oben = eng.slice(0, a.oben).map(() => F.kueken());
+        const unten = eng.slice(0, a.unten).map(() => F.apfel());
         unten.forEach((o) => o.scale.setScalar(1.35));
         const z = { oben: -2.2, unten: -0.9 };
         const y = { oben: 0, unten: 0.25 };
-        const zieh = async (b) => {
-          const wer = { oben, unten };
-          // Erst steht jedes Küken bei seinem Apfel. Dann geht vielleicht eines weg, und eine Reihe wird lang.
-          await nur(
+        // Es bleiben immer gleich viele: Erst stehen alle eng beieinander, dann wird eine Reihe nur länger.
+        const zieh = (b) =>
+          nur(
             b,
             () => ablauf.warte(1.6),
             () => {
-              const kommt = a.oben < n ? oben : a.unten < n ? unten : null;
-              if (!kommt) return null;
-              ton.hops();
-              return gleite(
-                kommt.at(-1),
-                kommt
-                  .at(-1)
-                  .position.clone()
-                  .add(V(3.2, 0, -1.5)),
-                { dur: 0.8, hoch: 1 },
-              ).then(() => (kommt.at(-1).visible = false));
-            },
-            () => {
-              const da = a[a.weit];
-              const weit = reihe(da, Math.min(1.2, 5.6 / da)).map((x) => x + M);
-              return Promise.all(wer[a.weit].slice(0, da).map((o, i) => gleite(o, V(weit[i], y[a.weit], z[a.weit]), { dur: 1 }))); // prettier-ignore
+              const wer = { oben, unten }[a.weit];
+              const weit = reihe(wer.length, Math.min(1.2, 5.6 / wer.length)).map((x) => x + M);
+              return Promise.all(wer.map((o, i) => gleite(o, V(weit[i], y[a.weit], z[a.weit]), { dur: 1 })));
             },
           );
-        };
         return baueBuehne(g, a, {
           ...kartenwahl(a, { karte: (p) => D.wippenkarte(p.n), abstand: 2, w: 1.7, h: 1.4, pos: V(3.2, 0, -0.7) }),
           breite: 4.8,
@@ -123,10 +108,10 @@ export const koerbe = {
           los: zieh,
           async fertig() {
             // Zum Schluss rückt alles wieder zusammen: Man sieht, wer übrig bleibt.
-            const eins = (wer, was, da) => wer.slice(0, da).map((o, i) => gleite(o, V(eng[i], y[was], z[was]), { dur: 0.7 })); // prettier-ignore
-            await Promise.all([...eins(oben, 'oben', a.oben), ...eins(unten, 'unten', a.unten)]);
+            const eins = (wer, was) => wer.map((o, i) => gleite(o, V(eng[i], y[was], z[was]), { dur: 0.7 }));
+            await Promise.all([...eins(oben, 'oben'), ...eins(unten, 'unten')]);
             ton.fertig();
-            await Promise.all(oben.slice(0, a.oben).map((o, i) => hops(o, { mal: 2, hoch: 0.4, delay: i * 0.06 })));
+            await Promise.all(oben.map((o, i) => hops(o, { mal: 2, hoch: 0.4, delay: i * 0.06 })));
           },
         });
       },

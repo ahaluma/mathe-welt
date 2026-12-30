@@ -91,9 +91,11 @@ export class Spiel {
     this.#angebote();
   }
 
-  #sichere() {
+  /** `kommt`: was gleich noch wächst und schon zählt, auch wenn die Seite vorher geschlossen wird. */
+  #sichere(kommt = null) {
     this.stand.kind = JSON.parse(JSON.stringify(this.kind));
     this.stand.gewachsen = { ...this.tal.gewachsen };
+    if (kommt) this.stand.gewachsen[kommt] = (this.stand.gewachsen[kommt] ?? 0) + 1;
     speicher.sichere(this.stand);
   }
 
@@ -428,6 +430,7 @@ export class Spiel {
     this.ui.aufgabe(false);
     this.ui.hand(null);
     this.#melde(zug.result());
+    this.#sichere(station.waechst);
     hops(this.kind3d, { mal: 3 });
     hops(this.freund3d, { mal: 3, delay: 0.1 });
     await this.buehne.fertig(zug);
