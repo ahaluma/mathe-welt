@@ -20,6 +20,16 @@ export const FARBE = {
   grau: 0xa9a6b0,
 };
 
+/** Wie die Kamera auf diese Figuren schaut. `nah` gleicht aus, dass ein kleiner Bildwinkel mehr Abstand braucht. */
+export const ANSICHT = {
+  fov: 42,
+  nah: 1,
+  schatten: true,
+  welt: () => [0, 9.2, 11.5],
+  buehne: [0, 0.66, 0.75],
+  richte() {},
+};
+
 const mats = new Map();
 export function mat(color, more = {}) {
   const key = color + JSON.stringify(more);
@@ -183,6 +193,12 @@ export function kueken() {
 
 export const ei = () => gruppe(ball(0xfff3df, [0, 0.27, 0], [0.22, 0.28, 0.22]));
 
+export const leeresEi = () =>
+  gruppe(ball(mat(0xffffff, { transparent: true, opacity: 0.55 }), [0, 0.27, 0], [0.22, 0.28, 0.22]));
+
+export const apfel = () => ball(FARBE.rot, [0, 0, 0], 0.17);
+export const pfosten = () => rolle(FARBE.stamm, [0, 0.75, 0], [0.09, 1.5, 0.09]);
+
 export function brot() {
   const g = gruppe(ball(0xd99a4e, [0, 0.16, 0], [0.3, 0.17, 0.2]));
   for (const x of [-0.12, 0, 0.12]) g.add(kasten(0xf5d9a0, [x, 0.31, 0], [0.035, 0.03, 0.2]));
@@ -272,6 +288,22 @@ export function wagen(color = FARBE.blau) {
   return g;
 }
 
+/** Die Lücke im Zahlenzug. */
+export function geist() {
+  const m = mat(0xffffff, { transparent: true, opacity: 0.4 });
+  const o = gruppe(kasten(m, [0, 0.45, 0], [1.05, 0.7, 0.9]));
+  o.children[0].castShadow = false;
+  return o;
+}
+
+/** Ein gerades Gleis von links nach rechts. */
+export function schienen() {
+  const fest = gruppe();
+  for (const z of [-1.15, -0.45]) fest.add(kasten(0x8a8f98, [0, 0.05, z], [11, 0.07, 0.08]));
+  for (let i = -5; i <= 5; i++) fest.add(kasten(FARBE.stamm, [i, 0.02, -0.8], [0.22, 0.05, 1.2]));
+  return verschmelze(fest);
+}
+
 function raeder(g) {
   for (const x of [-0.42, 0.42])
     for (const z of [-0.34, 0.34]) {
@@ -357,12 +389,12 @@ export function punkte(n, look) {
   });
 }
 
-export function tafel(draw, { w = 1.6, h = 1.2, grund = '#fffaf0' } = {}) {
+export function tafel(draw, { w = 1.6, h = 1.2, neigung = 0 } = {}) {
   const c = document.createElement('canvas');
   c.width = Math.round(256 * Math.min(2, w / h));
   c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = grund;
+  x.fillStyle = '#fffaf0';
   x.fillRect(0, 0, c.width, c.height);
   x.strokeStyle = '#9a6a43';
   x.lineWidth = 14;
@@ -372,6 +404,7 @@ export function tafel(draw, { w = 1.6, h = 1.2, grund = '#fffaf0' } = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.rotation.x = -neigung;
   m.userData.eigen = true; // gehört nur diesem Schild und wird mit ihm freigegeben
   return m;
 }

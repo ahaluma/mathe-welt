@@ -1,7 +1,7 @@
 /**
  * Spielt den gebauten Prototyp im Browser: jede Aufgabe auf jeder Stufe, erst mit einem Fehler, dann
  * richtig, mit Tippen und mit Ziehen. Vorher `npm run build`.
- *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch]   (--hoch: Handy hochkant)
+ *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--25d]   (--hoch: Handy hochkant, --25d: das Papiertheater)
  */
 import { createRequire } from 'node:module';
 
@@ -14,6 +14,7 @@ try {
 }
 const args = process.argv.slice(2);
 const hoch = args.includes('--hoch');
+const ordner = args.includes('--25d') ? 'dist-25d' : 'dist';
 const bilder = args.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({
   channel: process.env.BROWSER_KANAL,
@@ -23,7 +24,7 @@ const page = await browser.newPage({ viewport: hoch ? { width: 390, height: 844 
 const fehler = [];
 page.on('pageerror', (e) => fehler.push(e.stack));
 page.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
-await page.goto('file://' + new URL('../dist/index.html', import.meta.url).pathname);
+await page.goto('file://' + new URL(`../${ordner}/index.html`, import.meta.url).pathname);
 await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
 
 const pruefe = (ok, was) => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import * as F from './formen.js';
-import { FARBE } from './formen.js';
+import * as F from '#formen';
+import { FARBE } from '#formen';
 import { ablauf, gleite, hops, wackel, wachse, weich } from './ablauf.js';
 import { ton } from './ton.js';
 
@@ -42,7 +42,7 @@ export const STATIONEN = [
             const muster = { color: 'grau', shape: 'kugel', size: 'mittel', [a.feature]: t.value };
             const m = F.klotz(muster);
             m.position.y = 1.5;
-            const p = F.gruppe(F.rolle(FARBE.stamm, [0, 0.75, 0], [0.09, 1.5, 0.09]), m);
+            const p = F.gruppe(F.pfosten(), m);
             p.position.set(koerbe[i].position.x, 0, -1.8);
             g.add(p);
             teile.set('muster' + i, p);
@@ -179,12 +179,7 @@ export const STATIONEN = [
               } else {
                 // Wo noch Eier fehlen, leuchten kurz leere Plätze.
                 const leer = Array.from({ length: -zug.off }, (_, i) => {
-                  const e = F.ball(
-                    F.mat(0xffffff, { transparent: true, opacity: 0.55 }),
-                    [0, 0.27, 0],
-                    [0.22, 0.28, 0.22],
-                  );
-                  const o = F.gruppe(e);
+                  const o = F.leeresEi();
                   o.position.copy(liegt(0, zug.placed.size + i));
                   g.add(o);
                   return o;
@@ -220,7 +215,7 @@ export const STATIONEN = [
           const zug = [lok];
           a.row.forEach((zahl, i) => {
             const luecke = a.targets.some((t) => t.at === i);
-            const w = luecke ? geist() : zahlWagen(zahl, a.dots);
+            const w = luecke ? F.geist() : zahlWagen(zahl, a.dots);
             w.position.set(xs[i], 0, -0.8);
             g.add(w);
             teile.set('wagen' + i, w);
@@ -310,10 +305,9 @@ function stelleGlocke(g, teile, pos) {
 }
 
 function schild(g, teile, pos, male, w, h) {
-  const t = F.tafel(male, { w, h });
+  const t = F.tafel(male, { w, h, neigung: 0.25 });
   t.position.set(0, 1.35 + h / 2, 0.08);
-  t.rotation.x = -0.25;
-  const o = F.gruppe(F.rolle(FARBE.stamm, [0, 0.75, 0], [0.09, 1.5, 0.09]), t);
+  const o = F.gruppe(F.pfosten(), t);
   o.position.copy(pos);
   g.add(o);
   teile.set('schild', o);
@@ -327,10 +321,7 @@ const quer = (o) => {
 };
 
 function gleis(g, x) {
-  const fest = F.gruppe();
-  for (const z of [-1.15, -0.45]) fest.add(F.kasten(0x8a8f98, [0, 0.05, z], [11, 0.07, 0.08]));
-  for (let i = -5; i <= 5; i++) fest.add(F.kasten(FARBE.stamm, [i, 0.02, -0.8], [0.22, 0.05, 1.2]));
-  g.add(F.verschmelze(fest));
+  g.add(F.schienen());
   const lok = quer(F.lok());
   lok.position.set(x, 0, -0.8);
   g.add(lok);
@@ -341,17 +332,10 @@ function zahlWagen(zahl, punkte) {
   const t = F.tafel((x, w, h) => F.maleZahl(x, w, h, punkte ? { n: zahl, look: 'wuerfel' } : { zahl }), {
     w: 0.95,
     h: 0.8,
+    neigung: 0.3,
   });
   t.position.set(0, 0.66, 0.56);
-  t.rotation.x = -0.3;
   return F.gruppe(quer(F.wagen()), t);
-}
-
-function geist() {
-  const m = F.mat(0xffffff, { transparent: true, opacity: 0.4 });
-  const o = F.gruppe(F.kasten(m, [0, 0.45, 0], [1.05, 0.7, 0.9]));
-  o.children[0].castShadow = false;
-  return o;
 }
 
 async function abfahrt(zug, richtung) {

@@ -6,7 +6,7 @@
   "description": "Offene, fast wortlose Mathe-Spielwelt für Kinder von 4 bis 6 (Arbeitstitel)",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --mode 25d",
     "test": "vitest run",
     "simulate": "node scripts/simulate.mjs",
     "lint": "eslint . && prettier --check .",

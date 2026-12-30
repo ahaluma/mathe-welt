@@ -7,7 +7,7 @@ import { neueAufgabe, spielbar } from '../aufgaben/aufgaben.js';
 import { Spielzug } from '../aufgaben/zug.js';
 import { ablauf, gleite, hops, wackel } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
-import * as F from './formen.js';
+import * as F from '#formen';
 import { Tal } from './tal.js';
 import { STATIONEN } from './stationen.js';
 import * as speicher from './speicher.js';
@@ -16,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TEMPO = 5.2; // Einheiten je Sekunde
 const TIPP = 12; // Pixel: weniger Bewegung ist ein Tipp, kein Ziehen
 const FAHRT = 16; // Sekunden für eine Runde mit dem Zug
-const KAMERA = V(0, 9.2, 11.5); // Blick von vorn oben, immer gleich ausgerichtet
+const KAMERA = 14.7 * F.ANSICHT.nah; // Abstand zum Kind; der Blick geht immer von vorn oben nach Norden
 
 /**
  * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft ab,
@@ -26,20 +26,20 @@ export class Spiel {
   constructor(canvas, ui) {
     this.ui = ui;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = F.ANSICHT.schatten;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xbfe6f7);
     this.scene.fog = new THREE.Fog(0xbfe6f7, 38, 78);
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c98a, 1.65));
     this.sonne = new THREE.DirectionalLight(0xfff1d0, 2);
-    this.sonne.castShadow = true;
+    this.sonne.castShadow = F.ANSICHT.schatten;
     this.sonne.shadow.mapSize.set(1024, 1024);
     this.sonne.shadow.bias = -0.0008;
     this.sonne.shadow.normalBias = 0.03;
     Object.assign(this.sonne.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 });
     this.scene.add(this.sonne, this.sonne.target);
-    this.kamera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+    this.kamera = new THREE.PerspectiveCamera(F.ANSICHT.fov, 1, 0.1, 160);
     this.blick = V(0, 1, 4);
 
     this.tal = new Tal(this.scene);
@@ -51,6 +51,7 @@ export class Spiel {
 
     this.zeiger = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); // prettier-ignore
     this.zeiger.rotation.x = -Math.PI / 2;
+    this.zeiger.renderOrder = -1;
     this.zeiger.visible = false;
     this.scene.add(this.zeiger);
     // Ein Lichtkreis unter jedem Ort, an dem sich etwas regt.
@@ -62,6 +63,7 @@ export class Spiel {
         );
         m.rotation.x = -Math.PI / 2;
         m.position.copy(s.platz).add(V(0, 0.035, 0.4));
+        m.renderOrder = -1;
         this.scene.add(m);
         return [s.skill, m];
       }),
@@ -121,20 +123,21 @@ export class Spiel {
     let ort;
     if (this.schau) {
       blick = this.schau.clone().add(V(0, 0.8, 0));
-      ort = blick.clone().add(V(0, 5.5, 8));
+      ort = blick.clone().add(V(0, 5.5, 8).multiplyScalar(F.ANSICHT.nah));
     } else if (this.buehne) {
       const s = this.station;
-      const d = this.#abstand(s.breite + 0.4, 10.5);
+      const d = this.#abstand(s.breite + 0.4, 10.5 * F.ANSICHT.nah);
       blick = s.platz.clone().add(V(0, 0.5, -0.4));
-      ort = blick.clone().add(V(0, 0.66, 0.75).multiplyScalar(d));
+      ort = blick.clone().add(V(...F.ANSICHT.buehne).multiplyScalar(d));
     } else {
       blick = this.kind3d.position.clone().add(V(0, 0.9, -1.2));
-      const d = this.#abstand(5.2, KAMERA.length());
-      ort = blick.clone().add(KAMERA.clone().setLength(d));
+      const d = this.#abstand(5.2, KAMERA);
+      ort = blick.clone().add(V(...F.ANSICHT.welt(blick.z)).setLength(d));
     }
     this.blick.lerp(blick, k);
     this.kamera.position.lerp(ort, k);
     this.kamera.lookAt(this.blick);
+    F.ANSICHT.richte(this.kamera, this.kind3d.position, this.freund3d.position);
     this.sonne.target.position.copy(this.blick);
     this.sonne.position.copy(this.blick).add(V(-9, 20, 9));
   }
