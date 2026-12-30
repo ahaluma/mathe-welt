@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bild, flach, kunstbild, male, papier, richte, schatten, gibtFrei, wendet } from './papier.js';
+import { bild, flach, kunstbild, male, papier, richte, schatten, wendet } from './papier.js';
 
 /** Alle Figuren und Dinge, gezeichnet und ausgeschnitten. Vorne ist +z. */
 export const FARBE = {
@@ -61,12 +61,6 @@ const FOV = 26;
 export const ANSICHT = {
   fov: FOV,
   nah: Math.tan((21 * Math.PI) / 180) / Math.tan((FOV * Math.PI) / 360),
-  // Im Norden senkt sich der Blick, bis die Hügel und der Himmel zu sehen sind.
-  welt(z) {
-    const k = Math.min(1, Math.max(0, (-z - 16) / 13));
-    const a = ((34 - 13 * k) * Math.PI) / 180;
-    return [0, Math.sin(a), Math.cos(a)];
-  },
   buehne: [0, 0.62, 0.78],
   richte,
 };
@@ -84,7 +78,7 @@ export const gruppe = papier;
 function figur(name, k, breite) {
   const koerper = new THREE.Group();
   const g = schatten(papier(koerper), breite, breite * 0.45);
-  g.userData = { koerper, k, takt: Math.random() * 6 };
+  g.userData = { koerper, k };
   kleide(g, name);
   return g;
 }
@@ -96,10 +90,6 @@ export function kleide(g, name) {
   g.userData.gesichter = gesichter;
   freut(g, false);
 }
-export const fuchs = (name) => {
-  const g = figur(name, 0.0135, 0.6);
-  return wendet(g, g.userData.koerper);
-};
 export const tier = (name) => figur(name, 0.0112, 0.62);
 
 /** Lachen oder lächeln. */
@@ -108,34 +98,6 @@ export function freut(fig, an) {
   if (!gesichter) return;
   gesichter.joy.visible = an;
   gesichter.smile.visible = !an;
-}
-
-/** Das Glühwürmchen schwebt neben dem Fuchs. */
-export function gluehwurm() {
-  const koerper = new THREE.Group();
-  const licht = kunstbild('gluehwurm', 0.0165);
-  // Der Schein verläuft weich und verdeckt nichts.
-  Object.assign(licht.material, { alphaTest: 0, depthWrite: false });
-  licht.renderOrder = 1;
-  koerper.add(licht);
-  const g = schatten(papier(koerper), 0.25, 0.12);
-  g.userData = { koerper, schwebt: 1.45, takt: 0 };
-  return g;
-}
-
-/** Hüpfender Gang; `tempo` 0 heißt stehen und atmen. */
-export function gehBewegung(fig, dt, tempo) {
-  const u = fig.userData;
-  const geht = tempo > 0.1;
-  u.takt += dt * (geht ? 11 : 2.2);
-  const s = Math.sin(u.takt);
-  if (u.schwebt) {
-    u.koerper.position.y = u.schwebt + s * 0.1;
-    return;
-  }
-  u.koerper.position.y = geht ? Math.abs(s) * 0.17 : 0;
-  u.koerper.rotation.z = geht ? s * 0.05 : 0;
-  u.koerper.scale.y = geht ? 1 : 1 + s * 0.012;
 }
 
 export function ente(klein = false) {
@@ -525,26 +487,8 @@ export function schienen() {
   return m;
 }
 
-/** Was wächst: Beim Antippen wackelt `krone`. */
-function gewaechs(name, k, breite, hoehe) {
-  const b = kunstbild(name, k);
-  const krone = new THREE.Group();
-  krone.add(b);
-  const g = papier(krone);
-  g.userData.krone = krone;
-  gibtFrei(g, b, breite, hoehe);
-  return schatten(g, breite * 0.7, breite * 0.26);
-}
-export const baum = (apfel = false) => gewaechs(apfel ? 'apfelbaum' : 'baum', 0.028, 1.7, 4.6);
-export const herbstbaum = (i) => gewaechs('herbst-' + i, 0.028, 1.7, 4.6);
-export const tanne = (schnee = false) => gewaechs(schnee ? 'schneetanne' : 'tanne', 0.032, 1.5, 5);
-export const kaktus = () => gewaechs('kaktus', 0.025, 1.1, 3.6);
-export const palme = () => gewaechs('palme', 0.026, 1.7, 4.6);
-
 /** Ein Ding aus Fuchsinseln, das auf dem Boden steht. */
 export const sache = (name, breite, k = 0.019) => schatten(papier(kunstbild(name, k)), breite, breite * 0.35);
-export const schneemann = () => sache('schneemann', 0.7, 0.022);
-export const pilz = () => sache('pilz', 0.7, 0.021);
 
 export function blume(color) {
   return papier(
@@ -574,22 +518,6 @@ export const dachform = (s, farbe, breite, unten, oben) => {
   s.pfad(farbe, d);
   s.strich(farbe, 0.24, d);
 };
-/** Ein rundes Fenster mit weißem Rahmen. */
-export const fenster = (s, x, y, r = 0.27) => {
-  s.ei(0xffffff, x, y, r + 0.05);
-  s.ei(0x7fd0ee, x, y, r - 0.05);
-};
-export function haus(wand = 0xfff1d6, dach = 0xff6b5e) {
-  const b = bild('haus' + wand + '-' + dach, [-1.95, 0, 1.95, 3.3], (s) => {
-    s.kasten(0xc98a55, 0.72, 2.0, 0.38, 1.05, 0.03);
-    s.kasten(wand, -1.36, 0, 2.72, 1.6, 0.03);
-    dachform(s, dach, 1.75, 1.5, 3.05);
-    s.kasten(0xa5673f, -0.37, 0, 0.74, 1, 0.32);
-    s.ei(0xffd23f, 0.18, 0.44, 0.07);
-    for (const x of [-0.87, 0.87]) fenster(s, x, 0.84);
-  });
-  return schatten(gibtFrei(papier(b), b, 1.9, 4.6), 1.8, 0.45, { mitte: 0.05 });
-}
 
 /** Ein Schild mit eigenem Bild, etwa für Zahlen. */
 export function tafel(draw, { w = 1.6, h = 1.2 } = {}) {

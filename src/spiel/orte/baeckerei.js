@@ -52,17 +52,9 @@ const freunde = {
 
 export const baeckerei = {
   id: 'baeckerei',
-  waechst: 'baeckerei',
-  platz: V(-11.5, 0, 24),
   breite: 4.6,
-  zeichen: 'oHerbst',
-  baue(g) {
-    const haus = D.laden('brezel', 0xfff1d6, F.FARBE.rot);
-    haus.position.set(1.6, 0, -4.7);
-    const wirt = F.tier('bear');
-    wirt.position.set(-1.4, 0, -3.3);
-    g.add(haus, wirt);
-    return { wirt, haus, weicht: [wirt], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };
+  baue() {
+    return { weicht: [] };
   },
   spiele: {
     complete: {

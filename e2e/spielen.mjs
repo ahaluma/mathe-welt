@@ -1,8 +1,9 @@
 /**
- * Spielt den gebauten Prototyp im Browser: jede Aufgabe auf jeder Stufe, erst mit einem Fehler, dann
+ * Spielt die gebaute Mini-Fassung im Browser: jede Aufgabe auf jeder Stufe, erst mit einem Fehler, dann
  * richtig, mit Tippen und mit Ziehen. Vorher `npm run build`.
- *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--teil=1/4] [--nur=sort,count]   (--hoch: Handy hochkant)
+ *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--teil=1/4] [--nur=sort,count] [--welt]   (--hoch: Handy hochkant)
  */
+/* global fuchs */
 import { createRequire } from 'node:module';
 
 let chromium;
@@ -20,6 +21,8 @@ const nur = args
   .find((a) => a.startsWith('--nur='))
   ?.slice(6)
   .split(',');
+// --welt: keine einzelnen Aufgaben, nur Brücken, Tiere, Speichern und Elternbereich.
+const nurWelt = args.includes('--welt');
 const bilder = args.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({
   channel: process.env.BROWSER_KANAL,
@@ -30,13 +33,7 @@ const fehler = [];
 page.on('pageerror', (e) => fehler.push(e.stack));
 page.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
 await page.goto('file://' + new URL('../dist/index.html', import.meta.url).pathname);
-await insSpiel();
-
-/** Vom Startbild mit dem ersten Fuchs in die Welt. */
-async function insSpiel(fuchs = 0) {
-  await page.locator('.fuchs').nth(fuchs).click();
-  await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
-}
+await page.waitForFunction(() => globalThis.fuchs);
 
 const pruefe = (ok, was) => {
   if (!ok) throw new Error(`${was}\n${fehler.join('\n')}`);
@@ -46,31 +43,46 @@ const bild = (name) => bilder && page.screenshot({ path: `${bilder}/${hoch ? 'ho
 const vor = (sek) =>
   page.evaluate(async (s) => {
     for (let t = 0; t < s; t += 0.05) {
-      window.__spiel.render = false;
-      window.__spiel.tick(0.05);
-      await Promise.resolve();
+      globalThis.fuchs.step(0.04, 0.05, false);
       await new Promise((r) => setTimeout(r, 0));
     }
-    window.__spiel.render = true;
+    globalThis.fuchs.step(0.001, 0.002, true);
   }, sek);
-const bis = async (zustand, max = 40) => {
-  for (let t = 0; t < max; t += 1) {
-    if ((await page.evaluate(() => window.__spiel.zustand)) === zustand) return;
-    await vor(1);
+/** Rechnet weiter, bis die Bedingung im Spiel gilt. */
+const bis = async (was, frage, arg, max = 40) => {
+  for (let t = 0; t < max; t += 0.5) {
+    if (await page.evaluate(frage, arg)) return;
+    await vor(0.5);
   }
-  throw new Error(
-    `Zustand ${zustand} kam nicht, sondern ${await page.evaluate(() => window.__spiel.zustand)}\n${fehler.join('\n')}`,
-  );
+  await bild('FEHLER');
+  throw new Error(`${was} kam nicht\n${fehler.join('\n')}`);
 };
+const inWelt = () => bis('Die Inselwelt', () => Boolean(fuchs.G.scene.spots && fuchs.G.scene.f && !fuchs.G.wipe));
+const inAufgabe = () => bis('Die Aufgabe', () => fuchs.G.scene.zustand === 'aufgabe' && !fuchs.G.wipe);
+const P = (k) => page.evaluate((k) => fuchs.G.P[k], k);
+
+/** Vom Startbild mit einem Fuchs in die Welt. */
+async function insSpiel(fuchs = 0) {
+  await vor(0.1);
+  const p = await page.evaluate((i) => {
+    const s = globalThis.fuchs.G.scene.seats()[i];
+    return { x: s.x, y: s.y - 50 * s.s };
+  }, fuchs);
+  await page.mouse.click(p.x, p.y);
+  await inWelt();
+}
+async function neuLaden() {
+  await page.reload();
+  await page.waitForFunction(() => globalThis.fuchs);
+}
 
 /** Wo ein Teil, ein Ziel oder die Glocke auf dem Bildschirm liegt. */
 const wo = (was, id) =>
   page.evaluate(
     ([was, id]) => {
-      const s = window.__spiel;
+      const s = fuchs.G.scene;
       const obj = was === 'teil' ? s.buehne.teile.get(id) : s.buehne.glocke;
       const p = was === 'ziel' ? s.buehne.ziel(id).clone() : obj.position.clone();
-      p.add(s.station.platz);
       p.y += was === 'glocke' ? 1.35 : (was === 'teil' && obj.userData.mitte) || 0.35;
       return s.aufSchirm(p);
     },
@@ -91,81 +103,90 @@ const ziehe = async (a, b) => {
   await page.mouse.up();
 };
 
-const stufen = await page.evaluate(() =>
-  Object.fromEntries(Object.entries(window.__spiel.kind.skills).map(([id, s]) => [id, s.maxLevel])),
-);
+const zug = () =>
+  page.evaluate(() => {
+    const { zug } = fuchs.G.scene;
+    const a = zug.aufgabe;
+    const wrong =
+      a.check === 'stueck' &&
+      a.pieces.flatMap((p) => a.targets.filter((t) => !a.fits(p, t)).map((t) => [p.id, t.id]))[0];
+    return { next: zug.next(), wrong, mistakes: zug.mistakes, level: a.level, ziele: a.targets.length };
+  });
+async function lege(teil, ziel, ziele, mitZiehen) {
+  if (mitZiehen) await ziehe(await wo('teil', teil), await wo('ziel', ziel));
+  else {
+    await tipp(await wo('teil', teil));
+    await vor(0.1);
+    if (ziele > 1) await tipp(await wo('ziel', ziel));
+  }
+  await vor(0.6);
+}
+/** Löst die offene Aufgabe Schritt für Schritt. */
+async function loese(mitZiehen = false) {
+  for (let i = 0; i < 40; i++) {
+    if ((await page.evaluate(() => fuchs.G.scene.zustand)) !== 'aufgabe') return;
+    const z = await zug();
+    if (z.next.ring) await tipp(await wo('glocke'));
+    else await lege(z.next.piece, z.next.target, z.ziele, mitZiehen);
+  }
+}
+
+const start = Date.now();
+await bild('startbild');
+await insSpiel();
+await vor(1);
 await bild('welt');
+const stufen = await page.evaluate(() => fuchs.stufen);
+const ORTE = ['wood', 'snow', 'desert', 'jungle', 'play', 'garden', 'space', 'sea', 'dino', 'aussie', 'savanna', 'nepal', 'mars', 'castle']; // prettier-ignore
+let nummer = 0;
 
 async function spiele(skill, level, mitZiehen) {
+  // Jede Aufgabe an einem anderen Ort, jede zweite mit einem Tier, das zuschaut.
+  const [ort, pal] = [ORTE[nummer % ORTE.length], nummer % 2 ? 'bear' : null];
+  nummer++;
   await page.evaluate(
-    ([skill, level]) => {
-      const s = window.__spiel;
-      s.offers = new Map([[skill, { skill, level, eased: false }]]);
-      const ort = s.tal.stationen.find((x) => x.spiele[skill]);
-      s.kind3d.position.copy(ort.platz).z += 6;
-      s.geheZu(ort.id);
+    ([skill, level, ort, pal]) => {
+      const alt = fuchs.G.scene;
+      globalThis.ergebnis = undefined;
+      fuchs.G.scene = fuchs.aufgabe(
+        skill,
+        ort,
+        (r) => {
+          globalThis.ergebnis = r;
+          fuchs.G.scene = alt;
+        },
+        null,
+        { pal, wahl: { skill, level, eased: false } },
+      );
     },
-    [skill, level],
+    [skill, level, ort, pal],
   );
-  await bis('aufgabe');
-  await vor(3);
+  await vor(0.5);
   await bild(`${skill}-${level}`);
-  const zug = () =>
-    page.evaluate(() => {
-      const { zug } = window.__spiel;
-      const a = zug.aufgabe;
-      const wrong =
-        a.check === 'stueck' &&
-        a.pieces.flatMap((p) => a.targets.filter((t) => !a.fits(p, t)).map((t) => [p.id, t.id]))[0];
-      return {
-        next: zug.next(),
-        wrong,
-        mistakes: zug.mistakes,
-        level: a.level,
-        ziele: a.targets.length,
-        liegen: zug.placed.size,
-      };
-    });
-  const lege = async (teil, ziel, ziele) => {
-    if (mitZiehen) await ziehe(await wo('teil', teil), await wo('ziel', ziel));
-    else {
-      await tipp(await wo('teil', teil));
-      await vor(0.1);
-      if (ziele > 1) await tipp(await wo('ziel', ziel));
-    }
-    await vor(0.6);
-  };
   let z = await zug();
   pruefe(z.level === level, `${skill}: Stufe ${z.level} statt ${level}`);
-  if (z.wrong) await lege(...z.wrong, z.ziele);
+  if (z.wrong) await lege(...z.wrong, z.ziele, mitZiehen);
   else await tipp(await wo('glocke'));
-  await bis('aufgabe');
+  await inAufgabe();
   z = await zug();
   pruefe(z.mistakes === 1, `${skill} ${level}: Der Fehler wurde nicht bemerkt (${z.mistakes})`);
   await vor(0.8); // die Hand zeigt den Weg
   if (level === 1) await bild(`${skill}-hand`);
   await vor(3);
-  for (let i = 0; i < 30; i++) {
-    if ((await page.evaluate(() => window.__spiel.zustand)) !== 'aufgabe') break;
-    z = await zug();
-    if (z.next.ring) await tipp(await wo('glocke'));
-    else await lege(z.next.piece, z.next.target, z.ziele);
-  }
+  await loese(mitZiehen);
   if (level === 1) {
     await vor(1);
     await bild(`${skill}-fertig`);
   }
-  await bis('welt');
-  const letzte = await page.evaluate(() => window.__spiel.stand.gespielt.at(-1));
-  pruefe(
-    letzte.skill === skill && letzte.solved && letzte.mistakes === 1,
-    `${skill} ${level}: ${JSON.stringify(letzte)}`,
-  );
+  await bis('Das Ende der Aufgabe', () => globalThis.ergebnis !== undefined);
+  const r = await page.evaluate(() => fuchs.G.P.log.at(-1));
+  pruefe(r.skill === skill && r.solved && r.mistakes === 1, `${skill} ${level}: ${JSON.stringify(r)}`);
   console.log(`ok ${skill} Stufe ${level} ${mitZiehen ? 'gezogen' : 'getippt'}`);
 }
 
-const start = Date.now();
-const alle = Object.entries(stufen).filter(([skill], i) => (nur ? nur.includes(skill) : i % teile === teil - 1));
+const alle = Object.entries(stufen).filter(
+  ([skill], i) => !nurWelt && (nur ? nur.includes(skill) : i % teile === teil - 1),
+);
 const kaputt = [];
 for (const [skill, max] of alle)
   for (let l = 1; l <= max; l++)
@@ -174,210 +195,163 @@ for (const [skill, max] of alle)
       kaputt.push(`${skill} ${l}: ${e.message}`);
       console.log(`FEHLER ${kaputt.at(-1)}`);
       await bild(`FEHLER-${skill}-${l}`);
-      await page.reload();
+      await neuLaden();
       await insSpiel();
     });
 if (teil > 1 || nur) await ende();
 
-// Hilfe: Wer nichts tut, bekommt am Ende alles bis auf den letzten Schritt gezeigt.
-await page.evaluate(() => {
-  const s = window.__spiel;
-  s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
-  s.kind3d.position.set(-26, 0, 9);
-  s.geheZu('koerbe');
-});
-await bis('aufgabe');
+// ---- In der Inselwelt, mit dem zweiten Fuchs ganz von vorn ----
+await neuLaden();
+await insSpiel(1);
+/** Stellt den Fuchs vor die erste offene Brücke einer Insel und lässt ihn hineingehen. */
+const zurBruecke = async (insel) => {
+  const id = await page.evaluate((insel) => {
+    const w = fuchs.G.scene;
+    const s = w.spots().find((s) => s.kind === 'bridge' && s.b.place === insel);
+    Object.assign(w.f, { x: s.x, y: s.y });
+    w.goSpot(s);
+    return s.b.id;
+  }, insel);
+  await inAufgabe();
+  return id;
+};
+
+// Hilfe: Wer nichts tut, bekommt am Ende alles bis auf den letzten Schritt gezeigt. Weggehen zählt nicht als gelöst.
+await zurBruecke('wood');
 await vor(45);
-await bis('aufgabe');
-const hilfe = await page.evaluate(() => [
-  window.__spiel.zug.maxHelp,
-  window.__spiel.zug.placed.size,
-  window.__spiel.zug.needed,
-]);
-pruefe(hilfe[0] === 3 && hilfe[1] === hilfe[2] - 1, `Hilfe: ${hilfe}`);
-await page.click('#zurueck');
-pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück geht nicht');
+await inAufgabe();
+const hilfe = await page.evaluate(() => {
+  const { zug } = fuchs.G.scene;
+  return [zug.maxHelp, zug.needed - zug.placed.size];
+});
+pruefe(hilfe[0] === 3 && hilfe[1] <= 1, `Hilfe: ${hilfe}`);
+const ecke = await page.evaluate(() => fuchs.G.scene.buttons()[0]);
+await page.mouse.click(ecke.x, ecke.y);
+await inWelt();
+pruefe(Object.keys(await P('bridges')).length === 0 && (await P('log')).length === 1, 'Weggehen geht nicht');
 console.log('ok Hilfe und Weggehen');
 
-// Zug fahren und auf dem Pilz hüpfen.
-await page.evaluate(() => window.__spiel.kind3d.position.set(38, 0, 2));
-await vor(3);
-const zugOrt = await page.evaluate(() =>
-  window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
-);
-await tipp(zugOrt);
-await bis('fahrt');
-await vor(5);
-await bild('fahrt');
-await bis('welt');
-console.log('ok Zugfahrt');
-
-await page.evaluate(() => window.__spiel.kind3d.position.set(-19, 0, 4.5));
-await vor(3);
-await tipp(await page.evaluate(() => window.__spiel.aufSchirm(window.__spiel.tal.pilze[0].position.clone().setY(0.6))));
-await bis('szene');
-await bis('welt');
-console.log('ok Pilz');
-
-// Hauptinsel: über die Brücken nach Hause, Verdientes aufstellen, verschieben, zurücklegen; alles bleibt.
-const insel = () => page.evaluate(() => window.__spiel.insel.toJSON());
-const dingOrt = (i) =>
-  page.evaluate((i) => {
-    const s = window.__spiel;
-    const p = s.insel.steht[i].obj.position.clone();
-    p.y += 0.4;
-    return s.aufSchirm(p);
-  }, i);
-await page.click('#zur-insel');
-for (let i = 0; i < 40 && (await page.isHidden('#tasche')); i++) await vor(0.5);
-await vor(3);
-await page.click('#tasche');
-await vor(3);
-const drin = () =>
-  page.evaluate(() =>
-    window.__spiel
-      .tasche()
-      .map((t) => t.n)
-      .reduce((a, b) => a + b, 0),
-  );
-const verdient = await drin();
-pruefe(verdient > 0, 'Die Tasche ist leer');
-await page.click('#ablage button:not([hidden])');
-await vor(1);
-pruefe((await insel()).length === 1 && (await drin()) === verdient - 1, 'Aufstellen geht nicht');
-const [vorherDing] = await insel();
-let von = await dingOrt(0);
-await ziehe(von, { x: von.x + 60, y: von.y + 40 });
-await vor(1);
-const [ding] = await insel();
-pruefe(ding.x > vorherDing.x + 0.5 && ding.z > vorherDing.z + 0.5, 'Verschieben geht nicht');
-await bild('hauptinsel');
-await page.reload();
-await insSpiel();
-pruefe(JSON.stringify(await insel()) === JSON.stringify([ding]), 'Die Insel ist nicht gespeichert');
-await page.click('#tasche');
-await vor(3);
-von = await dingOrt(0);
-await ziehe(von, { x: von.x, y: page.viewportSize().height - 40 });
-await vor(1);
-pruefe((await insel()).length === 0 && (await drin()) === verdient, 'Zurücklegen geht nicht');
-const knopf = await page.locator('#ablage button:not([hidden])').first().boundingBox();
-await ziehe(
-  { x: knopf.x + 40, y: knopf.y + 40 },
-  { x: page.viewportSize().width / 2, y: page.viewportSize().height / 2 },
-);
-await vor(1);
-pruefe((await insel()).length === 1, 'Aus der Tasche ziehen geht nicht');
-await page.click('#fertig');
-await vor(1);
-console.log('ok Hauptinsel');
-await page.waitForTimeout(300);
-const last = await page.evaluate(() => window.__spiel.renderer.info.render);
-console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
-
-// Wird die Seite mitten im Jubel geschlossen, ist das neue Küken trotzdem da, und keins geht verloren.
-const kueken = () => page.evaluate(() => window.__spiel.tal.kueken.length);
-const davor = await kueken();
-await page.evaluate(() => {
-  const s = window.__spiel;
-  s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
-  s.kind3d.position.set(-21, 0, -2);
-  s.geheZu('nest');
-});
-await bis('aufgabe');
-await vor(2);
-for (let i = 0; i < 12; i++) {
-  const n = await page.evaluate(() => window.__spiel.zug.next());
-  await tipp(n.ring ? await wo('glocke') : await wo('teil', n.piece));
-  await vor(0.6);
-  if (n.ring) break;
-}
-await page.reload();
-await insSpiel();
-pruefe((await kueken()) === davor + 1, `Küken: ${davor}, nach dem Neuladen ${await kueken()}`);
-console.log('ok Küken bleiben');
-
-// Neu laden: Das Tal bleibt, wie das Kind es gemacht hat.
-const vorher = await page.evaluate(() => [
-  window.__spiel.stand.gespielt.length,
-  JSON.stringify(window.__spiel.tal.gewachsen),
-]);
-await page.reload();
-await insSpiel();
-const nachher = await page.evaluate(() => [
-  window.__spiel.stand.gespielt.length,
-  JSON.stringify(window.__spiel.tal.gewachsen),
-]);
-pruefe(JSON.stringify(vorher) === JSON.stringify(nachher), `Gespeichert: ${vorher} / ${nachher}`);
-await page.waitForTimeout(500);
-await bild('welt-spaeter');
-
-// Das Tier, dem geholfen wurde, wohnt auf der Hauptinsel. Der zweite Fuchs fängt dagegen ganz neu an.
-const freunde = () => page.evaluate(() => [...window.__spiel.freunde.alle.values()].filter((f) => f.daheim).length);
-pruefe((await freunde()) > 0, 'Kein Tierfreund auf der Hauptinsel');
-await page.reload();
-await insSpiel(1);
-pruefe((await freunde()) === 0 && (await drin()) === 0, 'Der zweite Fuchs hat einen fremden Spielstand');
-console.log('ok Tierfreunde und eigener Spielstand');
-
-// Belohnungen: Der dritte Fuchs steht kurz vor 50 Sternen, dort gibt es Geschenk, Sternbild und Motorboot.
-await page.evaluate(() => {
-  const s = JSON.parse(localStorage.getItem('mathe-welt.v1'));
-  Object.assign(s.plaetze[2], { gewachsen: { sort: 49 }, bag: { slide: 1, crown: 1 } });
-  localStorage.setItem('mathe-welt.v1', JSON.stringify(s));
-});
-await page.reload();
-await insSpiel(2);
-const stand = (k) => page.evaluate((k) => window.__spiel.stand[k], k);
-const zustand = () => page.evaluate(() => window.__spiel.zustand);
-await spiele('sort', 1, false);
-pruefe((await stand('gifts')) === 1, 'Beim 50. Stern kam kein Geschenk');
-pruefe((await page.locator('#sterne b').innerText()) === '50', 'Der Sternknopf zählt falsch');
-const ecke = Math.max(28, Math.min(44, Math.min(page.viewportSize().width, page.viewportSize().height) * 0.072)) + 12;
-const oeffne = async (was, name) => {
-  await was();
-  await vor(2);
-  pruefe((await zustand()) === 'seite', `${name} geht nicht auf`);
-  await bild(name);
-  await page.mouse.click(ecke, ecke);
-  await vor(1.5);
-  pruefe((await zustand()) === 'welt', `${name} geht nicht zu`);
-};
-await oeffne(() => page.click('#sterne'), 'sterne');
-await page.evaluate(() => window.__spiel.kind3d.position.set(0, 0, 2.2));
-await vor(2);
-await oeffne(() => page.click('#schrank'), 'schrank');
-await oeffne(() => page.evaluate(() => window.__spiel.zeigeHaeuser()), 'haeuser');
-await page.evaluate(() => window.__spiel.geheZu('steg'));
-await bis('fahrt');
-pruefe((await stand('boats')) === 2 && (await stand('boat')) === 1, 'Das Motorboot wurde nicht ausgepackt');
+// Eine Brücke: Danach ist sie bunt, und der Fuchs läuft hinüber.
+const bruecke = await zurBruecke('wood');
+await bild('bruecke-aufgabe');
+await loese();
+await inWelt();
+pruefe((await P('bridges'))[bruecke], 'Die Brücke steht nicht');
+const drueben = await page.evaluate(() => ({ ...fuchs.G.scene.f }));
 await vor(4);
-await bild('rundfahrt');
-await bis('welt');
-await page.evaluate(() => window.__spiel.geheZu('steg'));
-await bis('seite');
-await oeffne(async () => {}, 'hafen');
-// Ab 100 Sternen wächst das Haus, sobald der Fuchs zu Hause steht.
-await page.evaluate(() => (window.__spiel.stand.gewachsen.sort = 100));
-await vor(8);
-pruefe((await stand('house')) === 1, 'Das Haus ist nicht gewachsen');
-await bild('haus');
-console.log('ok Belohnungen');
+const jetzt = await page.evaluate(() => ({ ...fuchs.G.scene.f }));
+pruefe(Math.hypot(jetzt.x - drueben.x, jetzt.y - drueben.y) > 40, 'Der Fuchs läuft nicht über die Brücke');
+await bild('bruecke');
+console.log('ok Brücke');
 
-// Die Seite für Erwachsene liegt auf dem Startbild: Name eintragen, er steht dann unter dem Fuchs.
-await page.reload();
-await page.locator('.fuchs').first().waitFor();
-await bild('startbild');
-await page.hover('#erwachsene');
-await page.mouse.down();
-// Gedrückt halten, bis die Seite da ist: Ohne Grafikkarte dauert ein Bild leicht eine Sekunde.
-await page.waitForSelector('#beobachtung table', { timeout: 20000 });
-await page.mouse.up();
-await bild('beobachtung');
-await page.locator('#beobachtung input').first().fill('Mia');
-await page.click('#beobachtung button');
-pruefe((await page.locator('.fuchs .name').innerText()) === 'Mia', 'Der Name steht nicht unter dem Fuchs');
-console.log('ok Speichern und Beobachtung');
+/** Geht zu einem Ziel der Welt, das wie eine Aufgabe funktioniert, und löst sie. */
+const loeseBei = async (kind, name) => {
+  const hin = (rein) =>
+    page.evaluate(
+      ([kind, name, rein]) => {
+        const w = fuchs.G.scene;
+        const s = w.spots().find((s) => s.kind === kind && (!name || s.b.k === name));
+        if (rein) w.enter(s);
+        else Object.assign(w.f, { x: s.x, y: s.y });
+      },
+      [kind, name, rein],
+    );
+  await hin(false);
+  await vor(0.3);
+  await hin(true);
+  await inAufgabe();
+  await loese();
+};
+await loeseBei('friend', 'bear');
+await inWelt();
+pruefe((await P('friends')).includes('bear') && Object.keys(await P('bag')).length > 1, 'Der Bär ist kein Freund');
+await bild('freund');
+await loeseBei('bed');
+await inWelt();
+pruefe(Object.keys(await P('beds')).length === 1, 'Das Beet blüht nicht');
+await bild('beet');
+await loeseBei('play', 'saw');
+await inWelt();
+await bild('spielplatz');
+console.log('ok Tierfreund, Beet und Wippe');
+await loeseBei('play', 'coaster');
+await bis('Die Achterbahn', () => fuchs.G.P.coaster !== null && !fuchs.G.scene.zustand && !fuchs.G.wipe);
+await vor(3);
+await bild('achterbahn');
+pruefe((await page.evaluate(() => Object.values(fuchs.G.P.skills).reduce((a, s) => a + s.solved, 0))) === 5, 'Sterne');
+console.log('ok Achterbahn');
+
+// Die Stationen: hinfahren, ein Teil reparieren, wieder nach Hause.
+await neuLaden();
+await insSpiel(1);
+const reparieren = { space: 'panel', mars: 'rover', sea: 'door', castle: 'lamp' };
+for (const [ort, teil] of Object.entries(reparieren)) {
+  await page.evaluate((ort) => {
+    const w = fuchs.G.scene;
+    if (ort === 'space' || ort === 'mars') fuchs.G.scene = w.trip(ort);
+    else w.enter(w.spots().find((s) => s.kind === (ort === 'sea' ? 'sub' : 'castle')));
+  }, ort);
+  await bis(`Ankunft: ${ort}`, () => fuchs.G.scene.use && !fuchs.G.wipe);
+  await vor(1);
+  await bild(`station-${ort}`);
+  await page.evaluate((teil) => fuchs.G.scene.use(teil), teil);
+  await inAufgabe();
+  await loese();
+  await bis(`Rückkehr: ${ort}`, () => fuchs.G.scene.use && !fuchs.G.wipe);
+  pruefe(Number.isInteger((await P(ort))[teil]), `${ort}: ${teil} läuft nicht`);
+  await page.evaluate(() => fuchs.G.scene.leave());
+  await inWelt();
+}
+console.log('ok Raumstation, Mars, Unterwasserstation und Schloss');
+
+// Neu laden: Alles bleibt, und der dritte Fuchs hat damit nichts zu tun.
+const merke = () => page.evaluate(() => JSON.stringify([1, 2].map((i) => fuchs.store.slots[i])));
+await page.evaluate(() => globalThis.dispatchEvent(new Event('pagehide')));
+const vorher = JSON.parse(await merke());
+await neuLaden();
+const nachher = JSON.parse(await merke());
+for (const k of ['skills', 'bridges', 'friends', 'beds', 'bag', 'kind', 'log'])
+  pruefe(JSON.stringify(vorher[0][k]) === JSON.stringify(nachher[0][k]), `Nicht gespeichert: ${k}`);
+pruefe(!nachher[1].played, 'Der dritte Fuchs hat einen fremden Spielstand');
+console.log('ok Speichern');
+
+// Ein Spielstand aus der früheren Welt: Sterne, Boot und Name kommen mit, der alte bleibt liegen.
+await page.evaluate(() => {
+  const r = { skill: 'sort', difficulty: 1, solved: true, mistakes: 0, maxHelp: 0, seconds: 9, at: Date.now() };
+  localStorage.removeItem('mathe-welt.v2');
+  localStorage.setItem(
+    'mathe-welt.v1',
+    JSON.stringify({ plaetze: [{ nummer: 1, name: 'Mia', seed: 3, gewachsen: { sort: 104 }, gespielt: [r], bag: { slide: 1 }, boats: 2, boat: 1 }] }),
+  ); // prettier-ignore
+  Storage.prototype.setItem = () => {}; // beim Verlassen sichert die Seite sonst noch einmal den neuen
+});
+await neuLaden();
+await insSpiel();
+pruefe((await P('name')) === 'Mia' && (await P('skills')).sort.solved === 104 && (await P('boat')) === 1, 'Übernahme');
+await bis('Das größere Haus', () => fuchs.G.P.house === 1);
+await vor(2);
+await bild('haus');
+pruefe(await page.evaluate(() => Boolean(localStorage.getItem('mathe-welt.v1'))), 'Der alte Spielstand ist weg');
+console.log('ok Früherer Spielstand');
+
+// Elternbereich: Knopf und Rechenfrage, dann Name und Lernstand.
+await neuLaden();
+await vor(0.1);
+const eltern = await page.evaluate(() => fuchs.G.scene.parents());
+await page.mouse.click(eltern.x, eltern.y);
+await page.waitForSelector('#parents:not([hidden]) button');
+await bild('elternfrage');
+const [a, b] = (await page.innerText('#ask')).match(/\d+/g).map(Number);
+await page.keyboard.type(String(a * b));
+await page.keyboard.press('Enter');
+await page.waitForSelector('#name');
+await page.fill('#name', 'Ben');
+await page.click('details:has(table) summary');
+pruefe((await page.locator('#parents table tr').count()) === 2, 'Das Protokoll fehlt');
+await bild('eltern');
+await page.click('#parents header button');
+pruefe((await page.evaluate(() => fuchs.store.slots[0].name)) === 'Ben', 'Der Name ist nicht gespeichert');
+console.log('ok Elternbereich');
 
 await ende();
 

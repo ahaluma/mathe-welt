@@ -2,23 +2,23 @@
 
 ## 1. Das Spiel in einem Satz
 
-Das Kind läuft als kleiner Fuchs mit einem Glühwürmchen frei über sieben Inseln, hilft an Orten, an denen etwas fehlt,
-und die Welt wird mit jeder gelösten Aufgabe sichtbar lebendiger.
+Das Kind läuft und segelt als kleiner Fuchs mit einem Glühwürmchen frei durch die Welt der Fuchsinseln, hilft, wo etwas
+fehlt, und die Welt wird mit jeder gelösten Aufgabe sichtbar lebendiger.
 
 ### Fuchsinseln mini
 
 Das Spiel ist die Mini-Fassung von [Fuchsinseln](https://fuchsinseln.ahaluma.org/) (5 bis 12 Jahre) für die Jüngsten.
+**Die Welt ist dieselbe, nur die Aufgaben sind andere** (entschieden am 30. Dezember 2026).
 
-| Aus Fuchsinseln übernommen | Bleibt für 4 bis 6 Jahre anders |
+| Wie in Fuchsinseln | Anders |
 | --- | --- |
-| Startbild mit drei Füchsen, jeder mit eigenem Spielstand | 39 Fähigkeiten aus dem Vorschulalter statt Einmaleins und Teilen mit Rest |
-| Fuchs mit Halstuch, Glühwürmchen als Helfer | sieben Inseln, zu Fuß über Brücken: keine Karte. Fahrzeuge fahren eine Runde um die Hauptinsel |
-| Tierfreunde, die auf die Hauptinsel ziehen | höchstens drei Orte regen sich zugleich |
-| flache Farben, Häuser, Bäume, runde Knöpfe und Ortszeichen | kein Weltraum, keine Unterwasserstation, kein Freundebuch |
-| Sterne und Sternbilder, Geschenke, Ausbau von Gegenständen, Haus und Fahrzeugen, Kleiderschrank, Truhen | alte Spielstände behalten ihre Dinge und bekommen die Geschenke für ihre Sterne dazu |
+| alle Inseln, Brücken und Hindernisse, Landkarte, Spielplatz mit Achterbahn, Steinschloss, Raumstation, Mars, Unterwasserstation | 39 Fähigkeiten aus dem Vorschulalter statt Einmaleins und Teilen mit Rest |
+| Tierfreunde mit Freundebuch, Herzen und Andenken | jede Aufgabe spielt auf einer Bühne mit Dingen zum Anfassen, vor der Kulisse des Ortes |
+| Sterne, Sternbilder, Geschenke, Ausbau, Häuser, Fahrzeuge, Kleiderschrank | das Spiel erkennt das Vorwissen selbst; Eltern stellen kein Alter ein |
+| drei Füchse mit eigenem Spielstand, Elternbereich hinter einer Malaufgabe | im Elternbereich stehen Einschätzung und Protokoll; nur auf Deutsch |
 
-Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js), die Belohnungen in
-[src/spiel/fuchsinseln/](../src/spiel/fuchsinseln/).
+Die Welt steht in [src/welt/](../src/welt/), die Aufgaben in [src/aufgaben/](../src/aufgaben/), ihre Bühnen in
+[src/spiel/](../src/spiel/). Was gegenüber dem Original geändert ist, steht in [uebernahme.md](uebernahme.md).
 
 ## 2. Leitlinien
 
@@ -31,31 +31,24 @@ Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js), die Belohnunge
 4. **Fehler sind Teil der Welt.** Der Turm wackelt, der Zug bleibt stehen. Niemand sagt „falsch“.
 5. **Die Welt bleibt, wie das Kind sie gemacht hat.** Gebautes steht beim nächsten Mal noch da.
 
-## 3. Die Inseln und ihre Orte
+## 3. Wo die Aufgaben warten
 
-In der Mitte liegt die **Hauptinsel** des Kindes mit dem Haus des Fuchses. Darum liegen sechs
-Landschaften: Wiese, Wald (Werkstatt), Wüste (Markt), Schnee (Bahnhof), Blumen (Garten) und Herbst
-(Bäckerei). Von der Hauptinsel führt eine Brücke auf jede Insel, und außen herum sind die Nachbarn
-verbunden. Außen fährt der Zug über einen Damm im Meer.
+An jeder offenen Brücke, bei Tieren mit einem Wunsch, in den Beeten, an der Wippe, der Achterbahn und den Stationen
+zeigt eine Sprechblase mit einem kleinen Bild, welche Aufgabe dort wartet ([zeichen.js](../src/spiel/zeichen.js)).
 
-Die **Belohnungen** sind dieselben wie in Fuchsinseln. Jede gelöste Aufgabe ist ein Stern, zehn Sterne sind ein
-Sternbild. Jeder fünfte Stern bringt ein Geschenk: etwas Neues, ein seltenes goldenes Paket, oder etwas
-Vorhandenes wächst. Ab dem fünften Mal wird ein Gegenstand schöner, ab dem zehnten prächtig. Bei 100, 200, 400,
-700 und 1000 Sternen wächst das Haus bis zum Schloss mit goldenem Dach, und ab 50 Sternen kommen nach und nach 15
-Fahrzeuge zum ersten Boot am Steg dazu. Fünf Truhen auf den Inseln gehen je einmal auf.
+**Aufgaben gehören nicht fest zu einem Ort.** Jeder Ort fragt nach der Fähigkeit, die für das Kind als Nächstes dran
+ist ([next.js](../src/welt/next.js)). So übt es alles, auch wenn es immer auf seiner Lieblingsinsel bleibt. Dabei gilt:
 
-Auf der Hauptinsel stellt das Kind seine
-Dinge auf: antippen oder ziehen. Es kann sie verschieben und zurücklegen, und beim Antippen tun viele
-etwas. Kleidung hängt im Kleiderschrank. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
+- Was das Lernmodell anbietet (Abschnitte 4 und 5), hat Vorrang, dann was lange nicht dran war.
+- Jeder Ort hat einen kleinen Vorsprung für das, was zu ihm passt: Längen und Ergänzen an Brücken, Muster und Zählen
+  im Garten, gerechtes Teilen bei den Tieren, Symmetrie am Schmetterling.
+- Dasselbe Bild steht selten zweimal nebeneinander.
+- Das Bild bleibt, bis die Aufgabe gelöst ist oder das Kind an einen anderen Ort geht.
 
-An jedem der neun Spielplätze wartet ein **Tierfreund**. Hat das Kind dort zum ersten Mal geholfen, zieht das Tier
-auf die Hauptinsel, bringt ein Andenken mit und freut sich beim Antippen ([freunde.js](../src/spiel/freunde.js)).
+Die Aufgaben selbst erzählen Geschichten aus sechs Bereichen ([places.json](../src/data/places.json),
+[skills.json](../src/data/skills.json)); ein Test prüft, dass jede der 39 Fähigkeiten vorkommt.
 
-
-Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
-[skills.json](../src/data/skills.json)); ein Test prüft das.
-
-| Ort | Was dort los ist | Fähigkeiten |
+| Bereich | Was dort los ist | Fähigkeiten |
 | --- | --- | --- |
 | Wiese am Teich | Tiere kommen an und wollen Futter, Körbe und Verstecke | Sortieren, auf einen Blick erkennen, jedem genau eins, zählen, Mengen vergleichen, Mengen bleiben gleich, schätzen, Wahrscheinlichkeit |
 | Bäckerei | Bleche füllen, Kisten packen, gerecht verteilen | Ergänzen, Fünfer- und Zehner-Freunde, Fünf und Zehn als Struktur, zerlegen, wegnehmen, verdoppeln, teilen |
@@ -64,8 +57,8 @@ Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
 | Garten | Beete, Lichterketten und Zäune fortsetzen | Muster fortsetzen, Fehler finden, abbilden, übertragen |
 | Markt | Kisten beschriften, vergleichen, mit Münzen einkaufen | Ziffer und Menge, gleiche Menge anders gezeigt, Unterschied, Geld |
 
-Die Wiese hat drei Spielplätze (Körbe, Teich, Nest) und der Bahnhof zwei (Depot, Bahnsteig), die anderen
-Orte je einen. Regt sich dort nichts, spielt das Kind beim Hingehen etwas, das es schon kennt. Gesprochen
+Die Wiese hat drei Stationen (Körbe, Teich, Nest) und der Bahnhof zwei (Depot, Bahnsteig), die anderen
+Bereiche je eine. Von jeder Station kommt die leichteste Fähigkeit zuerst. Gesprochen
 wird nur an zwei Stellen, an denen das Zahlwort selbst dazugehört: bei Ziffern und bei der Uhr.
 
 Später möglich: zählen bis 20, Wege und Raster, einfache Bildtabellen. Bewusst nicht dabei sind
@@ -122,7 +115,7 @@ scheitert.** Das gilt für jedes Kind.
 
 Code: [src/core/leiter.js](../src/core/leiter.js).
 
-Nach der Erkennung regt sich an bis zu drei Orten etwas, und das Kind wählt frei:
+Nach der Erkennung schlägt das Lernmodell bis zu drei Dinge vor. Sie stehen in der Welt mit Vorrang, und das Kind wählt frei:
 
 | Angebot | Was es ist |
 | --- | --- |
@@ -139,11 +132,11 @@ Code: [src/core/angebote.js](../src/core/angebote.js), Regeln der Stufen: `src/c
 
 ## 6. Freude
 
-- **Die Welt ist auch ohne Aufgabe ein Spielzeug:** In Pfützen springen, Enten anstupsen, auf dem Zug
-  mitfahren, rutschen. Nichts davon wird gemessen.
-- **Jede gelöste Aufgabe ändert das Tal** und schaltet etwas zum Spielen frei: Die gebaute Brücke
-  bleibt, die gefütterte Ente schwimmt mit.
-- **Überraschungen:** Tageszeit, Wetter und Besucher wechseln.
+- **Die Welt ist auch ohne Aufgabe ein Spielzeug:** Rutschen, schaukeln, zum Mond fliegen, tauchen, die Insel
+  schmücken. Nichts davon wird gemessen.
+- **Jede gelöste Aufgabe ändert die Welt:** Die gebaute Brücke steht, das Beet blüht, das Tier wird ein
+  Freund.
+- **Überraschungen:** Besucher auf dem Spielplatz und wilde Tiere wechseln.
 - **Das Glühwürmchen** fliegt mit, zeigt nach einer Pause, *wo* es weitergeht, und darf sich selbst irren.
 - **Kein Druck:** keine Zeit, kein Verlieren, jederzeit weggehen. Ein sanftes Tagesende statt „noch eine Runde“.
 
@@ -152,8 +145,8 @@ nächsten Tag wieder? Lacht es, erzählt es davon?
 
 ## 7. Für Eltern
 
-Eine Seite hinter dem Knopf oben rechts auf dem Startbild (zwei Sekunden halten): Name je Fuchs, was das Kind
-gespielt hat und was es vermutlich kann, neu anfangen. Spielzeit und Sicherung fehlen noch.
+Der Knopf oben rechts auf dem Startbild führt nach einer Malaufgabe in den Elternbereich: Name je Fuchs, was das Kind
+gespielt hat und was es vermutlich kann, selbst ausprobieren, Ton, Sicherungscode, neu anfangen. Spielzeit fehlt noch.
 Alle Daten bleiben auf dem Gerät. Kein Konto, keine Werbung, keine Käufe.
 
 ## 8. Technik
@@ -161,13 +154,13 @@ Alle Daten bleiben auf dem Gerät. Kein Konto, keine Werbung, keine Käufe.
 Browser-Spiel für Tablet und Handy, später installierbar und offline nutzbar. Der Lernkern und die
 Aufgaben sind reine Logik ohne Bilder.
 
-**Die Welt ist ein Bilderbuch in 2.5D** (entschieden am 30. Dezember 2026 nach dem Vergleich mit
-einer 3D-Fassung, seitdem in den flachen Farben von Fuchsinseln): Gezeichnete Figuren stehen in einer räumlichen Landschaft und zeigen
-immer zur Kamera. Gebaut ist sie mit Three.js. Damit sie auch für Vierjährige leicht zu steuern ist:
+**Die Inselwelt ist gezeichnet, die Aufgaben sind Papierbühnen:** Die Welt läuft auf einer 2D-Zeichenfläche wie in
+Fuchsinseln. Eine Aufgabe ist eine Szene darin ([aufgabe.js](../src/spiel/aufgabe.js)): Himmel und Boden kommen vom Ort,
+die Teile stehen als gezeichnete Ausschnitte in einem kleinen Raum, den Three.js darüberlegt. Damit alles auch für
+Vierjährige leicht zu steuern ist:
 
-- Das Kind tippt, wohin die Figur gehen soll. Einen Steuerknüppel gibt es nicht.
-- Die Kamera folgt von selbst und schaut immer aus derselben Richtung.
-- An einem Spielort steht sie still und zeigt alles, was zur Aufgabe gehört.
+- Das Kind tippt, wohin der Fuchs gehen soll. Einen Steuerknüppel gibt es nicht.
+- Bei einer Aufgabe steht die Kamera still und zeigt alles, was dazugehört, quer wie hochkant.
 - Nichts hängt allein an der Farbe: Beim Sortieren hat jede Farbe ein eigenes Muster (Rot Streifen, Gelb
   Punkte, Blau Sterne), und alles zum Anfassen hat eine dunkle Kontur. `test/kontrast.test.js` prüft das
   mit simulierter Farbenblindheit.

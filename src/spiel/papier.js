@@ -11,33 +11,14 @@ const zurKamera = new THREE.Quaternion();
 
 const auge = new THREE.Vector3();
 const blick = new THREE.Vector3();
-let helden = [];
 
-/** In jedem Bild: Alle Ausschnitte zeigen zur Kamera, und was vor Kind oder Freund steht, wird durchsichtig. */
-export function richte(kamera, ...figuren) {
+/** In jedem Bild: Alle Ausschnitte zeigen zur Kamera. */
+export function richte(kamera) {
   zurKamera.copy(kamera.quaternion);
   auge.copy(kamera.position);
   kamera.getWorldDirection(blick);
-  helden = figuren;
 }
 
-const blass = new Map();
-/** Lässt das Bild eines Dings blass werden, solange Kind oder Freund dahinter stehen. */
-export function gibtFrei(g, b, breite, hoehe) {
-  const voll = b.material;
-  if (!blass.has(voll)) {
-    const m = voll.clone();
-    m.opacity = 0.4;
-    blass.set(voll, m);
-  }
-  g.beimDrehen = () => {
-    const [x, , z] = g.matrixWorld.elements.slice(12, 15);
-    const k = g.scale.x;
-    const verdeckt = helden.some((h) => z > h.z && z - h.z < hoehe * k && Math.abs(x - h.x) < breite * k);
-    b.material = verdeckt ? blass.get(voll) : voll;
-  };
-  return g;
-}
 export const css = (hex) => '#' + new THREE.Color(hex).getHexString();
 
 const q = new THREE.Quaternion();

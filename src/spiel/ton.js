@@ -16,23 +16,6 @@ export function tonAn() {
   }
 }
 
-/** Klänge der Seiten aus Fuchsinseln (Sterne, Geschenke, Hafen, Kleiderschrank), mit MIDI-Nummern wie dort. */
-const midi = (m, at, dur, vol, type = 'triangle', to = null) =>
-  note(440 * 2 ** ((m - 69) / 12), { at, dur, vol: vol / 2, type, to: to && 440 * 2 ** ((to - 69) / 12) });
-const LEITER = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
-export const sfx = {
-  tap: () => midi(76, 0, 0.12, 0.2),
-  count: (i) => midi(LEITER[Math.min(i, 10)], 0, 0.28, 0.28),
-  no: () => (midi(57, 0, 0.2, 0.2), midi(54, 0.16, 0.3, 0.2)),
-  win: () => [60, 64, 67, 72, 76].forEach((n, i) => midi(n, i * 0.09, 0.5, 0.28)),
-  gift: () => [72, 76, 79, 84, 88].forEach((n, i) => midi(n, i * 0.07, 0.6, 0.2, 'sine')),
-  splash: () => midi(70, 0, 0.35, 0.25, 'sine', 50),
-  boost: () => midi(40, 0, 1.5, 0.35, 'sine', 64),
-  drum: () => midi(45, 0, 0.28, 0.6, 'sine', 33),
-  hop: () => midi(64, 0, 0.13, 0.2, 'sine', 76),
-  leaf: () => midi(96, 0, 0.12, 0.08, 'sine', 84),
-};
-
 function note(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.12, to = null } = {}) {
   if (!ctx || !laut) return;
   const t = ctx.currentTime + at;

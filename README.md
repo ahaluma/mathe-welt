@@ -1,8 +1,7 @@
 # Fuchsinseln mini
 
-Die kleine Schwester von [Fuchsinseln](https://fuchsinseln.ahaluma.org/) für Kinder von 4 bis 6 Jahren: eine
-offene, fast wortlose Inselwelt, in der sie Mathematik im Tun lernen. Figuren, Farben und Knöpfe sind dieselben,
-die Aufgaben sind für die Jüngeren gemacht.
+Die kleine Schwester von [Fuchsinseln](https://fuchsinseln.ahaluma.org/) für Kinder von 4 bis 6 Jahren: dieselbe
+offene, fast wortlose Inselwelt mit allen Inseln, Tieren und Fahrten, aber mit Aufgaben für die Jüngeren.
 Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach passende Dinge an.
 
 **Spielen:** https://ahaluma.github.io/mathe-welt/ (am besten auf einem Tablet)
@@ -11,9 +10,9 @@ Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach p
 | --- | --- |
 | [docs/konzept.md](docs/konzept.md) | Was für ein Spiel das wird und warum |
 | [docs/plan.md](docs/plan.md) | In welcher Reihenfolge es entsteht, und wann eine Etappe fertig ist |
-| [docs/uebernahme.md](docs/uebernahme.md) | Was aus slides&ice kommt und was nicht |
+| [docs/uebernahme.md](docs/uebernahme.md) | Was aus slides&ice und Fuchsinseln kommt und was nicht |
 
-**Stand:** Alle 39 Fähigkeiten sind an sechs Orten spielbar. Mit Kindern ist noch nichts getestet.
+**Stand:** Alle 39 Fähigkeiten sind in der ganzen Inselwelt spielbar. Mit Kindern ist noch nichts getestet.
 
 ```sh
 npm install

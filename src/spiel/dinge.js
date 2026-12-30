@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { FARBE, K, SCHRIFT, T, auge, dachform, dunkler, maleMuster, maleZahl, punkte, sache, tafel } from './formen.js';
-import { bild, einzelbild, flach, gibtFrei, kunstbild, papier, schatten } from './papier.js';
-import { ablauf } from './ablauf.js';
+import { FARBE, K, SCHRIFT, T, auge, dunkler, maleMuster, maleZahl, punkte, sache, tafel } from './formen.js';
+import { bild, einzelbild, flach, papier, schatten } from './papier.js';
 
 /** Dinge, die nur in den Aufgaben vorkommen: Karten, Kacheln, Kekse, Uhren, Waagen und so weiter. */
 
@@ -394,6 +393,17 @@ export const brett = (laenge) => {
     0.16,
   );
 };
+/** Der Teich hinter dem Floß. */
+export const teich = () => {
+  const m = flach('teich', [-5.4, -2.9, 5.4, 2.9], (s) => {
+    s.ei(0xfff6dc, 0, 0, 5.35, 2.85);
+    s.ei(0x3fb4c9, 0, 0, 5.1, 2.62);
+    s.ei(FARBE.wasser, 0, 0.1, 4.9, 2.4);
+    s.ei(0x7bcdeb, -0.6, 0.6, 3.4, 1.3);
+  }, { px: 90 });
+  m.position.z = -3.9;
+  return m;
+}; // prettier-ignore
 /** Ein Bach, der von hinten nach vorn fließt; ein Bild für alle Breiten. */
 export const bach = (breit) => {
   const m = flach('bach', [-1, -1.7, 1, 1.7], (s) => {
@@ -1030,69 +1040,6 @@ const strichAuf = (x, f, w, d) => {
 
 // ---- Häuser der neuen Orte ----
 
-const LADEN = {
-  brezel: (s) =>
-    s.strich(0xb8702a, 0.11, (x) => {
-      x.arc(-0.17, 0.05, 0.17, 0.6, 5.6);
-      x.moveTo(0.17 + 0.17 * Math.cos(2.5), 0.05 + 0.17 * Math.sin(2.5));
-      x.arc(0.17, 0.05, 0.17, 2.5, 3.9 + Math.PI, false);
-      x.moveTo(-0.1, -0.15);
-      x.lineTo(0.12, 0.12);
-      x.moveTo(0.1, -0.15);
-      x.lineTo(-0.12, 0.12);
-    }),
-  hammer: (s) => {
-    s.kasten(FARBE.stamm, -0.05, -0.3, 0.1, 0.5, 0.03);
-    s.kasten(0x6d7380, -0.25, 0.12, 0.5, 0.2, 0.05);
-  },
-  giesskanne: (s) => {
-    s.kasten(0x3b8f8a, -0.17, -0.22, 0.34, 0.36, 0.05);
-    s.eck(0x3b8f8a, [0.15, -0.12], [0.36, 0.18], [0.42, 0.12], [0.15, -0.2]);
-    s.strich(0x3b8f8a, 0.05, (x) => x.arc(-0.17, -0.02, 0.13, 1.4, 4.9));
-  },
-  apfel: (s) => {
-    s.ei(FARBE.rot, -0.08, -0.02, 0.18, 0.21);
-    s.ei(FARBE.rot, 0.08, -0.02, 0.18, 0.21);
-    s.ei(FARBE.wald, 0.1, 0.26, 0.1, 0.05, 0.4);
-  },
-};
-/** Ein Laden mit Markise; das runde Bild am Dach zeigt, was es hier gibt. */
-export const laden = (zeichen, wand, streifen) => {
-  const b = bild('laden-' + zeichen, [-2.05, 0, 2.05, 4.1], (s) => {
-    s.kasten(wand, -1.6, 0, 3.2, 2.5, 0.05);
-    dachform(s, 0xff6b5e, 1.85, 2.3, 3.75);
-    s.kasten(0xa5673f, -1.25, 0, 0.78, 1.25, 0.32);
-    s.ei(0xffd23f, -0.65, 0.55, 0.06);
-    s.kasten(0xffffff, -0.2, 0.5, 1.5, 0.95, 0.2);
-    s.kasten(0x7fd0ee, -0.11, 0.59, 1.32, 0.77, 0.14);
-    for (let i = 0; i < 8; i++) {
-      const f = i % 2 ? 0xffffff : streifen;
-      s.kasten(f, -1.76 + i * 0.44, 1.75, 0.44, 0.45, 0);
-      s.ei(f, -1.54 + i * 0.44, 1.75, 0.22, 0.14);
-    }
-    s.ei(0xfffaf0, 0, 2.9, 0.6);
-    s.x.save();
-    s.x.translate(0, 2.9);
-    LADEN[zeichen](s);
-    s.x.restore();
-  });
-  return schatten(gibtFrei(papier(b), b, 1.9, 4), 2, 0.5, { mitte: 0.05 });
-};
-
-/** Was an den neuen Orten nach jeder Hilfe dazukommt. */
-export const zaun = () =>
-  schatten(
-    papier(
-      bild('zaun', [-0.8, 0, 0.8, 1.05], (s) => {
-        s.kasten(0xe8d3ae, -0.8, 0.28, 1.6, 0.12, 0.03);
-        s.kasten(0xe8d3ae, -0.8, 0.64, 1.6, 0.12, 0.03);
-        for (const a of [-0.62, -0.2, 0.22, 0.64]) s.eck(0xf6e6c8, [a - 0.12, 0], [a - 0.12, 0.88], [a, 1.02], [a + 0.12, 0.88], [a + 0.12, 0]); // prettier-ignore
-      }),
-    ),
-    0.8,
-    0.16,
-  );
-export const vogelhaus = () => sache('vogelhaus', 0.4, 0.0165);
 export const kuerbis = () => sache('kuerbis', 0.6, 0.0145);
 export const torte = () => sache('torte', 0.65, 0.0145);
 
@@ -1129,19 +1076,3 @@ export function ohneApfel() {
 }
 
 // ---- Für die Hauptinsel ----
-
-export const bank = () => sache('bank', 0.85, 0.0165);
-export const laterne = () => sache('laterne', 0.35);
-export const fahne = () => sache('fahne', 0.3);
-export const zelt = () => sache('zelt', 1.15);
-export const windrad = () => {
-  const rad = papier(kunstbild('fluegel', 0.021));
-  rad.position.set(0, 1.55, 0.06);
-  const g = schatten(papier(kunstbild('muehle', 0.021), rad), 0.6, 0.2);
-  g.userData.rad = rad;
-  return g;
-};
-export function dreheWindrad(g) {
-  const von = g.userData.rad.rotation.z;
-  return ablauf.lauf(1.8, (k) => (g.userData.rad.rotation.z = von - k * Math.PI * 6));
-}
