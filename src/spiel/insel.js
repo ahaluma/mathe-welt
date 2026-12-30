@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as F from './formen.js';
 import * as D from './dinge.js';
+import { DAHEIM } from './freunde.js';
 import { INSELN, mass } from './inseln.js';
 import { hops, wackel, wachse } from './ablauf.js';
 import { ton } from './ton.js';
@@ -13,7 +14,7 @@ const HAUS = V(0, 0, -4.3);
 
 const skaliert = (o, k) => (o.scale.setScalar(k), o);
 const strauss = () => {
-  const farben = [0xf4a6b7, 0xffffff, 0xf7c331, 0xb58be0, 0xe4513d];
+  const farben = [0xff8fb1, 0xffffff, 0xffd23f, 0xc99cff, 0xe8435a];
   const g = new THREE.Group();
   farben.forEach((f, i) => {
     const b = F.blume(f);
@@ -38,9 +39,9 @@ export const DINGE = {
   kueken: { bau: () => skaliert(F.kueken(), 1.2), h: 0.4, tipp: (o) => (ton.piep(), hops(o, { mal: 3, hoch: 0.4 })) },
   lok: { bau: () => quer(F.lok()), h: 0.6, tipp: () => ton.tuut() },
   wagen: { bau: () => quer(F.wagen(F.FARBE.blau)), h: 0.5, tipp: () => ton.tschuff() },
-  'haus-rot': { bau: () => haus(0xfbe3b4, 0xe4513d), h: 1.4, tipp: () => ton.glocke() },
-  'haus-blau': { bau: () => haus(0xf9cfc0, 0x3b7dd8), h: 1.4, tipp: () => ton.glocke() },
-  'haus-gruen': { bau: () => haus(0xfff1c9, 0x4f9d4a), h: 1.4, tipp: () => ton.glocke() },
+  'haus-rot': { bau: () => haus(0xfff1d6, 0xff6b5e), h: 1.4, tipp: () => ton.glocke() },
+  'haus-blau': { bau: () => haus(0xffe3c2, 0x3f8efc), h: 1.4, tipp: () => ton.glocke() },
+  'haus-gruen': { bau: () => haus(0xfff8e6, 0x35b36b), h: 1.4, tipp: () => ton.glocke() },
   zaun: { bau: D.zaun, h: 0.5 },
   vogelhaus: { bau: D.vogelhaus, h: 1.1, tipp: () => ton.piep() },
   bank: { bau: D.bank, h: 0.5 },
@@ -62,7 +63,7 @@ export class Insel {
     this.scene = scene;
     this.steht = []; // { k, obj }
     // Hier wohnt der Fuchs.
-    this.haus = F.haus(0xfff1c9, 0xf08a3c);
+    this.haus = F.haus();
     this.haus.position.copy(HAUS);
     scene.add(this.haus);
   }
@@ -106,6 +107,8 @@ export class Insel {
       const luft = Math.min(
         p.distanceTo(HAUS) - 1.7,
         p.distanceTo(ECKE) - 0.95,
+        // Wo ein Tierfreund wohnt oder noch einziehen wird, bleibt Platz.
+        ...DAHEIM.map((q) => q.distanceTo(p) - 0.9),
         ...this.steht.map((e) => e.obj.position.distanceTo(p) - breit(e.k)),
       );
       if (luft > breit(k)) return p;

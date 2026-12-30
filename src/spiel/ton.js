@@ -1,5 +1,11 @@
 /** Alle Töne, im Browser erzeugt. Erst nach dem ersten Antippen darf es klingen. */
 let ctx = null;
+let laut = true;
+
+export function setzeTon(an) {
+  laut = an;
+  if (!an) window.speechSynthesis?.cancel();
+}
 
 export function tonAn() {
   try {
@@ -11,7 +17,7 @@ export function tonAn() {
 }
 
 function note(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.12, to = null } = {}) {
-  if (!ctx) return;
+  if (!ctx || !laut) return;
   const t = ctx.currentTime + at;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -45,6 +51,7 @@ const WORTE = [
 export const ton = {
   /** Spricht ein Zahlwort, wo das Wort selbst die Aufgabe ist. Ohne deutsche Stimme bleibt es still. */
   sage(zahl, einheit = '') {
+    if (!laut) return;
     const s = window.speechSynthesis;
     const stimme = s?.getVoices().find((v) => v.lang.startsWith('de'));
     if (!stimme) return;

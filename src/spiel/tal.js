@@ -12,7 +12,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TEICH = { mitte: V(-31, 0, -7.8), r: 4.9 };
 export const GLEIS = 43;
 const BEET = V(-24.4, 0, 4.6); // hier blüht es, wenn die Körbe sortiert sind
-const BLUMEN = [0xf4a6b7, 0xffffff, 0xf7c331, 0xb58be0, 0xe4513d, 0x7cc4f0];
+const BLUMEN = [0xff8fb1, 0xffffff, 0xffd23f, 0xc99cff, 0xe8435a, 0xff914d];
 /** Höchstens so viel wächst je Ort. Danach bleibt das Tal, wie es ist. */
 const MAX = {
   sort: 40,
@@ -55,13 +55,12 @@ export class Tal {
     kulisse(scene, { rng, teich: TEICH, plaetze: STATIONEN.map((s) => s.platz), gleis: GLEIS });
 
     // Bäume je Landschaft, von der Inselmitte aus. Vor den Spielorten und Brücken bleibt es frei.
-    const herbst = [[0xe4713d, 0xf2935c, 0xb5562a], [0xf0b232, 0xf8cc62, 0xc98a1e], [0xc9482f, 0xe06a4d, 0x96331f]]; // prettier-ignore
     const seiten = [[-8, -2.6], [7.9, -2.8], [-7.6, 3.6], [7.7, 3.4], [-3.3, -7.2], [3.4, -7.3]]; // prettier-ignore
     const wo = {
       wiese: [[-11.3, 1.6], [-9.7, -8.6], [1.8, -10.8], [-3, -11.7]],
       wald: [...seiten, [-5.4, -6.4], [5.6, -6], [0, -7.9], [-9, 0.8], [8.9, 0.6]],
       wueste: seiten,
-      schnee: [[10.2, -7.8], [-10.3, -4.6], [9.8, 6.4], [-5.6, 11], [6.5, 11]],
+      schnee: [[10.2, -7.8], [-10.3, -4.6], [9.8, 6.4], [6.5, 11]],
       blumen: seiten.slice(2, 4),
       herbst: seiten,
     }; // prettier-ignore
@@ -73,7 +72,7 @@ export class Tal {
             wald: () => (i % 3 === 1 ? F.baum(false) : F.tanne(false)),
             schnee: () => F.tanne(true),
             wueste: () => (i % 2 ? F.palme() : F.kaktus()),
-            herbst: () => F.baum(false, herbst[i % 3]),
+            herbst: () => F.herbstbaum(i % 3),
           }[insel]?.() ?? F.baum(true);
         const p = INSELN[insel].mitte.clone().add(V(dx, 0, dz));
         b.position.copy(p);
@@ -196,10 +195,7 @@ export class Tal {
       neu = this.#neuesAmOrt(skill, i);
     } else {
       const [x, z] = [[24, -13.4], [27, -14.6], [30, -14.9], [33, -14], [35.8, -12]][i]; // prettier-ignore
-      neu = F.haus(
-        [0xfbe3b4, 0xd8ecc4, 0xf9cfc0, 0xcfe3f5, 0xf5e0f0, 0xfff1c9][i],
-        [0xe4513d, 0x3b7dd8, 0x4f9d4a][i % 3],
-      );
+      neu = F.haus([0xfff1d6, 0xffe3c2, 0xfff8e6, 0xfff1d6, 0xffe3c2][i], [0xff6b5e, 0x3f8efc, 0xb06be0][i % 3]);
       neu.position.set(x, 0, z);
       neu.scale.setScalar(0.72);
       neu.rotation.y = -0.3;

@@ -72,7 +72,7 @@ export const depot = {
   waechst: 'number-sequence',
   platz: V(28.5, 0, -6),
   breite: 5.1,
-  zeichen: '🚂',
+  zeichen: 'oZug',
   baue(g) {
     const da = gleis(g, -4.5);
     return { ...da, weicht: [da.lok] };
@@ -139,10 +139,10 @@ export const bahnsteig = {
   waechst: 'ordinal',
   platz: V(28.5, 0, 6.5),
   breite: 4.7,
-  zeichen: '🎫',
+  zeichen: 'oBahnsteig',
   baue(g) {
     const da = gleis(g, -3.9);
-    const haus = F.haus(0xf6d6c2, 0x3b7dd8);
+    const haus = F.haus(0xfff1d6, 0x3f8efc);
     haus.position.set(3.4, 0, -4);
     g.add(haus);
     return { ...da, haus, weicht: [da.lok] };
@@ -157,7 +157,7 @@ export const bahnsteig = {
         lok.position.x = links ? -lx : lx;
         lok.rotation.y = links ? -Math.PI / 2 : Math.PI / 2;
         const xs = reihe(a.wagons, abstand).map((x) => x + (links ? 0.4 : -0.4));
-        const gast = F.figur({ fell: 0xb0703c, bauch: 0xe9c9a0, kleid: FARBE.gelb, ohren: 'spitz' });
+        const gast = F.tier('mouse');
         gast.scale.setScalar(0.85);
         return baueBuehne(g, a, {
           teile: [{ obj: gast, heim: V(0, 0, 2.2) }],

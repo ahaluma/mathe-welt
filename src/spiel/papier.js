@@ -1,12 +1,12 @@
 import * as THREE from 'three';
+import { KUNST, gerastert } from './kunst.js';
 
 /**
- * Papiertheater: Jede Figur ist ein gezeichneter Ausschnitt, der im Tal steht und immer zur Kamera zeigt.
+ * Bilderbuch-Bühne: Jede Figur ist ein gezeichneter Ausschnitt, der im Tal steht und immer zur Kamera zeigt.
  * Weil alle Ausschnitte parallel stehen, verdecken sie einander richtig und schneiden sich nie.
  */
 const PX = 150; // Pixel je Einheit
-export const KONTUR = '#2f2a3a'; // um alles, was das Kind anfassen kann: hebt es von jedem Boden ab
-const RAND = 0.045; // heller Papierrand um jeden Ausschnitt
+export const KONTUR = '#24405a'; // um alles, was das Kind anfassen kann: hebt es von jedem Boden ab
 const zurKamera = new THREE.Quaternion();
 
 const auge = new THREE.Vector3();
@@ -143,75 +143,41 @@ function stift(x) {
   };
 }
 
-let korn;
-function koernung() {
-  if (korn) return korn;
-  korn = document.createElement('canvas');
-  korn.width = korn.height = 128;
-  const x = korn.getContext('2d');
-  for (let i = 0; i < 2200; i++) {
-    x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(60,40,30,.05)';
-    x.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 1.5);
-  }
-  return korn;
-}
-
-/** Zeichnet auf Papier: Farbe, leichter Schatten nach unten, Körnung und ein heller Schnittrand. */
-export function male([l, u, r, o], draw, { rand = RAND, px = PX, ton = 0.13, steht = false, kontur = 0 } = {}) {
-  const luft = rand + kontur + 2 / px;
+/** Zeichnet in flachen Farben, auf Wunsch mit einer dunklen Kontur um alles, was das Kind anfassen kann. */
+export function male([l, u, r, o], draw, { px = PX, kontur = 0 } = {}) {
+  const luft = kontur + 2 / px;
   const c = document.createElement('canvas');
   c.width = Math.ceil((r - l + 2 * luft) * px);
   c.height = Math.ceil((o - u + 2 * luft) * px);
   const x = c.getContext('2d');
-  x.save();
   x.setTransform(px, 0, 0, -px, (luft - l) * px, (o + luft) * px);
   draw(stift(x));
-  x.restore();
-  x.globalCompositeOperation = 'source-atop';
-  const licht = x.createLinearGradient(0, 0, c.width * 0.35, c.height);
-  licht.addColorStop(0, `rgba(255,255,255,${ton})`);
-  licht.addColorStop(0.45, 'rgba(255,255,255,0)');
-  licht.addColorStop(1, `rgba(60,30,70,${ton})`);
-  x.fillStyle = licht;
-  x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = x.createPattern(koernung(), 'repeat');
-  x.fillRect(0, 0, c.width, c.height);
   let bild = c;
-  if (rand) {
-    const form = document.createElement('canvas');
-    form.width = c.width;
-    form.height = c.height;
-    const f = form.getContext('2d');
-    // Erst eine dunkle Kontur, wenn gewünscht, darauf der helle Rand.
-    for (const [weit, farbe] of [
-      [rand + kontur, KONTUR],
-      [rand, '#fffdf6'],
-    ].slice(kontur ? 0 : 1)) {
-      const umriss = document.createElement('canvas');
-      umriss.width = c.width;
-      umriss.height = c.height;
-      const g = umriss.getContext('2d');
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        g.drawImage(c, Math.cos(a) * weit * px, Math.sin(a) * weit * px);
-      }
-      g.globalCompositeOperation = 'source-in';
-      g.fillStyle = farbe;
-      g.fillRect(0, 0, c.width, c.height);
-      f.drawImage(umriss, 0, 0);
+  if (kontur) {
+    bild = document.createElement('canvas');
+    bild.width = c.width;
+    bild.height = c.height;
+    const g = bild.getContext('2d');
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      g.drawImage(c, Math.cos(a) * kontur * px, Math.sin(a) * kontur * px);
     }
-    f.drawImage(c, 0, 0);
-    // Was am Boden steht wie eine Hügelkette, braucht unten keinen Rand.
-    if (steht) f.clearRect(0, Math.floor(c.height - luft * px) - 1, c.width, c.height);
-    bild = form;
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = KONTUR;
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    g.drawImage(c, 0, 0);
   }
-  const map = new THREE.CanvasTexture(bild);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
   const geometry = new THREE.PlaneGeometry(c.width / px, c.height / px);
   geometry.translate((l + r) / 2, (u + o) / 2, 0);
-  const material = new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, fog: false }); // prettier-ignore
-  return { geometry, material };
+  return { geometry, material: stoff(bild) };
+}
+
+function stoff(leinwand) {
+  const map = new THREE.CanvasTexture(leinwand);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, fog: false }); // prettier-ignore
 }
 
 const fertig = new Map();
@@ -224,6 +190,19 @@ export function bild(name, feld, draw, { z = 0, tiefe = 0, ...wie } = {}) {
   m.position.z = z;
   m.userData.tiefe = tiefe;
   return m;
+}
+
+/** Ein Bild aus Fuchsinseln (kunst.js), `k` Einheiten je Bildpunkt der Zeichnung. */
+export function kunstbild(name, k) {
+  const schluessel = `kunst-${name}-${k}`;
+  if (!fertig.has(schluessel)) {
+    const [w, h, ax, ay] = KUNST[name];
+    const geometry = new THREE.PlaneGeometry(w * k, h * k);
+    geometry.translate((w / 2 - ax) * k, (ay - h / 2) * k, 0);
+    fertig.set(schluessel, { geometry, material: stoff(gerastert(name)) });
+  }
+  const { geometry, material } = fertig.get(schluessel);
+  return new THREE.Mesh(geometry, material);
 }
 
 /** Ein Bild, das es nur für dieses eine Ding gibt und das mit ihm freigegeben wird (`weg` in formen.js). */
@@ -245,14 +224,8 @@ export function flach(name, feld, draw, { ebene = 0, ...wie } = {}) {
 }
 
 /** Ein weicher runder Schatten unter einer Figur. */
-export function schatten(g, breite, tiefe = breite * 0.6, { farbe = '40,60,40', mitte = 0 } = {}) {
-  const m = flach('schatten' + farbe, [-1, -1, 1, 1], ({ x }) => {
-    const v = x.createRadialGradient(0, 0, 0.35, 0, 0, 1);
-    v.addColorStop(0, `rgba(${farbe},.34)`);
-    v.addColorStop(1, `rgba(${farbe},0)`);
-    x.fillStyle = v;
-    x.fillRect(-1, -1, 2, 2);
-  }, { ebene: 8, rand: 0, px: 48, ton: 0 }); // prettier-ignore
+export function schatten(g, breite, tiefe = breite * 0.6, { farbe = '11,53,80', mitte = 0 } = {}) {
+  const m = flach('schatten' + farbe, [-1, -1, 1, 1], (s) => s.ei(`rgba(${farbe},.18)`, 0, 0, 0.92), { ebene: 8, px: 48 }); // prettier-ignore
   m.material.alphaTest = 0;
   // Die Maße stecken in der Form, weil der Schatten seine Lage in jedem Bild neu bekommt.
   m.geometry = m.geometry

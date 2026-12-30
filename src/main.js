@@ -1,5 +1,9 @@
 import { Spiel } from './spiel/spiel.js';
 import { zeigeBeobachtung } from './spiel/beobachten.js';
+import { zeigeStartbild } from './spiel/startbild.js';
+import { ladeKunst, svg } from './spiel/kunst.js';
+import { setzeTon, tonAn } from './spiel/ton.js';
+import * as speicher from './spiel/speicher.js';
 
 const $ = (id) => document.getElementById(id);
 const blasen = new Map();
@@ -13,7 +17,7 @@ const ui = {
     lage = neu;
     const frei = zustand === 'welt';
     $('zur-insel').hidden = !(frei && !daheim);
-    $('tasche').hidden = !(frei && daheim);
+    $('tasche').hidden = $('zum-start').hidden = !(frei && daheim);
     $('fertig').hidden = $('ablage').hidden = zustand !== 'schmuecken';
     for (const id of ['zur-insel', 'tasche']) {
       const z = $(id).querySelector('.zahl');
@@ -71,8 +75,7 @@ const ui = {
         b = document.createElement('button');
         b.type = 'button';
         b.className = 'blase';
-        b.innerHTML = '<i></i><span></span>';
-        b.querySelector('span').textContent = o.zeichen;
+        b.innerHTML = `<i></i><span>${svg(o.zeichen)}</span>`;
         b.setAttribute('aria-label', 'Dorthin laufen');
         b.onclick = () => spiel.geheZu(o.id);
         blasen.set(o.id, b);
@@ -116,37 +119,63 @@ function zieheHeraus(b, k) {
 }
 
 let spiel = null;
-try {
-  spiel = new Spiel($('welt'), ui);
-} catch (e) {
+const gehtNicht = (e) => {
   console.error(e);
   $('geht-nicht').hidden = false;
-}
+};
 
-if (spiel) {
-  $('zurueck').onclick = () => spiel.verlasse();
-  $('zur-insel').onclick = () => spiel.geheHeim();
-  $('tasche').onclick = () => spiel.schmuecke(true);
-  $('fertig').onclick = () => spiel.schmuecke(false);
-
-  // Die Beobachtungsseite öffnet sich erst nach zwei Sekunden Drücken, damit kein Kind hineingerät.
-  let halten = 0;
-  const knopf = $('erwachsene');
-  const los = () => (clearTimeout(halten), knopf.classList.remove('haelt'));
-  knopf.addEventListener('pointerdown', () => {
-    knopf.classList.add('haelt');
-    halten = setTimeout(() => (los(), zeigeBeobachtung($('beobachtung'), spiel)), 2000);
-  });
-  for (const e of ['pointerup', 'pointerleave', 'pointercancel']) knopf.addEventListener(e, los);
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  let vorher = performance.now();
-  const bild = (jetzt) => {
-    const dt = Math.min(0.1, (jetzt - vorher) / 1000);
-    vorher = jetzt;
-    if ($('beobachtung').hidden) spiel.tick(dt);
+/** Der Fuchs auf Platz `i` geht auf seine Insel. */
+function los(i) {
+  tonAn();
+  speicher.waehle(i);
+  // Erst nach dem nächsten Bild, damit der Fuchs noch hüpft, bevor die Welt gebaut wird.
+  setTimeout(() => {
+    try {
+      spiel = new Spiel($('welt'), ui);
+    } catch (e) {
+      return gehtNicht(e);
+    } finally {
+      $('start').hidden = $('erwachsene').hidden = $('ton').hidden = true;
+    }
+    let vorher = performance.now();
+    const bild = (jetzt) => {
+      const dt = Math.min(0.1, (jetzt - vorher) / 1000);
+      vorher = jetzt;
+      spiel.tick(dt);
+      requestAnimationFrame(bild);
+    };
     requestAnimationFrame(bild);
-  };
-  requestAnimationFrame(bild);
-  window.__spiel = spiel; // für die Browser-Tests
+    window.__spiel = spiel; // für die Browser-Tests
+  }, 350);
 }
+
+$('zurueck').onclick = () => spiel.verlasse();
+$('zur-insel').onclick = () => spiel.geheHeim();
+$('tasche').onclick = () => spiel.schmuecke(true);
+$('fertig').onclick = () => spiel.schmuecke(false);
+$('zum-start').onclick = () => window.location.reload(); // gespeichert ist schon alles
+for (const b of document.querySelectorAll('[data-bild]')) b.insertAdjacentHTML('afterbegin', svg(b.dataset.bild));
+
+const zeigeTon = () => {
+  setzeTon(speicher.ton());
+  $('ton').innerHTML = svg(speicher.ton() ? 'kTon' : 'kStumm');
+};
+$('ton').onclick = () => {
+  speicher.setzeTon(!speicher.ton());
+  zeigeTon();
+};
+zeigeTon();
+
+// Die Seite für Erwachsene öffnet sich erst nach zwei Sekunden Drücken, damit kein Kind hineingerät.
+let halten = 0;
+const knopf = $('erwachsene');
+const lass = () => (clearTimeout(halten), knopf.classList.remove('haelt'));
+const startbild = () => zeigeStartbild($('start'), los);
+knopf.addEventListener('pointerdown', () => {
+  knopf.classList.add('haelt');
+  halten = setTimeout(() => (lass(), zeigeBeobachtung($('beobachtung'), startbild)), 2000);
+});
+for (const e of ['pointerup', 'pointerleave', 'pointercancel']) knopf.addEventListener(e, lass);
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+ladeKunst().then(startbild, gehtNicht);

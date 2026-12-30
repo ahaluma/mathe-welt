@@ -9,6 +9,7 @@ import { ablauf, gleite, hops, wackel } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
 import * as F from './formen.js';
 import { Tal } from './tal.js';
+import { Freunde } from './freunde.js';
 import { DINGE, ECKE, INSEL, Insel } from './insel.js';
 import { inDerTasche, verdienst } from './tasche.js';
 import { inselVon, wegNach } from './inseln.js';
@@ -46,8 +47,10 @@ export class Spiel {
     this.tal = new Tal(this.scene);
     this.insel = new Insel(this.scene);
     this.bilder = new Map(); // kleine Bilder der Dinge für die Tasche
-    this.kind3d = F.figur({ fell: 0xf08a3c, bauch: 0xfff1e0, kleid: 0x3b7dd8, ohren: 'spitz' });
-    this.freund3d = F.figur({ fell: 0x6b5a55, bauch: 0x8a7670, kleid: 0xe46a8a, ohren: 'schaf' });
+    this.freunde = new Freunde(this.scene, this.tal.stationen);
+    this.stand = speicher.lade();
+    this.kind3d = F.fuchs(this.stand.nummer - 1);
+    this.freund3d = F.gluehwurm(); // der Freund des Kindes: Es fliegt mit und hilft
     this.kind3d.position.set(0, 0, 2.2);
     this.freund3d.position.set(-1.3, 0, 1.9);
     this.scene.add(this.kind3d, this.freund3d);
@@ -89,15 +92,10 @@ export class Spiel {
   // ---- Laden und Speichern ----
 
   #lade() {
-    this.stand = speicher.lade();
-    this.kind = new Kind(skills, {
-      seed: this.stand.seed,
-      saved: this.stand.kind,
-      playable: spielbar,
-      station: (id) => ortVon[id],
-    });
+    this.kind = kindAus(this.stand);
     for (const [skill, n] of Object.entries(this.stand.gewachsen))
       for (let i = 0; i < n; i++) this.tal.belohne(skill, false);
+    this.freunde.lade(this.tal.gewachsen);
     this.insel.lade((this.stand.insel ??= []));
     this.#angebote();
   }
@@ -108,7 +106,7 @@ export class Spiel {
     this.stand.gewachsen = { ...this.tal.gewachsen };
     if (kommt) this.stand.gewachsen[kommt] = (this.stand.gewachsen[kommt] ?? 0) + 1;
     this.stand.insel = this.insel.toJSON();
-    speicher.sichere(this.stand);
+    speicher.sichere();
   }
 
   #angebote() {
@@ -234,14 +232,17 @@ export class Spiel {
     const dinge = this.tal.spielzeuge.map((s) => ({ ...s, p: s.obj.position.clone().add(V(0, s.hoehe, 0)), r: 0.75 }));
     for (const e of this.insel.steht)
       dinge.push({ insel: e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.75 });
-    const freund = { p: this.freund3d.position.clone().add(V(0, 0.8, 0)), r: 0.7, freund: true };
+    for (const [ort, { obj, daheim }] of this.freunde.alle)
+      if (daheim) dinge.push({ freundVon: ort, p: obj.position.clone().add(V(0, 0.6, 0)), r: 0.7 });
+    const freund = { p: this.freund3d.position.clone().add(V(0, 1.45, 0)), r: 0.6, freund: true };
     const nah = this.#getroffen(x, y, [...dinge, freund], 26);
     const boden = this.#aufEbene(x, y);
     const s = boden && this.tal.stationen.find((o) => boden.distanceTo(o.platz.clone().add(V(0, 0, 0.3))) < 3.5);
     if (nah?.freund) {
       ton.hops();
       hops(this.freund3d, { mal: 2 });
-    } else if (nah?.insel) this.insel.tippe(nah.insel);
+    } else if (nah?.freundVon) this.freunde.tippe(nah.freundVon);
+    else if (nah?.insel) this.insel.tippe(nah.insel);
     else if (nah?.zug) {
       nah.tipp();
       this.#geheZu(V(RANDOST, 0, 0), () => this.#fahrt());
@@ -287,6 +288,7 @@ export class Spiel {
     this.buehne = spiel.buehne(station.g, aufgabe, station.da);
     this.buehne.breite ??= station.breite;
     this.tal.zeigeEnten(station.id !== 'teich');
+    this.freunde.zeige(station.waechst, false);
     this.zustand = 'aufgabe';
     this.halt = null;
     this.gewaehlt = null;
@@ -456,6 +458,7 @@ export class Spiel {
     this.ui.hand(null);
     this.#melde(zug.result());
     this.#sichere(station.waechst);
+    F.freut(this.kind3d, true);
     hops(this.kind3d, { mal: 3 });
     hops(this.freund3d, { mal: 3, delay: 0.1 });
     await this.buehne.fertig(zug);
@@ -467,6 +470,12 @@ export class Spiel {
       const ort = neu.userData.ort ?? neu.position;
       this.schau = ort.clone();
       await ablauf.warte(2.4);
+      this.schau = null;
+    }
+    // Beim ersten Mal zieht das Tier, das hier gewartet hat, auf die Hauptinsel.
+    if (!this.freunde.daheim(station.waechst)) {
+      this.schau = this.freunde.ziehtEin(station.waechst);
+      await ablauf.warte(3.6);
       this.schau = null;
     }
     this.#raeumeAuf();
@@ -499,6 +508,8 @@ export class Spiel {
     for (const o of this.buehne.teile.values()) F.weg(o);
     this.buehne.ende?.();
     for (const o of station.da.weicht) o.visible = true;
+    F.freut(this.kind3d, false);
+    this.freunde.zeige(station.waechst, true);
     this.tal.zeigeEnten(true);
     this.buehne = this.station = this.zug = this.halt = null;
     this.gewaehlt = null;
@@ -758,6 +769,7 @@ export class Spiel {
     this.zeit += dt;
     ablauf.tick(dt);
     this.tal.tick(dt, this.zeit);
+    this.freunde.tick(dt);
     let tempo = 0;
     let freundTempo = 0;
     if (this.zustand === 'welt') {
@@ -866,7 +878,7 @@ export class Spiel {
         // Die Richtung aus der Welt, nicht aus dem Bild: Die Kamera schaut immer nach Norden.
         const d = s.platz.clone().sub(this.kind3d.position);
         const k = Math.min((b / 2 - 52) / Math.abs(d.x || 0.01), (h / 2 - 52) / Math.abs(d.z || 0.01));
-        // Oben links ist der Knopf zur Insel.
+        // Oben links ist ein Knopf: zum Startbild oder zur Insel.
         const x = b / 2 + d.x * k;
         const y = h / 2 + d.z * k;
         return {
@@ -880,12 +892,11 @@ export class Spiel {
       }),
     );
   }
-
-  neuesKind() {
-    speicher.neuesKind();
-    window.location.reload();
-  }
 }
+
+/** Das Kind eines Spielstands, wie es das Lernmodell kennt. */
+export const kindAus = (stand) =>
+  new Kind(skills, { seed: stand.seed, saved: stand.kind, playable: spielbar, station: (id) => ortVon[id] });
 
 const RANDOST = 40; // am Schienendamm, ganz im Osten
 
