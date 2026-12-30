@@ -5,13 +5,22 @@ import { createRng } from '../core/uebernommen/random.js';
 import { HELP } from '../core/uebernommen/help.js';
 import { neueAufgabe, spielbar } from '../aufgaben/aufgaben.js';
 import { Spielzug } from '../aufgaben/zug.js';
-import { ablauf, gleite, hops, wackel } from './ablauf.js';
-import { ton, tonAn } from './ton.js';
+import { ablauf, gleite, hops, wachse, wackel } from './ablauf.js';
+import { sfx, ton, tonAn } from './ton.js';
 import * as F from './formen.js';
 import { Tal } from './tal.js';
-import { Freunde } from './freunde.js';
-import { DINGE, ECKE, INSEL, Insel } from './insel.js';
-import { inDerTasche, verdienst } from './tasche.js';
+import { ANDENKEN, FREUNDE, Freunde } from './freunde.js';
+import { DINGE, ECKE, HAUS, INSEL, Insel } from './insel.js';
+import { inDerTasche } from './tasche.js';
+import * as B from './belohnung.js';
+import { eintrag, loadBasis, loadClothes, loadFox, loadHouses, loadShips } from './fuchsinseln/art.js';
+import { go, reward, zeige } from './fuchsinseln/core.js';
+import { WEAR, earn, giveItem } from './fuchsinseln/gifts.js';
+import { boatOf, boatsWaiting, houseWaiting, hutOf, stars, takeBoat } from './fuchsinseln/stars.js';
+import { Sky } from './fuchsinseln/sky.js';
+import { Harbor, Houses } from './fuchsinseln/harbor.js';
+import { Closet } from './fuchsinseln/closet.js';
+import { svgAus } from './kunst.js';
 import { inselVon, wegNach } from './inseln.js';
 import { STATIONEN, ortVon } from './stationen.js';
 import * as speicher from './speicher.js';
@@ -34,7 +43,7 @@ function dunklerRing(innen, aussen) {
 
 /**
  * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera, Hauptinsel. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft
- * ab, Tippen wirkt nicht), 'fahrt' (im Zug) und 'schmuecken' (Dinge auf der Insel aufstellen).
+ * ab, Tippen wirkt nicht), 'seite' (Sternenhimmel, Hafen …), 'fahrt' (im Zug oder Fahrzeug) und 'schmuecken' (Dinge auf der Insel aufstellen).
  */
 export class Spiel {
   constructor(canvas, ui) {
@@ -45,11 +54,15 @@ export class Spiel {
     this.blick = V(0, 1, 4);
 
     this.tal = new Tal(this.scene);
-    this.insel = new Insel(this.scene);
+    this.stand = speicher.lade();
+    this.insel = new Insel(this.scene, (k) => B.stufe(this.stand, k));
+    this.insel.setzeHaus(hutOf(this.stand));
     this.bilder = new Map(); // kleine Bilder der Dinge für die Tasche
     this.freunde = new Freunde(this.scene, this.tal.stationen);
-    this.stand = speicher.lade();
-    this.kind3d = F.fuchs(this.stand.nummer - 1);
+    this.seiten = new B.Seiten(document.getElementById('seite'), this.stand);
+    this.hafen = new B.Hafen(this.scene, this.stand);
+    this.truhen = new B.Truhen(this.scene, this.tal, this.stand);
+    this.kind3d = F.fuchs(B.fuchsName(this.stand.look));
     this.freund3d = F.gluehwurm(); // der Freund des Kindes: Es fliegt mit und hilft
     this.kind3d.position.set(0, 0, 2.2);
     this.freund3d.position.set(-1.3, 0, 1.9);
@@ -127,6 +140,7 @@ export class Spiel {
     this.renderer.setSize(w, h);
     this.kamera.aspect = w / h;
     this.kamera.updateProjectionMatrix();
+    this.seiten?.groesse();
   }
 
   /** Wie weit weg die Kamera sein muss, damit links und rechts `breite` Einheiten zu sehen sind. */
@@ -230,10 +244,11 @@ export class Spiel {
   #tippWelt(x, y) {
     this.folgt = false;
     const dinge = this.tal.spielzeuge.map((s) => ({ ...s, p: s.obj.position.clone().add(V(0, s.hoehe, 0)), r: 0.75 }));
-    for (const e of this.insel.steht)
-      dinge.push({ insel: e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.75 });
+    for (const e of this.insel.steht) dinge.push({ insel: e, p: e.obj.position.clone().add(V(0, e.h, 0)), r: 0.75 });
     for (const [ort, { obj, daheim }] of this.freunde.alle)
       if (daheim) dinge.push({ freundVon: ort, p: obj.position.clone().add(V(0, 0.6, 0)), r: 0.7 });
+    dinge.push({ steg: true, p: this.hafen.boot.position.clone().add(V(0, 0.8, 0)), r: 1.5 });
+    if (this.#daheim()) dinge.push({ haus: true, p: HAUS.clone().add(V(0, 1.2, 0)), r: 1.3 });
     const freund = { p: this.freund3d.position.clone().add(V(0, 1.45, 0)), r: 0.6, freund: true };
     const nah = this.#getroffen(x, y, [...dinge, freund], 26);
     const boden = this.#aufEbene(x, y);
@@ -243,6 +258,9 @@ export class Spiel {
       hops(this.freund3d, { mal: 2 });
     } else if (nah?.freundVon) this.freunde.tippe(nah.freundVon);
     else if (nah?.insel) this.insel.tippe(nah.insel);
+    else if (nah?.steg) this.#zumSteg();
+    else if (nah?.haus) this.zeigeHaeuser();
+    else if (nah?.truhe) this.#geheZu(nah.obj.position.clone().add(V(1.3, 0, 0.4)), () => this.#oeffne(nah));
     else if (nah?.zug) {
       nah.tipp();
       this.#geheZu(V(RANDOST, 0, 0), () => this.#fahrt());
@@ -267,6 +285,7 @@ export class Spiel {
   geheZu(ort) {
     if (this.zustand !== 'welt') return;
     tonAn();
+    if (ort === 'steg') return this.#zumSteg();
     this.#geheZurStation(this.tal.stationen.find((s) => s.id === ort));
   }
 
@@ -457,7 +476,11 @@ export class Spiel {
     this.ui.aufgabe(false);
     this.ui.hand(null);
     this.#melde(zug.result());
+    const einzug = !this.freunde.daheim(station.waechst);
     this.#sichere(station.waechst);
+    // Der Stern zählt schon. Das Geschenk steht fest und ist gespeichert, bevor es zu sehen ist.
+    const geschenk = earn(this.stand, einzug ? ANDENKEN[FREUNDE[station.waechst]] : null);
+    speicher.sichere();
     F.freut(this.kind3d, true);
     hops(this.kind3d, { mal: 3 });
     hops(this.freund3d, { mal: 3, delay: 0.1 });
@@ -473,15 +496,166 @@ export class Spiel {
       this.schau = null;
     }
     // Beim ersten Mal zieht das Tier, das hier gewartet hat, auf die Hauptinsel.
-    if (!this.freunde.daheim(station.waechst)) {
+    if (einzug) {
       this.schau = this.freunde.ziehtEin(station.waechst);
       await ablauf.warte(3.6);
       this.schau = null;
     }
     this.#raeumeAuf();
-    // Dazu gibt es ein Ding für die Hauptinsel: Es fliegt in den Inselknopf.
-    this.ui.geschenk(this.dingbild(verdienst(station.waechst, this.stand.gewachsen[station.waechst])));
-    ton.nimm();
+    this.zustand = 'szene';
+    await this.#bekommt(geschenk);
+    await reward(geschenk);
+    this.zustand = 'welt';
+  }
+
+  // ---- Belohnungen wie in Fuchsinseln ----
+
+  /** Lädt die Bilder eines Geschenks und zeigt es, wo es schon hingehört: am Fuchs oder auf der Insel. */
+  async #bekommt(geschenk) {
+    const k = geschenk?.key;
+    if (!k || k === 'star') return;
+    if (WEAR[k]) return this.#kleide();
+    await B.ladeDing(k, B.stufe(this.stand, k));
+    this.insel.erneuere(k);
+  }
+
+  async #kleide() {
+    F.kleide(this.kind3d, await B.ladeFuchs(this.stand.look));
+    await loadFox(this.stand.look);
+  }
+
+  async #oeffne(truhe) {
+    if (this.stand.chests[truhe.id]) return truhe.tipp();
+    this.zustand = 'szene';
+    this.stand.chests[truhe.id] = true;
+    const geschenk = giveItem(this.stand, truhe.gift);
+    speicher.sichere();
+    truhe.zeige(true);
+    ton.fertig();
+    B.freuen(this.kind3d, this.freund3d);
+    await this.#bekommt(geschenk);
+    await ablauf.warte(0.9);
+    await zeige(geschenk);
+    F.freut(this.kind3d, false);
+    this.zustand = 'welt';
+  }
+
+  /** Öffnet eine Seite über der Welt. `danach` läuft, wenn das Kind zurückkommt. */
+  async #seite(laden, baue, danach = () => {}) {
+    if (this.zustand !== 'welt') return;
+    tonAn();
+    this.ziel = this.dann = null;
+    this.zeiger.visible = false;
+    this.zustand = 'seite';
+    await laden();
+    go(() => {
+      const seite = baue(() => {
+        this.zustand = 'welt';
+        danach(seite);
+        return null;
+      });
+      return seite;
+    });
+  }
+
+  zeigeSterne() {
+    return this.#seite(
+      () => Promise.all([loadBasis(), loadShips(), loadHouses()]),
+      (zurueck) => new Sky(zurueck),
+    );
+  }
+
+  zeigeSchrank() {
+    return this.#seite(
+      async () => (await loadClothes(), await loadFox(this.stand.look)),
+      (zurueck) => new Closet(zurueck),
+      () => (this.#kleide(), this.hafen.neu()),
+    );
+  }
+
+  zeigeHaeuser() {
+    return this.#seite(
+      loadHouses,
+      (zurueck) => new Houses(zurueck),
+      () => this.#stelleHaus(),
+    );
+  }
+
+  async #stelleHaus() {
+    const i = hutOf(this.stand);
+    await B.ladeHaus(i);
+    this.insel.setzeHaus(i);
+    this.#sichere();
+  }
+
+  /** Das Haus wächst eine Stufe, sobald der Fuchs zu Hause ist. */
+  async #hausWaechst() {
+    this.zustand = 'szene';
+    this.schau = HAUS.clone();
+    F.freut(this.kind3d, true);
+    sfx.drum();
+    await ablauf.warte(0.6);
+    await wackel(this.insel.haus, { dur: 0.9, stark: 0.05 });
+    this.stand.house++;
+    this.stand.hut = null;
+    await this.#stelleHaus();
+    sfx.win();
+    B.freuen(this.kind3d, this.freund3d);
+    await wachse(this.insel.haus, { dur: 0.7 });
+    await ablauf.warte(1.2);
+    this.schau = null;
+    F.freut(this.kind3d, false);
+    this.zustand = 'welt';
+  }
+
+  #zumSteg() {
+    this.#geheZu(B.STEG.clone(), () => this.#amSteg());
+  }
+
+  /** Am Steg: ein neues Fahrzeug auspacken, sonst eines aussuchen und losfahren. */
+  async #amSteg() {
+    if (!boatsWaiting(this.stand))
+      return this.#seite(
+        loadShips,
+        (zurueck) => new Harbor(zurueck),
+        async (seite) => {
+          if (!seite.gone) return;
+          this.zustand = 'szene';
+          await this.hafen.neu();
+          this.#rundfahrt();
+        },
+      );
+    this.zustand = 'szene';
+    takeBoat(this.stand);
+    speicher.sichere();
+    sfx.splash();
+    await this.hafen.neu();
+    await zeige(boatOf(this.stand).k);
+    if (boatsWaiting(this.stand)) this.zustand = 'welt';
+    else await this.#rundfahrt();
+  }
+
+  /** Einmal um die Hauptinsel. Ein Tipp bringt das Kind schneller zurück. */
+  async #rundfahrt() {
+    this.zustand = 'fahrt';
+    this.fahrtEnde = false;
+    this.kind3d.visible = false;
+    const { v, fly } = boatOf(this.stand);
+    (fly ? sfx.boost : sfx.splash)();
+    let k = 0;
+    while (k < 1) {
+      await ablauf.lauf(0.001, () => {});
+      const sanft = Math.min(1, 0.25 + k * 12, 0.25 + (1 - k) * 12);
+      k = Math.min(1, k + ((Math.min(this.dt, 0.1) * v) / 560 / 20) * sanft * (this.fahrtEnde ? 4 : 1));
+      const p = this.hafen.fahre(k, this.zeit);
+      this.kind3d.position.copy(p).setY(0);
+      this.freund3d.position.copy(p).add(V(-1.9 * Math.sign(Math.cos(Math.PI * 2 * k) || 1), p.y, 0.1));
+    }
+    this.hafen.zurueck();
+    this.kind3d.position.copy(B.STEG);
+    this.freund3d.position.copy(B.STEG).add(V(-1.1, 0, -0.4));
+    this.kind3d.visible = true;
+    this.zustand = 'welt';
   }
 
   /** Das Kind geht mitten aus einer Aufgabe weg. Das zählt nur, wenn schon etwas schiefging. */
@@ -636,8 +810,7 @@ export class Spiel {
 
   /** Wie viele Dinge noch in der Tasche stecken. */
   #uebrig() {
-    const alle = Object.values(this.stand.gewachsen).reduce((a, b) => a + b, 0);
-    return alle - this.insel.steht.length;
+    return inDerTasche(this.stand, this.insel.steht).reduce((a, [, n]) => a + n, 0);
   }
 
   #daheim() {
@@ -652,7 +825,13 @@ export class Spiel {
   }
 
   tasche() {
-    return inDerTasche(this.stand.gewachsen, this.insel.steht).map(([k, n]) => ({ k, n, bild: this.dingbild(k) }));
+    return inDerTasche(this.stand, this.insel.steht).map(([k, n]) => ({
+      k,
+      n,
+      bild: DINGE[k]
+        ? this.dingbild(k)
+        : 'data:image/svg+xml,' + encodeURIComponent(svgAus(eintrag(k, B.stufe(this.stand, k)))),
+    }));
   }
 
   schmuecke(an) {
@@ -698,7 +877,7 @@ export class Spiel {
   }
 
   #fassDing(x, y) {
-    const dinge = this.insel.steht.map((e) => ({ e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.7 }));
+    const dinge = this.insel.steht.map((e) => ({ e, p: e.obj.position.clone().add(V(0, e.h, 0)), r: 0.7 }));
     const nah = this.#getroffen(x, y, dinge, 26);
     const boden = nah && this.#aufEbene(x, y);
     if (!boden) return;
@@ -734,7 +913,7 @@ export class Spiel {
     this.ui.tasche(this.tasche());
   }
 
-  /** Ein kleines Bild eines Dings, mit derselben Kamera gezeichnet wie die Welt. */
+  /** Ein kleines Bild eines alten Dings, mit derselben Kamera gezeichnet wie die Welt. */
   dingbild(k) {
     if (this.bilder.has(k)) return this.bilder.get(k);
     const obj = DINGE[k].bau();
@@ -819,8 +998,14 @@ export class Spiel {
     }
     this.#kameraZiel(1 - Math.exp(-dt * (this.zustand === 'fahrt' ? 6 : 3.6)));
     this.#blasen();
-    this.ui.lage(this.#daheim(), this.zustand, this.#uebrig());
-    if (this.render !== false) this.renderer.render(this.scene, this.kamera);
+    // Steht das Kind zu Hause still, wächst das Haus, sobald genug Sterne da sind.
+    const still = this.zustand === 'welt' && !this.ziel && this.#daheim() && houseWaiting(this.stand);
+    this.ruht = still ? (this.ruht ?? 0) + dt : 0;
+    if (this.ruht > 0.7) this.#hausWaechst();
+    const neues = boatsWaiting(this.stand) + houseWaiting(this.stand) > 0;
+    this.ui.lage(this.#daheim(), this.zustand, this.#uebrig(), stars(this.stand), neues);
+    this.seiten.tick(dt, this.render !== false);
+    if (this.render !== false && !this.seiten.deckt) this.renderer.render(this.scene, this.kamera);
   }
 
   /** Der nächste Punkt auf dem Weg des Freundes zum Kind. */
@@ -866,9 +1051,18 @@ export class Spiel {
     this.freund3d.rotation.y += diff * Math.min(1, dt * 3);
   }
 
+  #nebenKnoepfen(x, y, b, h) {
+    if (y < h / 2) return x < 145 || x > b - 145 ? Math.max(y, 150) : y;
+    return this.#daheim() && x > b - 280 ? Math.min(y, h - 175) : y;
+  }
+
   /** Blasen am Bildrand zeigen zu den Orten, die gerade nicht zu sehen sind. */
   #blasen() {
     const orte = this.zustand === 'welt' ? this.tal.stationen.filter((s) => this.#angebot(s)) : [];
+    // Zu Hause wartet ein neues Fahrzeug am Steg.
+    if (this.zustand === 'welt' && this.#daheim() && boatsWaiting(this.stand))
+      orte.push({ id: 'steg', zeichen: 'kGeschenk', platz: this.hafen.boot.position });
+    const belegt = [];
     this.ui.blasen(
       orte.map((s) => {
         const p = this.aufSchirm(s.platz.clone().add(V(0, 0.8, 0)));
@@ -878,15 +1072,25 @@ export class Spiel {
         // Die Richtung aus der Welt, nicht aus dem Bild: Die Kamera schaut immer nach Norden.
         const d = s.platz.clone().sub(this.kind3d.position);
         const k = Math.min((b / 2 - 52) / Math.abs(d.x || 0.01), (h / 2 - 52) / Math.abs(d.z || 0.01));
-        // Oben links ist ein Knopf: zum Startbild oder zur Insel.
+        // In den Ecken sind Knöpfe: oben immer, unten rechts nur zu Hause.
         const x = b / 2 + d.x * k;
         const y = h / 2 + d.z * k;
+        const platz = { x, y: this.#nebenKnoepfen(x, y, b, h) };
+        // Zwei Blasen liegen nie übereinander: Die spätere rückt am Rand entlang zur Mitte.
+        if (!drin) {
+          const seitlich = x < 60 || x > b - 60;
+          const [dx, dy] = seitlich ? [0, y > h / 2 ? -12 : 12] : [x > b / 2 ? -12 : 12, 0];
+          for (let n = 0; n < 40 && belegt.some((q) => Math.hypot(q.x - platz.x, q.y - platz.y) < 84); n++) {
+            platz.x += dx;
+            platz.y += dy;
+          }
+          belegt.push(platz);
+        }
         return {
           id: s.id,
           zeichen: s.zeichen,
           drin,
-          x,
-          y: x < 145 ? Math.max(y, 150) : y,
+          ...platz,
           winkel: Math.atan2(d.z, d.x),
         };
       }),

@@ -12,11 +12,13 @@ Das Spiel ist die Mini-Fassung von [Fuchsinseln](https://fuchsinseln.ahaluma.org
 | Aus Fuchsinseln übernommen | Bleibt für 4 bis 6 Jahre anders |
 | --- | --- |
 | Startbild mit drei Füchsen, jeder mit eigenem Spielstand | 39 Fähigkeiten aus dem Vorschulalter statt Einmaleins und Teilen mit Rest |
-| Fuchs mit Halstuch, Glühwürmchen als Helfer | sieben Inseln, zu Fuß über Brücken: keine Karte, keine Boote |
+| Fuchs mit Halstuch, Glühwürmchen als Helfer | sieben Inseln, zu Fuß über Brücken: keine Karte. Fahrzeuge fahren eine Runde um die Hauptinsel |
 | Tierfreunde, die auf die Hauptinsel ziehen | höchstens drei Orte regen sich zugleich |
-| flache Farben, Häuser, Bäume, runde Knöpfe und Ortszeichen | keine Sterne, kein Kleiderschrank, kein Zähler außer in der Tasche |
+| flache Farben, Häuser, Bäume, runde Knöpfe und Ortszeichen | kein Weltraum, keine Unterwasserstation, kein Freundebuch |
+| Sterne und Sternbilder, Geschenke, Ausbau von Gegenständen, Haus und Fahrzeugen, Kleiderschrank, Truhen | alte Spielstände behalten ihre Dinge und bekommen die Geschenke für ihre Sterne dazu |
 
-Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js).
+Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js), die Belohnungen in
+[src/spiel/fuchsinseln/](../src/spiel/fuchsinseln/).
 
 ## 2. Leitlinien
 
@@ -24,7 +26,8 @@ Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js).
 2. **Die Situation erklärt die Aufgabe.** Sechs Enten, vier Schüsseln: Das Kind sieht, was fehlt.
    Es muss nichts lesen. Gesprochen wird nur, wo das Wort selbst die Aufgabe ist, etwa beim
    Zahlwort „vier“.
-3. **Mathe bewirkt etwas.** Der Zug fährt, weil die Wagen stimmen. Lob, Punkte und Sterne gibt es nicht.
+3. **Mathe bewirkt etwas.** Der Zug fährt, weil die Wagen stimmen. Danach kommt ein Stern dazu.
+   Sterne werden nie ausgegeben und gehen nie verloren, auch nicht nach Fehlern.
 4. **Fehler sind Teil der Welt.** Der Turm wackelt, der Zug bleibt stehen. Niemand sagt „falsch“.
 5. **Die Welt bleibt, wie das Kind sie gemacht hat.** Gebautes steht beim nächsten Mal noch da.
 
@@ -35,12 +38,18 @@ Landschaften: Wiese, Wald (Werkstatt), Wüste (Markt), Schnee (Bahnhof), Blumen 
 (Bäckerei). Von der Hauptinsel führt eine Brücke auf jede Insel, und außen herum sind die Nachbarn
 verbunden. Außen fährt der Zug über einen Damm im Meer.
 
-Jede gelöste Aufgabe bringt genau ein Ding für die Tasche. Auf der Hauptinsel stellt das Kind seine
+Die **Belohnungen** sind dieselben wie in Fuchsinseln. Jede gelöste Aufgabe ist ein Stern, zehn Sterne sind ein
+Sternbild. Jeder fünfte Stern bringt ein Geschenk: etwas Neues, ein seltenes goldenes Paket, oder etwas
+Vorhandenes wächst. Ab dem fünften Mal wird ein Gegenstand schöner, ab dem zehnten prächtig. Bei 100, 200, 400,
+700 und 1000 Sternen wächst das Haus bis zum Schloss mit goldenem Dach, und ab 50 Sternen kommen nach und nach 15
+Fahrzeuge zum ersten Boot am Steg dazu. Fünf Truhen auf den Inseln gehen je einmal auf.
+
+Auf der Hauptinsel stellt das Kind seine
 Dinge auf: antippen oder ziehen. Es kann sie verschieben und zurücklegen, und beim Antippen tun viele
-etwas. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
+etwas. Kleidung hängt im Kleiderschrank. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
 
 An jedem der neun Spielplätze wartet ein **Tierfreund**. Hat das Kind dort zum ersten Mal geholfen, zieht das Tier
-auf die Hauptinsel und freut sich beim Antippen ([freunde.js](../src/spiel/freunde.js)).
+auf die Hauptinsel, bringt ein Andenken mit und freut sich beim Antippen ([freunde.js](../src/spiel/freunde.js)).
 
 
 Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),

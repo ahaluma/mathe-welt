@@ -31,4 +31,5 @@ Quelle: `ahaluma/fuchsinseln`, Stand der veröffentlichten Seite vom 30. Dezembe
 | Farben, flacher Stil, Startbild mit drei Füchsen | übernommen und in die 2.5D-Welt übertragen |
 | Tierfreunde | übernommen, einfacher: ein Tier je Spielplatz, ohne Freundebuch |
 | Aufgaben und Schwierigkeit (`js/math.js`) | nicht übernommen, weil die 39 Fähigkeiten hier feiner für 4 bis 6 Jahre abgestuft sind |
-| Karte, Boote, Weltraum, Unterwasser, Schloss, Kleidung, Sternbilder | nicht übernommen: zu viel auf einmal für die Jüngsten |
+| Sterne, Sternbilder, Geschenke, Ausbau, Häuser, Fahrzeuge, Kleiderschrank (`stars.js`, `gifts.js`, `lux.js`, `fleet.js`, `sky.js`, `harbor.js`, `closet.js`, Teile von `art.js` und `core.js`) | übernommen, möglichst nah am Original (`src/spiel/fuchsinseln/`); die Verbindung zur Welt steht in `src/spiel/belohnung.js` |
+| Karte, Weltraum, Unterwasser, Burg, Freundebuch | nicht übernommen: zu viel auf einmal für die Jüngsten |

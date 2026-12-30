@@ -320,6 +320,50 @@ await insSpiel(1);
 pruefe((await freunde()) === 0 && (await drin()) === 0, 'Der zweite Fuchs hat einen fremden Spielstand');
 console.log('ok Tierfreunde und eigener Spielstand');
 
+// Belohnungen: Der dritte Fuchs steht kurz vor 50 Sternen, dort gibt es Geschenk, Sternbild und Motorboot.
+await page.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem('mathe-welt.v1'));
+  Object.assign(s.plaetze[2], { gewachsen: { sort: 49 }, bag: { slide: 1, crown: 1 } });
+  localStorage.setItem('mathe-welt.v1', JSON.stringify(s));
+});
+await page.reload();
+await insSpiel(2);
+const stand = (k) => page.evaluate((k) => window.__spiel.stand[k], k);
+const zustand = () => page.evaluate(() => window.__spiel.zustand);
+await spiele('sort', 1, false);
+pruefe((await stand('gifts')) === 1, 'Beim 50. Stern kam kein Geschenk');
+pruefe((await page.locator('#sterne b').innerText()) === '50', 'Der Sternknopf zählt falsch');
+const ecke = Math.max(28, Math.min(44, Math.min(page.viewportSize().width, page.viewportSize().height) * 0.072)) + 12;
+const oeffne = async (was, name) => {
+  await was();
+  await vor(2);
+  pruefe((await zustand()) === 'seite', `${name} geht nicht auf`);
+  await bild(name);
+  await page.mouse.click(ecke, ecke);
+  await vor(1.5);
+  pruefe((await zustand()) === 'welt', `${name} geht nicht zu`);
+};
+await oeffne(() => page.click('#sterne'), 'sterne');
+await page.evaluate(() => window.__spiel.kind3d.position.set(0, 0, 2.2));
+await vor(2);
+await oeffne(() => page.click('#schrank'), 'schrank');
+await oeffne(() => page.evaluate(() => window.__spiel.zeigeHaeuser()), 'haeuser');
+await page.evaluate(() => window.__spiel.geheZu('steg'));
+await bis('fahrt');
+pruefe((await stand('boats')) === 2 && (await stand('boat')) === 1, 'Das Motorboot wurde nicht ausgepackt');
+await vor(4);
+await bild('rundfahrt');
+await bis('welt');
+await page.evaluate(() => window.__spiel.geheZu('steg'));
+await bis('seite');
+await oeffne(async () => {}, 'hafen');
+// Ab 100 Sternen wächst das Haus, sobald der Fuchs zu Hause steht.
+await page.evaluate(() => (window.__spiel.stand.gewachsen.sort = 100));
+await vor(8);
+pruefe((await stand('house')) === 1, 'Das Haus ist nicht gewachsen');
+await bild('haus');
+console.log('ok Belohnungen');
+
 // Die Seite für Erwachsene liegt auf dem Startbild: Name eintragen, er steht dann unter dem Fuchs.
 await page.reload();
 await page.locator('.fuchs').first().waitFor();

@@ -3,6 +3,7 @@ import { zeigeBeobachtung } from './spiel/beobachten.js';
 import { zeigeStartbild } from './spiel/startbild.js';
 import { ladeKunst, svg } from './spiel/kunst.js';
 import { setzeTon, tonAn } from './spiel/ton.js';
+import { ladeStand } from './spiel/belohnung.js';
 import * as speicher from './spiel/speicher.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,30 +11,23 @@ const blasen = new Map();
 
 let lage = '';
 const ui = {
-  /** Welche Knöpfe zu sehen sind; `uebrig`: so viele Dinge stecken in der Tasche. */
-  lage(daheim, zustand, uebrig) {
-    const neu = [daheim, zustand, uebrig].join();
+  /** Welche Knöpfe zu sehen sind; `uebrig`: so viele Dinge stecken in der Tasche; `neues`: Haus oder Boot wartet. */
+  lage(daheim, zustand, uebrig, sterne, neues) {
+    const neu = [daheim, zustand, uebrig, sterne, neues].join();
     if (neu === lage) return;
     lage = neu;
     const frei = zustand === 'welt';
     $('zur-insel').hidden = !(frei && !daheim);
-    $('tasche').hidden = $('zum-start').hidden = !(frei && daheim);
+    $('tasche').hidden = $('schrank').hidden = $('zum-start').hidden = !(frei && daheim);
+    $('sterne').hidden = !frei;
+    $('sterne').querySelector('b').textContent = sterne;
+    $('zur-insel').querySelector('.neu').hidden = !neues;
     $('fertig').hidden = $('ablage').hidden = zustand !== 'schmuecken';
     for (const id of ['zur-insel', 'tasche']) {
       const z = $(id).querySelector('.zahl');
       z.textContent = uebrig;
       z.hidden = uebrig < 1;
     }
-  },
-  /** Das verdiente Ding erscheint groß und fliegt in den Knopf zur Insel. */
-  geschenk(bild) {
-    const g = $('geschenk');
-    g.src = bild;
-    g.hidden = false;
-    g.classList.remove('fliegt');
-    void g.offsetWidth; // damit die Bewegung wieder von vorn beginnt
-    g.classList.add('fliegt');
-    g.onanimationend = () => (g.hidden = true);
   },
   taschenhoehe: () => $('ablage').offsetHeight,
   tasche(liste) {
@@ -48,19 +42,20 @@ const ui = {
         b.type = 'button';
         b.dataset.k = k;
         b.setAttribute('aria-label', 'Aufstellen');
-        b.append(Object.assign(new Image(), { src: bild, alt: '', draggable: false }));
+        b.append(Object.assign(new Image(), { alt: '', draggable: false }));
         b.append(Object.assign(document.createElement('span'), { className: 'zahl' }));
         zieheHeraus(b, k);
         da.append(b);
       }
       b.hidden = false;
+      if (b.firstChild.src !== bild) b.firstChild.src = bild; // ein Geschenk wird mit der Zeit schöner
       b.querySelector('.zahl').textContent = n;
+      b.querySelector('.zahl').hidden = n < 2;
     }
     da.scrollLeft = weit;
   },
   aufgabe(an) {
     $('zurueck').hidden = !an;
-    if (an) $('geschenk').hidden = true; // sonst verdeckt es die nächste Aufgabe
   },
   hand(p) {
     $('hand').hidden = !p;
@@ -129,8 +124,9 @@ function los(i) {
   tonAn();
   speicher.waehle(i);
   // Erst nach dem nächsten Bild, damit der Fuchs noch hüpft, bevor die Welt gebaut wird.
-  setTimeout(() => {
+  setTimeout(async () => {
     try {
+      await ladeStand(speicher.lade());
       spiel = new Spiel($('welt'), ui);
     } catch (e) {
       return gehtNicht(e);
@@ -152,6 +148,8 @@ function los(i) {
 $('zurueck').onclick = () => spiel.verlasse();
 $('zur-insel').onclick = () => spiel.geheHeim();
 $('tasche').onclick = () => spiel.schmuecke(true);
+$('schrank').onclick = () => spiel.zeigeSchrank();
+$('sterne').onclick = () => spiel.zeigeSterne();
 $('fertig').onclick = () => spiel.schmuecke(false);
 $('zum-start').onclick = () => window.location.reload(); // gespeichert ist schon alles
 for (const b of document.querySelectorAll('[data-bild]')) b.insertAdjacentHTML('afterbegin', svg(b.dataset.bild));

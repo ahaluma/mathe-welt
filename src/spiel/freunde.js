@@ -24,17 +24,29 @@ export const FREUNDE = {
   markt: 'turtle',
 };
 const ORTE = Object.keys(FREUNDE);
+/** Das Andenken, das der Freund beim Einzug mitbringt, wie in Fuchsinseln. */
+export const ANDENKEN = {
+  bunny: 'sunflower',
+  frog: 'umbrella',
+  chick: 'sandcastle',
+  penguin: 'snowpine',
+  seal: 'sled',
+  mouse: 'hive',
+  parrot: 'hammock',
+  monkey: 'jungle',
+  turtle: 'cactus',
+};
 /** Hier wohnt der Freund von jedem Ort, am Rand der Hauptinsel neben den Brücken. */
 export const DAHEIM = [
-  [-3.1, -4.5],
-  [3.1, -4.5],
+  [-7, 1.7],
+  [-5.7, 2.9],
   [-6.2, -2.7],
   [6.2, -2.7],
   [7.3, 1.5],
   [5.5, 2.7],
-  [-2.5, 5],
-  [0, 5.5],
-  [2.5, 5],
+  [-2.7, 4.9],
+  [-1.3, 5.4],
+  [2.9, 4.9],
 ].map(([x, z]) => INSELN.heim.mitte.clone().add(V(x, 0, z)));
 
 /** Die Tiere, die nach diesem Spielstand schon auf der Hauptinsel wohnen. */
