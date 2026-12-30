@@ -52,12 +52,33 @@ export class Spielzug {
 
   /** Das Kind läutet: 'fertig' oder 'falsch'. `off`: wie viele zu viel (+) oder zu wenig (-) waren. */
   ring() {
-    this.off = this.placed.size - this.aufgabe.want;
-    if (this.off === 0) {
+    this.off = this.placed.size - this.needed;
+    if (this.stimmt()) {
       this.done = true;
       return 'fertig';
     }
     return this.#wrong();
+  }
+
+  /** Liegt gerade alles richtig? Nur für Aufgaben mit Glocke. */
+  stimmt() {
+    const { want, gilt, targets, pieces } = this.aufgabe;
+    if (want != null) return this.placed.size === want;
+    if (gilt) return gilt(targets.map((t) => this.lying(t.id).map((id) => pieces.find((p) => p.id === id))));
+    return targets.every((t) => !this.#weicht(t));
+  }
+
+  /** Was an einem Ziel gegenüber `soll` zu viel (ein Teil) oder zu wenig (eine Art) ist, sonst null. */
+  #weicht(target) {
+    const { pieces, soll } = this.aufgabe;
+    const rest = { ...soll[this.aufgabe.targets.indexOf(target)] };
+    for (const id of this.lying(target.id)) {
+      const art = pieces.find((p) => p.id === id).art ?? '';
+      if (!rest[art]) return { zuViel: id };
+      rest[art]--;
+    }
+    const fehlt = Object.keys(rest).find((a) => rest[a] > 0);
+    return fehlt == null ? null : { fehlt };
   }
 
   #wrong() {
@@ -68,16 +89,27 @@ export class Spielzug {
 
   /** Wie viele Teile am Ende liegen müssen. */
   get needed() {
-    const { want, needs, targets } = this.aufgabe;
+    const { want, needs, soll, targets } = this.aufgabe;
+    if (soll) return soll.reduce((n, s) => n + Object.values(s).reduce((a, b) => a + b, 0), 0);
     return want ?? needs ?? targets.reduce((n, t) => n + t.room, 0);
   }
 
   /** Ein richtiger nächster Schritt: { piece, target }, { back: piece }, { ring: true }. */
   next() {
-    const { check, pieces, targets, fits, want } = this.aufgabe;
+    const { check, pieces, targets, fits, want, soll } = this.aufgabe;
     if (check === 'glocke') {
-      if (this.placed.size === want) return { ring: true };
+      if (this.stimmt()) return { ring: true };
       if (this.placed.size > want) return { back: [...this.placed.keys()].at(-1) };
+      if (soll) {
+        const lagen = targets.map((t) => [t, this.#weicht(t)]);
+        const zuViel = lagen.find(([, w]) => w?.zuViel != null);
+        if (zuViel) return { back: zuViel[1].zuViel };
+        const [t, { fehlt }] = lagen.find(([, w]) => w);
+        return {
+          piece: pieces.find((p) => !this.placed.has(p.id) && String(p.art ?? '') === fehlt).id,
+          target: t.id,
+        };
+      }
     }
     for (const p of pieces) {
       if (this.placed.has(p.id)) continue;
