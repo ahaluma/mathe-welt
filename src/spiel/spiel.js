@@ -7,7 +7,7 @@ import { neueAufgabe, spielbar } from '../aufgaben/aufgaben.js';
 import { Spielzug } from '../aufgaben/zug.js';
 import { ablauf, gleite, hops, wackel } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
-import * as F from '#formen';
+import * as F from './formen.js';
 import { Tal } from './tal.js';
 import { STATIONEN } from './stationen.js';
 import * as speicher from './speicher.js';
@@ -26,19 +26,7 @@ export class Spiel {
   constructor(canvas, ui) {
     this.ui = ui;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.shadowMap.enabled = F.ANSICHT.schatten;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xbfe6f7);
-    this.scene.fog = new THREE.Fog(0xbfe6f7, 38, 78);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c98a, 1.65));
-    this.sonne = new THREE.DirectionalLight(0xfff1d0, 2);
-    this.sonne.castShadow = F.ANSICHT.schatten;
-    this.sonne.shadow.mapSize.set(1024, 1024);
-    this.sonne.shadow.bias = -0.0008;
-    this.sonne.shadow.normalBias = 0.03;
-    Object.assign(this.sonne.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 });
-    this.scene.add(this.sonne, this.sonne.target);
     this.kamera = new THREE.PerspectiveCamera(F.ANSICHT.fov, 1, 0.1, 160);
     this.blick = V(0, 1, 4);
 
@@ -138,8 +126,6 @@ export class Spiel {
     this.kamera.position.lerp(ort, k);
     this.kamera.lookAt(this.blick);
     F.ANSICHT.richte(this.kamera, this.kind3d.position, this.freund3d.position);
-    this.sonne.target.position.copy(this.blick);
-    this.sonne.position.copy(this.blick).add(V(-9, 20, 9));
   }
 
   /** Wo ein Punkt der Welt auf dem Bildschirm liegt, in Pixeln. */

@@ -1,89 +1,210 @@
 import * as THREE from 'three';
-import * as F from './formen.js';
-import { FARBE } from './formen.js';
+import { FARBE, baum, blume } from './formen.js';
+import { bild, flach, papier } from './papier.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-/** Alles im Tal, was sich nie bewegt: Boden, Teich, Wege, Hügel, Waldrand und die Schienen ringsum. */
+/** Der Hintergrund als Bühnenbild: Wiese, Teich, Wege, Schienen, dahinter Wald, Hügelketten und Himmel. */
 export function kulisse(scene, { rng, teich, plaetze, gleis }) {
-  const fest = new THREE.Group();
-  const boden = new THREE.Mesh(new THREE.CircleGeometry(90, 48), F.mat(FARBE.wiese));
-  boden.rotation.x = -Math.PI / 2;
-  boden.receiveShadow = true;
-  scene.add(boden);
+  scene.background = new THREE.Color(0xcfeaf5);
+  scene.fog = null;
 
-  const flach = (r, color, x, z, y) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), F.mat(color));
+  // Der Boden aus glatten Formen, eine über der anderen.
+  let ebene = 0;
+  const grund = (form, farbe, wie = {}) => {
+    const m = new THREE.Mesh(
+      new THREE.ShapeGeometry(form, 40),
+      new THREE.MeshBasicMaterial({ color: farbe, depthWrite: false, ...wie }),
+    );
     m.rotation.x = -Math.PI / 2;
-    m.position.set(x, y, z);
-    m.receiveShadow = true;
-    fest.add(m);
+    m.renderOrder = -30 + ebene++;
+    scene.add(m);
     return m;
   };
-  flach(teich.r + 0.5, FARBE.sand, teich.mitte.x, teich.mitte.z, 0.01);
-  flach(teich.r, FARBE.wasser, teich.mitte.x, teich.mitte.z, 0.025);
-  // Helle Wege von der Mitte zu den Orten.
-  for (const platz of plaetze)
-    for (let k = 0; k <= 1; k += 0.07)
-      flach(
-        0.75 + rng.next() * 0.25,
-        0xe3d8a0,
-        platz.x * k + rng.range(-0.2, 0.2),
-        (platz.z + 2.5) * k,
-        0.006 + k * 0.002,
-      );
-
-  // Hügel nur hinten und an den Seiten: Die Kamera schaut immer von vorn.
-  for (let i = 0; i < 17; i++) {
-    const a = Math.PI + (i / 16) * Math.PI;
-    const r = rng.range(33, 42);
-    const h = F.ball(
-      [0x7dbb54, 0x6fae55, 0x92c968][i % 3],
-      [Math.cos(a) * r, -2, Math.sin(a) * r],
-      [rng.range(9, 13), rng.range(5, 10), rng.range(7, 10)],
+  // Eine weiche, etwas unregelmäßige Fläche; in der Form zeigt y nach Norden.
+  const fleck = (x, z, rx, rz = rx, wild = 0.06) => {
+    const n = 12;
+    const punkte = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      const k = 1 + rng.range(-wild, wild);
+      return new THREE.Vector2(x + Math.cos(a) * rx * k, -z + Math.sin(a) * rz * k);
+    });
+    const kurve = new THREE.CatmullRomCurve3(
+      punkte.map((p) => new THREE.Vector3(p.x, p.y, 0)),
+      true,
     );
-    h.castShadow = false;
-    fest.add(h);
-  }
+    return new THREE.Shape(kurve.getPoints(72).map((p) => new THREE.Vector2(p.x, p.y)));
+  };
+  const kreis = (r) => new THREE.Shape(new THREE.EllipseCurve(0, 0, r, r).getPoints(120));
+  const ring = (r, breite) => {
+    const s = kreis(r + breite / 2);
+    s.holes.push(new THREE.Path(new THREE.EllipseCurve(0, 0, r - breite / 2, r - breite / 2).getPoints(120)));
+    return s;
+  };
 
-  const halme = new THREE.InstancedMesh(new THREE.ConeGeometry(0.05, 0.3, 4), F.mat(0x74b547), 700);
-  const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 700; i++) {
+  grund(kreis(120), 0x8fcb62);
+  const flecken = [];
+  for (let i = 0; i < 26; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = Math.sqrt(rng.next()) * 30;
-    const p = V(Math.cos(a) * r, 0.12, Math.sin(a) * r);
-    if (p.distanceTo(teich.mitte) < teich.r + 1 || plaetze.some((s) => s.distanceTo(p) < 4.2)) p.y = -1;
-    halme.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z));
+    const r = Math.sqrt(rng.next()) * 34;
+    flecken.push(fleck(Math.cos(a) * r, Math.sin(a) * r, rng.range(2, 5), rng.range(1.2, 3), 0.15));
   }
-  scene.add(halme);
+  grund(flecken.slice(0, 13), 0x9dd570);
+  grund(flecken.slice(13), 0x83c158);
 
-  for (let i = 0; i < 34; i++) {
-    const a = Math.PI * 0.95 + (i / 33) * Math.PI * 1.1;
-    const r = rng.range(23.5, 28);
-    const b = F.baum();
-    b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-    b.scale.setScalar(rng.range(0.9, 1.6));
-    b.traverse((m) => (m.castShadow = false));
-    fest.add(b);
+  // Wege von der Mitte zu den Orten, je als geschwungenes Band.
+  const band = (b) =>
+    plaetze.map((p, i) => {
+      const ziel = new THREE.Vector2(p.x, -(p.z + 2.2));
+      const quer = new THREE.Vector2(-ziel.y, ziel.x).normalize();
+      const bogen = ziel
+        .clone()
+        .multiplyScalar(0.5)
+        .addScaledVector(quer, i % 2 ? 0.9 : -0.9);
+      const pts = new THREE.QuadraticBezierCurve(new THREE.Vector2(0, -1), bogen, ziel).getPoints(24);
+      const seite = (k) =>
+        pts.map((q, j) => {
+          const t = pts[Math.min(j + 1, 24)].clone().sub(pts[Math.max(0, j - 1)]).normalize(); // prettier-ignore
+          return q.clone().add(new THREE.Vector2(-t.y, t.x).multiplyScalar(k * (b + Math.sin(j * 1.3 + i) * 0.07)));
+        });
+      return new THREE.Shape([...seite(1), ...seite(-1).reverse()]);
+    });
+  const plaetzchen = (r) => [fleck(0, 1, r + 0.4, r), ...plaetze.map((p) => fleck(p.x, p.z + 0.3, r + 2.2, r + 1.2))];
+  grund([...band(0.95), ...plaetzchen(1.75)], 0xd9c98c);
+  grund([...band(0.8), ...plaetzchen(1.6)], 0xecdfae);
+
+  const { mitte } = teich;
+  grund(fleck(mitte.x, mitte.z, teich.r + 0.55, teich.r + 0.55, 0.02), 0xfff6dc);
+  grund(fleck(mitte.x, mitte.z, teich.r + 0.2, teich.r + 0.2, 0.015), 0x4faed6);
+  grund(fleck(mitte.x, mitte.z - 0.15, teich.r - 0.25, teich.r - 0.3, 0.03), FARBE.wasser);
+  grund(fleck(mitte.x - 0.6, mitte.z - 0.9, teich.r - 1.8, teich.r - 2.2, 0.08), 0x7bcdeb);
+
+  // Der Schienenkreis um das Tal.
+  grund(ring(gleis, 1.9), 0xd8cdb4);
+  const schwellen = [];
+  for (let i = 0; i < 150; i++) {
+    const a = (i / 150) * Math.PI * 2;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const ecke = (r, q) => new THREE.Vector2(c * (gleis + r) - s * q, s * (gleis + r) + c * q);
+    schwellen.push(new THREE.Shape([ecke(-0.62, -0.12), ecke(0.62, -0.12), ecke(0.62, 0.12), ecke(-0.62, 0.12)]));
   }
-  scene.add(F.verschmelze(fest));
+  grund(schwellen, FARBE.stamm);
+  grund([ring(gleis - 0.35, 0.1), ring(gleis + 0.35, 0.1)], 0x7d828c);
 
-  for (const r of [gleis - 0.35, gleis + 0.35]) {
-    const s = new THREE.Mesh(new THREE.TorusGeometry(r, 0.05, 6, 120), F.mat(0x8a8f98));
-    s.rotation.x = -Math.PI / 2;
-    s.position.y = 0.07;
+  const frei = (x, z, luft) =>
+    Math.hypot(x - mitte.x, z - mitte.z) > teich.r + 0.9 &&
+    Math.abs(Math.hypot(x, z) - gleis) > 1.1 &&
+    plaetze.every((p) => Math.hypot(p.x - x, p.z - z) > luft);
+
+  // Grasbüschel: ein einziges Netz, schräg gestellt wie die Figuren.
+  const { geometry, material } = bild('gras', [-0.24, 0, 0.24, 0.34], (s) => {
+    for (const [a, h, f] of [[-0.14, 0.2, 0x6cae48], [0.13, 0.22, 0x6cae48], [0, 0.32, 0x5da03f]])
+      s.eck(f, [a * 0.5 - 0.05, 0], [a * 1.6, h], [a * 0.5 + 0.05, 0]);
+  }, { rand: 0 }); // prettier-ignore
+  const gras = new THREE.InstancedMesh(geometry.clone().rotateX(-0.55), material, 420);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < 420; i++) {
+    const a = rng.next() * Math.PI * 2;
+    const r = Math.sqrt(rng.next()) * 32;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    gras.setMatrixAt(i, m4.makeScale(...Array(3).fill(frei(x, z, 4.4) ? rng.range(0.8, 1.5) : 0)).setPosition(x, 0, z));
+  }
+  gras.renderOrder = -2;
+  scene.add(gras);
+
+  // Schilf am Teich und ein paar wilde Blumen.
+  for (const a of [2.6, 2.85, 3.2, 3.9, 4.3, 5.0, 5.25]) {
+    const s = papier(
+      bild('schilf', [-0.4, 0, 0.4, 1.5], (z) => {
+        for (const [q, h] of [[-0.24, 1.0], [0.02, 1.35], [0.24, 1.1]]) {
+          z.strich(0x5a9a45, 0.05, (x) => {
+            x.moveTo(q * 0.4, 0);
+            x.quadraticCurveTo(q * 0.5, h * 0.5, q, h);
+          });
+          z.kasten(0x8a5a35, q - 0.06, h - 0.2, 0.12, 0.32, 0.06);
+        }
+      }), // prettier-ignore
+    );
+    s.position.set(mitte.x + Math.cos(a) * (teich.r + 0.1), 0, mitte.z + Math.sin(a) * (teich.r + 0.1));
+    s.scale.setScalar(rng.range(0.8, 1.15));
     scene.add(s);
   }
-  const n = 128;
-  const schwellen = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.05, 0.22), F.mat(FARBE.stamm), n);
-  const o = new THREE.Object3D();
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    o.position.set(Math.cos(a) * gleis, 0.02, Math.sin(a) * gleis);
-    o.rotation.y = -a;
-    o.updateMatrix();
-    schwellen.setMatrixAt(i, o.matrix);
+  for (let i = 0; i < 40; i++) {
+    const a = rng.next() * Math.PI * 2;
+    const r = Math.sqrt(rng.next()) * 24;
+    const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+    if (!frei(x, z, 5) || Math.hypot(x, z) < 3) continue;
+    const b = blume([0xffffff, 0xf4a6b7, FARBE.gelb][i % 3]);
+    b.position.set(x, 0, z);
+    b.scale.setScalar(0.7);
+    scene.add(b);
   }
-  schwellen.receiveShadow = true;
-  scene.add(schwellen);
+  // Seerosen
+  for (const [x, z] of [
+    [-3.6, 0.6],
+    [3.3, -2.2],
+    [-2.6, -3.1],
+  ]) {
+    const m = flach('seerose', [-0.55, -0.5, 0.75, 0.5], (s) => {
+      s.ei(0x57a84f, 0, 0, 0.48);
+      s.x.globalCompositeOperation = 'destination-out';
+      s.eck(FARBE.weiss, [0, 0], [0.6, 0.22], [0.6, -0.12]);
+      s.x.globalCompositeOperation = 'source-over';
+      s.ei(0xf9c6d3, -0.12, 0.08, 0.17);
+      s.ei(0xfff0b0, -0.12, 0.08, 0.07);
+    }, { ebene: 1, rand: 0 }); // prettier-ignore
+    m.position.set(mitte.x + x, 0.01, mitte.z + z);
+    scene.add(m);
+  }
+
+  // Der Waldrand hinter den Schienen.
+  for (let i = 0; i < 40; i++) {
+    const a = Math.PI * 0.95 + (i / 39) * Math.PI * 1.1;
+    const r = rng.range(23, 26.5);
+    const b = baum();
+    b.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    b.scale.setScalar(rng.range(0.9, 1.5));
+    scene.add(b);
+  }
+
+  // Hügelketten und Wolken, jede auf eigenem Papier: Beim Laufen verschieben sie sich gegeneinander.
+  const kette = (name, z, breite, hoehe, farbe, wellen, tannen) => {
+    const o = papier(
+      bild(name, [-breite, 0, breite, hoehe * 1.5], (s) => {
+        const y = (x) => hoehe * (0.75 + 0.28 * Math.sin(x * wellen + z) + 0.16 * Math.sin(x * wellen * 2.3 + 1));
+        s.pfad(farbe, (x) => {
+          x.moveTo(-breite, 0);
+          for (let a = -breite; a <= breite; a += 0.5) x.lineTo(a, y(a));
+          x.lineTo(breite, 0);
+        });
+        for (let a = -breite + 2; tannen && a < breite - 2; a += 1.7 + Math.abs(Math.sin(a * 5)) * 3) {
+          const k = 0.7 + Math.abs(Math.sin(a * 3)) * 0.5;
+          const f = y(a) - 0.7;
+          for (const [u, w] of [[0.2, 0.55], [0.7, 0.42]]) s.eck(tannen, [a - w * k, f + u * k], [a + w * k, f + u * k], [a, f + (u + 1) * k]); // prettier-ignore
+        }
+      }, { px: Math.min(48, 2000 / breite), rand: 0.09, ton: 0.05, steht: true }), // prettier-ignore
+    );
+    o.position.set(0, 0, z);
+    scene.add(o);
+  };
+  kette('huegel-fern', -44, 62, 9.5, 0xb4dcc0, 0.13);
+  kette('huegel-mitte', -36, 52, 6.2, 0x9bd08f, 0.19, 0x74b27a);
+  kette('huegel-nah', -29.5, 44, 3.2, 0x83c263, 0.24, 0x4f9a55);
+
+  for (const [x, y, k] of [
+    [-22, 13, 1.6],
+    [-5, 15.5, 1.2],
+    [11, 13.5, 1.8],
+    [27, 15, 1.3],
+  ]) {
+    const w = papier(
+      bild('wolke', [-2, 0, 2, 1.7], (s) => {
+        for (const [a, b, r] of [[-1.2, 0.55, 0.5], [-0.4, 0.95, 0.7], [0.55, 0.8, 0.62], [1.3, 0.5, 0.46]]) s.ei(0xffffff, a, b, r); // prettier-ignore
+        s.kasten(0xffffff, -1.5, 0.05, 3.1, 0.7, 0.35);
+      }, { px: 60, ton: 0.06 }), // prettier-ignore
+    );
+    w.position.set(x, y, -50);
+    w.scale.setScalar(k * 1.5);
+    scene.add(w);
+  }
 }

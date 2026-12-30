@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import * as F from '#formen';
-import { kulisse } from '#kulisse';
+import * as F from './formen.js';
+import { kulisse } from './kulisse.js';
 import { createRng } from '../core/uebernommen/random.js';
 import { gleite, hops, wackel, wachse } from './ablauf.js';
 import { ton } from './ton.js';

@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bild: ['', '--hoch', '--25d', '--25d --hoch']
+        bild: ['', '--hoch']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

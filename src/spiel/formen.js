@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bild, flach, male, papier, richte, schatten, gibtFrei, wendet } from './papier.js';
 
-/** Alle Figuren und Dinge, aus einfachen Formen gebaut. Vorne ist +z. */
+/** Alle Figuren und Dinge, gezeichnet und ausgeschnitten. Vorne ist +z. */
 export const FARBE = {
   rot: 0xe4513d,
   gelb: 0xf7c331,
@@ -20,359 +20,688 @@ export const FARBE = {
   grau: 0xa9a6b0,
 };
 
-/** Wie die Kamera auf diese Figuren schaut. `nah` gleicht aus, dass ein kleiner Bildwinkel mehr Abstand braucht. */
+const FOV = 26;
 export const ANSICHT = {
-  fov: 42,
-  nah: 1,
-  schatten: true,
-  welt: () => [0, 9.2, 11.5],
-  buehne: [0, 0.66, 0.75],
-  richte() {},
+  fov: FOV,
+  nah: Math.tan((21 * Math.PI) / 180) / Math.tan((FOV * Math.PI) / 360),
+  // Im Norden senkt sich der Blick, bis die Hügel und der Himmel zu sehen sind.
+  welt(z) {
+    const k = Math.min(1, Math.max(0, (-z - 6) / 11));
+    const a = ((34 - 13 * k) * Math.PI) / 180;
+    return [0, Math.sin(a), Math.cos(a)];
+  },
+  buehne: [0, 0.62, 0.78],
+  richte,
 };
 
-const mats = new Map();
-export function mat(color, more = {}) {
-  const key = color + JSON.stringify(more);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, ...more }));
-  return mats.get(key);
-}
+const T = FARBE.tinte;
+const dunkler = (hex, k = 0.82) => new THREE.Color(hex).multiplyScalar(k).getHex();
+const heller = (hex, k = 0.35) => new THREE.Color(hex).lerp(new THREE.Color(0xffffff), k).getHex();
+const auge = (s, x, y, r = 0.06) => {
+  s.ei(T, x, y, r, r * 1.25);
+  s.ei(0xffffff, x + r * 0.3, y + r * 0.45, r * 0.36);
+};
+export const gruppe = papier;
 
-const geos = new Map();
-const geo = (key, make) => geos.get(key) ?? geos.set(key, make()).get(key);
-
-export function teil(geometry, color, [x, y, z] = [0, 0, 0], scale = 1) {
-  const m = new THREE.Mesh(geometry, typeof color === 'object' ? color : mat(color));
-  m.position.set(x, y, z);
-  if (Array.isArray(scale)) m.scale.set(...scale);
-  else m.scale.setScalar(scale);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-}
-export const ball = (color, pos, scale) =>
-  teil(
-    geo('ball', () => new THREE.SphereGeometry(1, 20, 14)),
-    color,
-    pos,
-    scale,
-  );
-export const kasten = (color, pos, scale) =>
-  teil(
-    geo('kasten', () => new THREE.BoxGeometry(1, 1, 1)),
-    color,
-    pos,
-    scale,
-  );
-export const rolle = (color, pos, scale) =>
-  teil(
-    geo('rolle', () => new THREE.CylinderGeometry(1, 1, 1, 20)),
-    color,
-    pos,
-    scale,
-  );
-export const kegel = (color, pos, scale) =>
-  teil(
-    geo('kegel', () => new THREE.ConeGeometry(1, 1, 20)),
-    color,
-    pos,
-    scale,
-  );
-export const reif = (color, pos, scale, tube = 0.12) =>
-  teil(
-    geo('reif' + tube, () => new THREE.TorusGeometry(1, tube, 8, 28)),
-    color,
-    pos,
-    scale,
-  );
-
-export const gruppe = (...parts) => {
+/** Ein Gelenk: Das Bild hängt an seinem Drehpunkt. */
+const gelenk = (x, y, z, b) => {
   const g = new THREE.Group();
-  if (parts.length) g.add(...parts);
+  g.add(b);
+  g.position.set(x, y, z);
+  g.userData.ruhe = { x, y, z };
   return g;
 };
 
-const augen = (x, y, z, r = 0.045) => [ball(FARBE.tinte, [-x, y, z], r), ball(FARBE.tinte, [x, y, z], r)];
-
-/** Kind und Freund: gleich groß, auf zwei Beinen. */
+/** Kind und Freund: Hampelfiguren, deren Gesicht zur Laufrichtung rutscht. */
 export function figur({ fell, bauch, kleid, ohren }) {
-  const beinL = rolle(fell, [-0.16, 0.16, 0], [0.1, 0.32, 0.1]);
-  const beinR = rolle(fell, [0.16, 0.16, 0], [0.1, 0.32, 0.1]);
-  const armL = rolle(fell, [-0.4, 0.62, 0.02], [0.075, 0.42, 0.075]);
-  const armR = rolle(fell, [0.4, 0.62, 0.02], [0.075, 0.42, 0.075]);
-  armL.rotation.z = -0.5;
-  armR.rotation.z = 0.5;
-  const kopf = gruppe(
-    ball(fell, [0, 0, 0], [0.43, 0.39, 0.4]),
-    ball(bauch, [0, -0.1, 0.27], [0.2, 0.15, 0.17]),
-    ball(FARBE.tinte, [0, -0.03, 0.44], [0.055, 0.045, 0.04]),
-    ...augen(0.16, 0.06, 0.36, 0.052),
-  );
-  kopf.position.y = 1.2;
-  if (ohren === 'spitz')
-    for (const s of [-1, 1]) {
-      const o = kegel(fell, [s * 0.26, 0.37, 0], [0.15, 0.32, 0.1]);
-      o.rotation.z = -s * 0.25;
-      kopf.add(o);
+  const fuchs = ohren === 'spitz';
+  const wer = [fell, kleid, ohren].join('-');
+  const bein = () =>
+    bild('bein' + wer, [-0.13, -0.38, 0.17, 0.08], (s) => {
+      s.kasten(fell, -0.09, -0.34, 0.18, 0.42, 0.08);
+      s.ei(fuchs ? 0x5a3a2c : T, 0.03, -0.31, 0.14, 0.075);
+    });
+  const arm = () =>
+    bild('arm' + wer, [-0.1, -0.44, 0.1, 0.08], (s) => {
+      s.kasten(kleid, -0.085, -0.24, 0.17, 0.31, 0.085);
+      s.ei(fuchs ? 0x5a3a2c : fell, 0, -0.32, 0.085, 0.1);
+      s.kasten(kleid, -0.085, -0.25, 0.17, 0.2, 0.05);
+    });
+  const beinL = gelenk(-0.16, 0.38, -0.02, bein());
+  const beinR = gelenk(0.16, 0.38, -0.02, bein());
+  const armL = gelenk(-0.31, 0.86, 0.03, arm());
+  const armR = gelenk(0.31, 0.86, 0.03, arm());
+  const rumpf = bild('rumpf' + wer, [-0.4, 0.26, 0.4, 1], (s) => {
+    s.pfad(kleid, (x) => {
+      x.moveTo(-0.24, 0.95);
+      x.bezierCurveTo(-0.36, 0.7, -0.42, 0.45, -0.34, 0.34);
+      x.quadraticCurveTo(0, 0.22, 0.34, 0.34);
+      x.bezierCurveTo(0.42, 0.45, 0.36, 0.7, 0.24, 0.95);
+      x.closePath();
+    });
+    s.kasten(heller(kleid, 0.3), -0.15, 0.46, 0.3, 0.17, 0.05);
+    s.ei(FARBE.gelb, -0.13, 0.78, 0.035);
+    s.ei(FARBE.gelb, 0.13, 0.78, 0.035);
+  });
+  const kopfbild = bild('kopf' + wer, [-0.64, -0.42, 0.64, 0.84], (s) => {
+    if (fuchs) {
+      for (const k of [-1, 1]) {
+        s.eck(fell, [k * 0.46, 0.12], [k * 0.4, 0.78], [k * 0.05, 0.38]);
+        s.eck(0x5a3a2c, [k * 0.385, 0.42], [k * 0.385, 0.68], [k * 0.21, 0.45]);
+      }
+      s.pfad(fell, (x) => {
+        x.moveTo(0, 0.44);
+        x.bezierCurveTo(0.4, 0.46, 0.6, 0.15, 0.55, -0.08);
+        x.bezierCurveTo(0.4, -0.32, 0.18, -0.4, 0, -0.4);
+        x.bezierCurveTo(-0.18, -0.4, -0.4, -0.32, -0.55, -0.08);
+        x.bezierCurveTo(-0.6, 0.15, -0.4, 0.46, 0, 0.44);
+      });
+    } else {
+      for (const k of [-1, 1]) s.ei(fell, k * 0.5, 0.0, 0.14, 0.09, -k * 0.5);
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + 0.3;
+        s.ei(FARBE.weiss, Math.cos(a) * 0.32, 0.12 + Math.sin(a) * 0.32, 0.19);
+      }
+      s.ei(FARBE.weiss, 0, 0.14, 0.38);
+      s.strich(0xe6dccb, 0.025, (x) => {
+        for (const [a, b] of [[-0.25, 0.35], [0.05, 0.45], [0.27, 0.25]]) {
+          x.moveTo(a + 0.08, b);
+          x.arc(a, b, 0.08, 0, 4);
+        }
+      }); // prettier-ignore
     }
-  else {
-    // Ein Schaf: Wolle auf dem Kopf, Ohren zur Seite.
-    for (const [x, y, z] of [
-      [0, 0.34, 0.08],
-      [-0.2, 0.3, 0.02],
-      [0.2, 0.3, 0.02],
-      [0, 0.28, -0.2],
-      [-0.26, 0.16, -0.2],
-      [0.26, 0.16, -0.2],
-    ])
-      kopf.add(ball(FARBE.weiss, [x, y, z], 0.19));
-    for (const s of [-1, 1]) kopf.add(ball(fell, [s * 0.47, 0.02, 0], [0.15, 0.08, 0.1]));
-  }
-  const rumpf = ball(kleid, [0, 0.6, 0], [0.34, 0.38, 0.29]);
-  const koerper = gruppe(beinL, beinR, rumpf, armL, armR, kopf);
-  if (ohren === 'spitz') {
-    const schweif = ball(fell, [0, 0.42, -0.4], [0.13, 0.13, 0.32]);
-    schweif.rotation.x = 0.5;
+  });
+  const gesicht = bild(
+    'gesicht' + wer,
+    [-0.42, -0.4, 0.42, 0.28],
+    (s) => {
+      if (fuchs)
+        for (const k of [-1, 1])
+          s.pfad(bauch, (x) => {
+            x.moveTo(0, 0.0);
+            x.bezierCurveTo(k * 0.12, 0.08, k * 0.36, 0.05, k * 0.4, -0.06);
+            x.bezierCurveTo(k * 0.3, -0.24, k * 0.14, -0.36, 0, -0.36);
+          });
+      else s.ei(fell, 0, -0.07, 0.29, 0.31);
+      if (!fuchs) for (const k of [-1, 1]) s.ei(0xffffff, k * 0.13, 0.03, 0.085, 0.1);
+      auge(s, -0.17 + (fuchs ? 0 : 0.04), fuchs ? 0.09 : 0.02);
+      auge(s, 0.17 - (fuchs ? 0 : 0.04), fuchs ? 0.09 : 0.02);
+      s.ei(fuchs ? T : 0xe9a5a0, 0, -0.12, 0.07, 0.05);
+      s.strich(fuchs ? T : 0xe9c9c0, 0.022, (x) => {
+        x.moveTo(-0.09, -0.2);
+        x.quadraticCurveTo(0, -0.28, 0.09, -0.2);
+      });
+      for (const k of [-1, 1]) s.ei('rgba(240,120,120,.4)', k * (fuchs ? 0.3 : 0.2), -0.09, 0.06, 0.045);
+    },
+    { rand: 0, z: 0.02 },
+  );
+  const kopf = gelenk(0, 1.26, 0.05, kopfbild);
+  kopf.add(gesicht);
+  const koerper = new THREE.Group();
+  koerper.add(beinL, beinR, rumpf, armL, armR, kopf);
+  let schweif = null;
+  if (fuchs) {
+    schweif = gelenk(
+      0,
+      0.45,
+      -0.06,
+      bild('schweif' + wer, [-0.05, -0.15, 0.85, 0.75], (s) => {
+        s.pfad(fell, (x) => {
+          x.moveTo(0, 0.08);
+          x.bezierCurveTo(0.35, -0.25, 0.85, 0.05, 0.72, 0.7);
+          x.bezierCurveTo(0.5, 0.6, 0.35, 0.4, 0, 0.08);
+        });
+        s.pfad(bauch, (x) => {
+          x.moveTo(0.72, 0.7);
+          x.bezierCurveTo(0.79, 0.52, 0.78, 0.4, 0.75, 0.3);
+          x.quadraticCurveTo(0.6, 0.42, 0.48, 0.5);
+          x.quadraticCurveTo(0.6, 0.65, 0.72, 0.7);
+        });
+      }),
+    );
     koerper.add(schweif);
   }
-  const g = gruppe(koerper);
+  const g = schatten(papier(koerper), 0.55, 0.32);
   g.userData = { koerper, beinL, beinR, armL, armR, kopf, takt: 0 };
+  let seite = -1;
+  g.beimDrehen = (w) => {
+    const x = Math.sin(w);
+    const z = Math.cos(w);
+    gesicht.visible = z > -0.55;
+    gesicht.position.x = x * 0.17;
+    gesicht.scale.x = 1 - Math.abs(x) * 0.18;
+    if (Math.abs(x) > 0.15) seite = -Math.sign(x);
+    for (const b of [beinL, beinR]) b.scale.x = -seite;
+    if (!schweif) return;
+    schweif.scale.x = seite;
+    schweif.position.x = seite * 0.12;
+    schweif.position.z = z < -0.55 ? 0.08 : -0.06;
+  };
   return g;
 }
 
 /** Lässt Beine und Arme schwingen; `tempo` 0 heißt stehen. */
 export function gehBewegung(fig, dt, tempo) {
   const u = fig.userData;
-  u.takt += dt * (tempo > 0.1 ? 11 : 2.2);
-  const s = tempo > 0.1 ? Math.sin(u.takt) * 0.75 : 0;
-  u.beinL.rotation.x = s;
-  u.beinR.rotation.x = -s;
-  u.armL.rotation.x = -s;
-  u.armR.rotation.x = s;
-  u.koerper.position.y = tempo > 0.1 ? Math.abs(Math.sin(u.takt)) * 0.09 : 0;
-  u.koerper.scale.y = tempo > 0.1 ? 1 : 1 + Math.sin(u.takt) * 0.012;
+  const geht = tempo > 0.1;
+  u.takt += dt * (geht ? 11 : 2.2);
+  const s = geht ? Math.sin(u.takt) : 0;
+  const quer = Math.abs(Math.sin(fig.rotation.y));
+  u.beinL.rotation.z = s * 0.7 * quer;
+  u.beinR.rotation.z = -s * 0.7 * quer;
+  // Von vorn und hinten gesehen heben sich die Füße abwechselnd.
+  u.beinL.position.y = u.beinL.userData.ruhe.y + Math.max(0, s) * 0.13 * (1 - quer);
+  u.beinR.position.y = u.beinR.userData.ruhe.y + Math.max(0, -s) * 0.13 * (1 - quer);
+  u.armL.rotation.z = -0.35 - s * 0.5;
+  u.armR.rotation.z = 0.35 - s * 0.5;
+  u.kopf.rotation.z = geht ? s * 0.05 : Math.sin(u.takt * 0.5) * 0.02;
+  u.koerper.position.y = geht ? Math.abs(s) * 0.09 : 0;
+  u.koerper.scale.y = geht ? 1 : 1 + Math.sin(u.takt) * 0.012;
 }
 
 export function ente(klein = false) {
-  const farbe = klein ? 0xffd94a : FARBE.weiss;
-  const g = gruppe(
-    ball(farbe, [0, 0.24, 0], [0.34, 0.25, 0.46]),
-    ball(farbe, [0, 0.66, 0.3], 0.23),
-    kegel(farbe, [0, 0.38, -0.46], [0.14, 0.3, 0.1]),
-    ball(FARBE.orange, [0, 0.62, 0.54], [0.12, 0.045, 0.14]),
-    ...augen(0.11, 0.73, 0.48, 0.035),
-  );
+  const f = klein ? 0xffd94a : FARBE.weiss;
+  const b = bild('ente' + klein, [-0.66, -0.02, 0.76, 1.08], (s) => {
+    s.pfad(f, (x) => {
+      x.moveTo(-0.62, 0.52);
+      x.bezierCurveTo(-0.5, 0.1, -0.3, 0, 0, 0);
+      x.bezierCurveTo(0.4, 0, 0.55, 0.2, 0.42, 0.5);
+      x.bezierCurveTo(0.1, 0.45, -0.2, 0.4, -0.62, 0.52);
+    });
+    s.kasten(f, 0.12, 0.3, 0.3, 0.45, 0.12);
+    s.eck(FARBE.orange, [0.45, 0.86], [0.74, 0.74], [0.45, 0.66]);
+    s.ei(f, 0.28, 0.8, 0.26);
+    s.pfad(dunkler(f, klein ? 0.86 : 0.88), (x) => {
+      x.moveTo(0.18, 0.36);
+      x.bezierCurveTo(-0.05, 0.46, -0.3, 0.4, -0.42, 0.32);
+      x.bezierCurveTo(-0.25, 0.08, 0.1, 0.06, 0.18, 0.36);
+    });
+    auge(s, 0.36, 0.85, 0.045);
+  });
+  const g = wendet(papier(b), b);
+  schatten(g, 0.72, 0.34, { farbe: '30,90,130' });
   g.scale.setScalar(klein ? 0.55 : 1);
   return g;
 }
 
 export function huhn() {
-  const g = gruppe(
-    ball(0xf3e3cf, [0, 0.62, 0], [0.55, 0.52, 0.66]),
-    ball(0xf3e3cf, [0, 1.25, 0.36], 0.32),
-    kegel(FARBE.gelb, [0, 1.2, 0.76], [0.08, 0.22, 0.08]),
-    ball(FARBE.rot, [0, 1.6, 0.36], [0.07, 0.14, 0.2]),
-    ball(FARBE.rot, [0, 1.0, 0.64], [0.06, 0.12, 0.06]),
-    ball(0xd9b48f, [-0.5, 0.66, -0.05], [0.14, 0.3, 0.42]),
-    ball(0xd9b48f, [0.5, 0.66, -0.05], [0.14, 0.3, 0.42]),
-    ...augen(0.15, 1.32, 0.62, 0.045),
+  const f = 0xf6e2c8;
+  return schatten(
+    papier(
+      bild('huhn', [-0.72, 0, 0.72, 1.75], (s) => {
+        for (const k of [-1, 1])
+          s.strich(FARBE.orange, 0.06, (x) => {
+            x.moveTo(k * 0.2, 0.2);
+            x.lineTo(k * 0.2, 0.04);
+            x.moveTo(k * 0.2 - 0.1, 0.04);
+            x.lineTo(k * 0.2 + 0.1, 0.04);
+          });
+        for (const k of [-0.12, 0, 0.12]) s.ei(FARBE.rot, k, 1.58 - Math.abs(k) * 0.5, 0.08, 0.13);
+        s.pfad(f, (x) => {
+          x.moveTo(0, 1.56);
+          x.bezierCurveTo(0.42, 1.56, 0.3, 1.1, 0.5, 0.85);
+          x.bezierCurveTo(0.85, 0.4, 0.45, 0.14, 0, 0.14);
+          x.bezierCurveTo(-0.45, 0.14, -0.85, 0.4, -0.5, 0.85);
+          x.bezierCurveTo(-0.3, 1.1, -0.42, 1.56, 0, 1.56);
+        });
+        for (const k of [-1, 1]) s.ei(0xd9ae84, k * 0.52, 0.58, 0.14, 0.27, k * 0.3);
+        s.strich(0xe3c7a4, 0.035, (x) => {
+          for (const [a, b] of [[-0.18, 0.6], [0.02, 0.6], [-0.08, 0.45], [0.12, 0.45]]) {
+            x.moveTo(a, b);
+            x.quadraticCurveTo(a + 0.08, b - 0.1, a + 0.16, b);
+          }
+        }); // prettier-ignore
+        s.ei(FARBE.rot, 0, 1.05, 0.07, 0.11);
+        s.eck(FARBE.gelb, [-0.1, 1.23], [0.1, 1.23], [0, 1.08]);
+        auge(s, -0.17, 1.32, 0.05);
+        auge(s, 0.17, 1.32, 0.05);
+      }),
+    ),
+    0.75,
+    0.4,
   );
-  g.children[2].rotation.x = Math.PI / 2;
-  return g;
 }
 
 export function kueken() {
-  const g = gruppe(
-    ball(0xffd94a, [0, 0.2, 0], [0.2, 0.19, 0.22]),
-    ball(0xffd94a, [0, 0.42, 0.08], 0.15),
-    kegel(FARBE.orange, [0, 0.41, 0.26], [0.04, 0.1, 0.04]),
-    ...augen(0.06, 0.46, 0.2, 0.022),
-  );
-  g.children[2].rotation.x = Math.PI / 2;
-  return g;
+  const b = bild('kueken', [-0.27, 0, 0.33, 0.64], (s) => {
+    s.strich(FARBE.orange, 0.03, (x) => {
+      for (const a of [-0.06, 0.06]) {
+        x.moveTo(a, 0.1);
+        x.lineTo(a, 0.02);
+      }
+    });
+    s.ei(0xffd94a, 0, 0.23, 0.22, 0.17);
+    s.eck(0xffd94a, [-0.18, 0.2], [-0.26, 0.38], [-0.05, 0.36]);
+    s.ei(0xffd94a, 0.07, 0.44, 0.16);
+    s.eck(FARBE.orange, [0.2, 0.48], [0.32, 0.43], [0.2, 0.39]);
+    s.ei(0xf2bd2f, -0.04, 0.23, 0.1, 0.07, 0.3);
+    s.ei(T, 0.12, 0.47, 0.025);
+  });
+  return schatten(wendet(papier(b), b), 0.26, 0.15);
 }
 
-export const ei = () => gruppe(ball(0xfff3df, [0, 0.27, 0], [0.22, 0.28, 0.22]));
+const eiform = (x) => {
+  x.moveTo(0, 0.58);
+  x.bezierCurveTo(0.16, 0.58, 0.23, 0.32, 0.23, 0.22);
+  x.bezierCurveTo(0.23, 0.07, 0.12, 0, 0, 0);
+  x.bezierCurveTo(-0.12, 0, -0.23, 0.07, -0.23, 0.22);
+  x.bezierCurveTo(-0.23, 0.32, -0.16, 0.58, 0, 0.58);
+};
+export const ei = () =>
+  schatten(
+    papier(
+      bild('ei', [-0.23, 0, 0.23, 0.58], (s) => {
+        s.pfad(0xffe3bd, eiform);
+        for (const [a, b] of [[-0.08, 0.38], [0.09, 0.28], [-0.04, 0.17], [0.05, 0.46]]) s.ei(0xe3b98a, a, b, 0.022); // prettier-ignore
+      }, { ton: 0.22 }), // prettier-ignore
+    ),
+    0.26,
+    0.15,
+  );
+export const leeresEi = () => papier(bild('leeres-ei', [-0.23, 0, 0.23, 0.58], (s) => s.pfad('rgba(255,255,255,.6)', eiform), { rand: 0 })); // prettier-ignore
 
-export const leeresEi = () =>
-  gruppe(ball(mat(0xffffff, { transparent: true, opacity: 0.55 }), [0, 0.27, 0], [0.22, 0.28, 0.22]));
+export const apfel = () =>
+  papier(
+    bild('apfel', [-0.18, -0.17, 0.18, 0.28], (s) => {
+      s.ei(FARBE.rot, -0.05, 0, 0.13, 0.16);
+      s.ei(FARBE.rot, 0.05, 0, 0.13, 0.16);
+      s.strich(FARBE.stamm, 0.03, (x) => {
+        x.moveTo(0, 0.12);
+        x.lineTo(0.03, 0.24);
+      });
+      s.ei(FARBE.wald, 0.1, 0.21, 0.07, 0.035, 0.4);
+    }),
+  );
 
-export const apfel = () => ball(FARBE.rot, [0, 0, 0], 0.17);
-export const pfosten = () => rolle(FARBE.stamm, [0, 0.75, 0], [0.09, 1.5, 0.09]);
+export const pfosten = () =>
+  bild('pfosten', [-0.09, 0, 0.09, 1.5], (s) => {
+    s.kasten(FARBE.stamm, -0.09, 0, 0.18, 1.5, 0.03);
+    s.strich(dunkler(FARBE.stamm), 0.02, (x) => {
+      x.moveTo(-0.02, 0.2);
+      x.lineTo(-0.02, 0.7);
+      x.moveTo(0.03, 0.8);
+      x.lineTo(0.03, 1.2);
+    });
+  });
 
 export function brot() {
-  const g = gruppe(ball(0xd99a4e, [0, 0.16, 0], [0.3, 0.17, 0.2]));
-  for (const x of [-0.12, 0, 0.12]) g.add(kasten(0xf5d9a0, [x, 0.31, 0], [0.035, 0.03, 0.2]));
-  return g;
+  return schatten(
+    papier(
+      bild('brot', [-0.34, 0, 0.34, 0.4], (s) => {
+        s.pfad(0xd9954a, (x) => {
+          x.moveTo(-0.3, 0.02);
+          x.bezierCurveTo(-0.42, 0.24, -0.2, 0.38, 0, 0.38);
+          x.bezierCurveTo(0.2, 0.38, 0.42, 0.24, 0.3, 0.02);
+          x.closePath();
+        });
+        for (const a of [-0.15, 0.01, 0.17])
+          s.strich(0xf8dfae, 0.05, (x) => {
+            x.moveTo(a - 0.04, 0.18);
+            x.lineTo(a + 0.03, 0.3);
+          });
+      }),
+    ),
+    0.36,
+    0.18,
+  );
 }
 
 /** Ein Klotz zum Sortieren. */
 export function klotz({ color, shape, size }) {
-  const s = { klein: 0.24, mittel: 0.36, gross: 0.52 }[size];
-  const c = FARBE[color];
-  if (shape === 'wuerfel') return gruppe(kasten(c, [0, s * 0.85, 0], s * 1.7));
-  if (shape === 'kegel') return gruppe(kegel(c, [0, s, 0], [s * 1.05, s * 2, s * 1.05]));
-  return gruppe(ball(c, [0, s, 0], s));
+  const r = { klein: 0.26, mittel: 0.39, gross: 0.56 }[size];
+  const f = FARBE[color];
+  const b = bild('klotz' + [color, shape, size], [-r * 1.2, 0, r * 1.2, r * 2.2], (s) => {
+    if (shape === 'wuerfel') {
+      s.kasten(f, -r, 0, r * 1.6, r * 1.6, 0.03);
+      s.eck(heller(f), [-r, r * 1.6], [-r * 0.6, r * 2.05], [r, r * 2.05], [r * 0.6, r * 1.6]);
+      s.eck(dunkler(f, 0.7), [r * 0.6, r * 1.6], [r, r * 2.05], [r, r * 0.45], [r * 0.6, 0]);
+    } else if (shape === 'kegel') {
+      s.pfad(f, (x) => {
+        x.moveTo(0, r * 2.15);
+        x.lineTo(r * 1.05, r * 0.28);
+        x.quadraticCurveTo(0, -r * 0.25, -r * 1.05, r * 0.28);
+      });
+      s.pfad(dunkler(f, 0.78), (x) => {
+        x.moveTo(0, r * 2.15);
+        x.lineTo(r * 1.05, r * 0.28);
+        x.quadraticCurveTo(r * 0.7, r * 0.07, r * 0.3, r * 0.03);
+      });
+    } else {
+      s.ei(f, 0, r, r);
+      s.pfad(dunkler(f, 0.8), (x) => {
+        x.arc(0, r, r, -2.4, 0.75);
+        x.quadraticCurveTo(r * 0.35, r * 0.45, Math.cos(-2.4) * r, r + Math.sin(-2.4) * r);
+      });
+      s.ei(heller(f, 0.65), -r * 0.35, r * 1.4, r * 0.2, r * 0.14, 0.6);
+    }
+  });
+  return schatten(papier(b), r * 1.25, r * 0.7);
 }
 
+const DICK = 0.55; // so weit steht die Vorderwand vor der Rückwand: Was darin liegt, steckt dazwischen
+
 export function korb() {
-  const wand = teil(
-    geo('korb', () => new THREE.CylinderGeometry(0.98, 0.74, 0.6, 22, 1, true)),
-    mat(FARBE.holz, { side: THREE.DoubleSide }),
-    [0, 0.3, 0],
-  );
-  const rand = reif(0xa97746, [0, 0.6, 0], 0.98, 0.07);
-  rand.rotation.x = Math.PI / 2;
-  return gruppe(wand, rolle(0xa97746, [0, 0.05, 0], [0.76, 0.08, 0.76]), rand);
+  const H = 0.62;
+  const wand = (x) => {
+    x.moveTo(-0.98, H);
+    x.lineTo(-0.76, -0.05);
+    x.quadraticCurveTo(0, -0.5, 0.76, -0.05);
+    x.lineTo(0.98, H);
+    x.ellipse(0, H, 0.98, 0.4, 0, 0, Math.PI, true);
+  };
+  const hinten = bild('korb-hinten', [-1, -0.32, 1, 1.05], (s) => {
+    s.pfad(0xa97746, wand);
+    s.ei(0xa97746, 0, H, 0.98, 0.4);
+    s.ei(0x7d5530, 0, H, 0.86, 0.3);
+  }, { tiefe: -DICK }); // prettier-ignore
+  const vorn = bild('korb-vorn', [-1, -0.32, 1, H + 0.02], (s) => {
+    s.pfad(FARBE.holz, wand);
+    s.x.save();
+    s.x.globalCompositeOperation = 'source-atop';
+    s.strich(0xa97746, 0.045, (x) => {
+      for (let i = 0; i < 3; i++) {
+        x.moveTo(-1, H - 0.2 - i * 0.18);
+        x.quadraticCurveTo(0, H - 0.98 - i * 0.18, 1, H - 0.2 - i * 0.18);
+      }
+      for (let i = -4; i <= 4; i++) {
+        x.moveTo(i * 0.22, H);
+        x.lineTo(i * 0.17, -0.4);
+      }
+    });
+    s.x.restore();
+    s.strich(0xa97746, 0.1, (x) => x.ellipse(0, H, 0.94, 0.38, 0, 0, Math.PI, true));
+  }, { tiefe: DICK, rand: 0 }); // prettier-ignore
+  return schatten(papier(hinten, vorn), 1.25, 0.95);
 }
 
 export function nest() {
-  const g = gruppe(rolle(0xb98a4e, [0, 0.08, 0], [1.25, 0.16, 1.0]));
-  for (let i = 0; i < 3; i++) {
-    const r = reif(i % 2 ? 0xc9a05c : 0xb98a4e, [0, 0.16 + i * 0.1, 0], [1.25 + i * 0.05, 1.0 + i * 0.05, 1], 0.11);
-    r.rotation.x = Math.PI / 2;
-    g.add(r);
-  }
-  return g;
+  const halme = (s, n, oben) => {
+    for (let i = 0; i < n; i++) {
+      const a = (oben ? 0 : Math.PI) + (i / (n - 1)) * Math.PI;
+      const w = Math.sin(i * 7.3) * 0.12;
+      s.strich([0xc9a05c, 0xb98a4e, 0xdcb873][i % 3], 0.06, (x) => {
+        x.moveTo(Math.cos(a) * 1.25 - 0.2, 0.2 + Math.sin(a) * 0.7 + w);
+        x.lineTo(Math.cos(a) * 1.25 + 0.2, 0.2 + Math.sin(a) * 0.7 - w);
+      });
+    }
+  };
+  const hinten = bild('nest-hinten', [-1.5, -0.65, 1.5, 1.08], (s) => {
+    s.ei(0xb98a4e, 0, 0.18, 1.38, 0.82);
+    s.ei(0x8f6635, 0, 0.18, 1.14, 0.62);
+    halme(s, 26, true);
+  }, { tiefe: -DICK }); // prettier-ignore
+  const vorn = bild('nest-vorn', [-1.5, -0.72, 1.5, 0.3], (s) => {
+    s.strich(0xb98a4e, 0.3, (x) => x.ellipse(0, 0.2, 1.26, 0.7, 0, 0.05, Math.PI - 0.05, true));
+    halme(s, 34, false);
+  }, { rand: 0, tiefe: DICK }); // prettier-ignore
+  return schatten(papier(hinten, vorn), 1.6, 1.25);
 }
 
+/** Das Floß liegt flach auf dem Wasser, damit die Brote darauf Platz haben. */
 export function floss() {
-  const g = gruppe();
-  for (let i = -2; i <= 2; i++) {
-    const r = rolle(i % 2 ? 0xb98050 : FARBE.holz, [0, 0.12, i * 0.38], [0.2, 3.1, 0.2]);
-    r.rotation.z = Math.PI / 2;
-    g.add(r);
-  }
+  const g = new THREE.Group();
+  g.add(
+    flach('floss', [-1.6, -1, 1.6, 1], (s) => {
+      for (let i = 0; i < 5; i++) {
+        const y = -0.97 + i * 0.39;
+        s.kasten(i % 2 ? 0xb98050 : FARBE.holz, -1.55, y, 3.1, 0.37, 0.17);
+        s.ei(0xe6c293, 1.42, y + 0.185, 0.07, 0.13);
+        s.strich(0x9a6a43, 0.02, (x) => {
+          x.moveTo(-1.1 + i * 0.2, y + 0.22);
+          x.lineTo(0.3 + i * 0.15, y + 0.22);
+        });
+      }
+      for (const a of [-1.1, 1.05]) s.kasten(0xe9d9b0, a, -0.98, 0.1, 1.96, 0.03);
+    }, { ebene: 9 }), // prettier-ignore
+  );
   return g;
 }
 
 export function glocke() {
-  const g = gruppe(
-    rolle(FARBE.stamm, [0, 0.9, -0.1], [0.08, 1.8, 0.08]),
-    kasten(FARBE.stamm, [0, 1.8, 0.12], [0.12, 0.12, 0.62]),
+  const schelle = papier(
+    bild('schelle', [-0.38, -0.66, 0.38, 0.06], (s) => {
+      s.ei(T, 0, -0.55, 0.1);
+      s.pfad(FARBE.gelb, (x) => {
+        x.moveTo(0, 0.02);
+        x.bezierCurveTo(0.32, 0, 0.2, -0.32, 0.37, -0.48);
+        x.quadraticCurveTo(0, -0.58, -0.37, -0.48);
+        x.bezierCurveTo(-0.2, -0.32, -0.32, 0, 0, 0.02);
+      });
+      s.strich(0xd99a1c, 0.035, (x) => {
+        x.moveTo(-0.29, -0.4);
+        x.quadraticCurveTo(0, -0.48, 0.29, -0.4);
+      });
+      s.ei(0xfff0b0, -0.12, -0.16, 0.045, 0.1, -0.2);
+    }),
   );
-  const schelle = gruppe(
-    ball(FARBE.gelb, [0, -0.22, 0], [0.27, 0.28, 0.27]),
-    rolle(FARBE.gelb, [0, -0.42, 0], [0.36, 0.12, 0.36]),
-    ball(FARBE.tinte, [0, -0.54, 0], 0.09),
+  schelle.position.set(0.12, 1.74, 0.05);
+  const g = papier(
+    bild('glockenpfosten', [-0.5, 0, 0.36, 2.02], (s) => {
+      s.strich(FARBE.stamm, 0.07, (x) => {
+        x.moveTo(-0.4, 1.45);
+        x.lineTo(-0.1, 1.84);
+      });
+      s.kasten(FARBE.stamm, -0.49, 0, 0.16, 2, 0.04);
+      s.kasten(FARBE.stamm, -0.49, 1.77, 0.82, 0.14, 0.04);
+    }),
+    schelle,
   );
-  schelle.position.set(0, 1.72, 0.32);
-  g.add(schelle);
   g.userData.schelle = schelle;
+  return schatten(g, 0.5, 0.28);
+}
+
+const rad = (s, x, r = 0.19) => {
+  s.ei(T, x, r, r);
+  s.ei(0xd8d3cc, x, r, r * 0.45);
+};
+
+/** Fahrzeuge haben zwei Ansichten: von der Seite und von vorn oder hinten. */
+function fahrzeug(seite, stirn) {
+  const g = schatten(papier(...seite, ...stirn), 0.75, 0.4);
+  let blick = 1;
+  g.beimDrehen = (w) => {
+    const x = Math.sin(w);
+    const quer = Math.abs(x) > 0.55;
+    if (quer) blick = Math.sign(x);
+    for (const b of seite) {
+      b.visible = quer;
+      b.scale.x = blick;
+    }
+    for (const b of stirn) b.visible = !quer;
+  };
   return g;
 }
 
 export function lok() {
-  const g = gruppe(
-    kasten(FARBE.rot, [0, 0.62, -0.42], [0.86, 1.0, 0.66]),
-    kasten(0x8f2d20, [0, 1.18, -0.42], [1.0, 0.12, 0.82]),
-    kasten(0xcfe9f5, [0, 0.86, -0.07], [0.56, 0.32, 0.04]),
-    rolle(FARBE.tinte, [0, 1.06, 0.5], [0.13, 0.46, 0.13]),
-    rolle(FARBE.gelb, [0, 1.3, 0.5], [0.19, 0.08, 0.19]),
-  );
-  const kessel = rolle(FARBE.rot, [0, 0.55, 0.32], [0.38, 0.9, 0.38]);
-  kessel.rotation.x = Math.PI / 2;
-  g.add(kessel, ball(FARBE.gelb, [0, 0.55, 0.78], 0.16));
-  raeder(g);
-  return g;
+  const seite = bild('lok-seite', [-0.78, 0, 0.86, 1.62], (s) => {
+    s.kasten(0x8f2d20, -0.72, 0.24, 1.5, 0.16, 0.04);
+    s.kasten(FARBE.rot, -0.3, 0.36, 1, 0.56, 0.2);
+    s.kasten(FARBE.rot, -0.68, 0.36, 0.66, 0.92, 0.06);
+    s.kasten(0xcfe9f5, -0.55, 0.78, 0.4, 0.34, 0.06);
+    s.kasten(0x8f2d20, -0.77, 1.24, 0.84, 0.14, 0.06);
+    s.eck(T, [0.36, 0.9], [0.32, 1.34], [0.62, 1.34], [0.58, 0.9]);
+    s.kasten(FARBE.gelb, 0.27, 1.3, 0.4, 0.12, 0.05);
+    s.kasten(FARBE.gelb, 0.12, 0.38, 0.07, 0.52, 0.02);
+    s.ei(FARBE.gelb, 0.72, 0.68, 0.11);
+    s.eck(0x8f2d20, [0.7, 0.3], [0.86, 0.06], [0.6, 0.06]);
+    rad(s, -0.42, 0.24);
+    rad(s, 0.1);
+    rad(s, 0.48);
+  });
+  const stirn = bild('lok-stirn', [-0.52, 0, 0.52, 1.46], (s) => {
+    for (const a of [-0.4, 0.22]) s.kasten(T, a, 0, 0.18, 0.34, 0.05);
+    s.kasten(FARBE.rot, -0.42, 0.24, 0.84, 1.02, 0.08);
+    s.kasten(0x8f2d20, -0.5, 1.22, 1, 0.14, 0.06);
+    s.kasten(0xcfe9f5, -0.3, 0.76, 0.6, 0.34, 0.06);
+    s.kasten(0x8f2d20, -0.46, 0.2, 0.92, 0.14, 0.04);
+    s.ei(FARBE.gelb, -0.26, 0.5, 0.08);
+    s.ei(FARBE.gelb, 0.26, 0.5, 0.08);
+  });
+  return fahrzeug([seite], [stirn]);
 }
 
 export function wagen(color = FARBE.blau) {
-  const g = gruppe(
-    kasten(color, [0, 0.36, 0], [0.9, 0.16, 1.1]),
-    kasten(color, [-0.42, 0.6, 0], [0.08, 0.4, 1.1]),
-    kasten(color, [0.42, 0.6, 0], [0.08, 0.4, 1.1]),
-    kasten(color, [0, 0.6, -0.52], [0.9, 0.4, 0.08]),
-    kasten(color, [0, 0.6, 0.52], [0.9, 0.4, 0.08]),
-  );
-  raeder(g);
-  return g;
+  const art = 'wagen' + color;
+  const wand = (name, b, raeder) => [
+    bild(art + name + '-innen', [-b, 0.3, b, 0.98], (s) => s.kasten(dunkler(color, 0.62), -b, 0.36, 2 * b, 0.6, 0.06), { z: -0.1 }), // prettier-ignore
+    bild(art + name, [-b, 0, b, 0.86], (s) => {
+      raeder(s);
+      s.kasten(color, -b, 0.22, 2 * b, 0.6, 0.07);
+      s.kasten(heller(color, 0.3), -b, 0.72, 2 * b, 0.1, 0.05);
+      s.kasten(dunkler(color), -b, 0.22, 2 * b, 0.09, 0.04);
+    }, { tiefe: DICK }), // prettier-ignore
+  ];
+  const seite = wand('-seite', 0.58, (s) => (rad(s, -0.33), rad(s, 0.33)));
+  const stirn = wand('-stirn', 0.46, (s) => [-0.38, 0.2].forEach((a) => s.kasten(T, a, 0, 0.18, 0.34, 0.05)));
+  return fahrzeug(seite, stirn);
 }
 
 /** Die Lücke im Zahlenzug. */
-export function geist() {
-  const m = mat(0xffffff, { transparent: true, opacity: 0.4 });
-  const o = gruppe(kasten(m, [0, 0.45, 0], [1.05, 0.7, 0.9]));
-  o.children[0].castShadow = false;
-  return o;
-}
+export const geist = () =>
+  papier(
+    bild('geist', [-0.58, 0, 0.58, 0.98], (s) => {
+      s.kasten('rgba(255,255,255,.45)', -0.56, 0.1, 1.12, 0.84, 0.1);
+      s.x.setLineDash([0.13, 0.11]);
+      s.strich('#ffffff', 0.05, (x) => x.roundRect(-0.53, 0.13, 1.06, 0.78, 0.1));
+    }, { rand: 0, z: -0.15, ton: 0 }), // prettier-ignore
+  );
 
 /** Ein gerades Gleis von links nach rechts. */
 export function schienen() {
-  const fest = gruppe();
-  for (const z of [-1.15, -0.45]) fest.add(kasten(0x8a8f98, [0, 0.05, z], [11, 0.07, 0.08]));
-  for (let i = -5; i <= 5; i++) fest.add(kasten(FARBE.stamm, [i, 0.02, -0.8], [0.22, 0.05, 1.2]));
-  return verschmelze(fest);
-}
-
-function raeder(g) {
-  for (const x of [-0.42, 0.42])
-    for (const z of [-0.34, 0.34]) {
-      const r = rolle(FARBE.tinte, [x, 0.18, z], [0.18, 0.1, 0.18]);
-      r.rotation.z = Math.PI / 2;
-      g.add(r);
-    }
+  const m = flach('schienen', [-5.6, -0.7, 5.6, 0.7], (s) => {
+    for (let i = -7; i <= 7; i++) s.kasten(FARBE.stamm, i * 0.75 - 0.12, -0.62, 0.24, 1.24, 0.05);
+    for (const y of [-0.35, 0.35]) s.kasten(0x8a8f98, -5.5, y - 0.05, 11, 0.1, 0.03);
+  }, { ebene: 5, px: 120 }); // prettier-ignore
+  m.position.z = -0.75;
+  return m;
 }
 
 export function baum(apfel = false) {
-  const krone = gruppe(
-    ball(FARBE.wald, [0, 0, 0], [1.05, 0.95, 1.05]),
-    ball(0x5cae52, [0.55, 0.35, 0.25], 0.62),
-    ball(0x459040, [-0.55, 0.25, -0.1], 0.66),
+  const krone = new THREE.Group();
+  krone.add(
+    bild('krone' + apfel, [-1.4, -1.1, 1.4, 1.5], (s) => {
+      for (const [x, y, r] of [[-0.75, -0.25, 0.6], [0.75, -0.25, 0.6], [0, -0.35, 0.7], [-0.5, 0.45, 0.68], [0.5, 0.45, 0.68], [0, 0.8, 0.62], [0, 0.1, 0.8]]) s.ei(FARBE.wald, x, y, r); // prettier-ignore
+      for (const [x, y, r] of [[-0.55, 0.62, 0.4], [0.1, 0.95, 0.38], [-0.8, -0.05, 0.3]]) s.ei(0x67b558, x, y, r); // prettier-ignore
+      s.strich(0x3f8540, 0.045, (x) => {
+        for (const [a, b] of [[0.35, 0.3], [-0.2, 0.15], [0.7, -0.2], [-0.5, -0.45], [0.15, -0.5]]) {
+          x.moveTo(a - 0.14, b);
+          x.quadraticCurveTo(a, b - 0.13, a + 0.14, b);
+        }
+      }); // prettier-ignore
+      if (apfel)
+        for (const [x, y] of [[0.5, 0.6], [-0.3, 0.45], [0.1, -0.1], [-0.85, -0.25], [0.8, -0.35]]) {
+          s.ei(FARBE.rot, x, y, 0.14);
+          s.ei(0xf7a08f, x - 0.05, y + 0.05, 0.035);
+        } // prettier-ignore
+    }), // prettier-ignore
   );
-  krone.position.y = 2.25;
-  if (apfel)
-    for (const [x, y, z] of [
-      [0.5, -0.1, 0.95],
-      [-0.45, 0.25, 0.85],
-      [0.05, 0.6, 0.85],
-      [-0.85, -0.2, 0.55],
-    ])
-      krone.add(ball(FARBE.rot, [x, y, z], 0.14));
-  const g = gruppe(rolle(FARBE.stamm, [0, 0.8, 0], [0.2, 1.7, 0.2]), krone);
+  krone.position.set(0, 2.15, 0.05);
+  const g = papier(
+    bild('stamm', [-0.34, 0, 0.34, 1.6], (s) => {
+      s.pfad(FARBE.stamm, (x) => {
+        x.moveTo(-0.32, 0);
+        x.quadraticCurveTo(-0.14, 0.3, -0.16, 1.6);
+        x.lineTo(0.16, 1.6);
+        x.quadraticCurveTo(0.14, 0.3, 0.32, 0);
+      });
+      s.strich(dunkler(FARBE.stamm), 0.03, (x) => {
+        x.moveTo(0.02, 0.35);
+        x.lineTo(0.0, 0.8);
+      });
+    }),
+    krone,
+  );
   g.userData.krone = krone;
-  return g;
+  gibtFrei(g, krone.children[0], 1.9, 4.6);
+  return schatten(g, 1.3, 0.6);
 }
 
 export function pilz() {
-  const hut = ball(FARBE.rot, [0, 0.62, 0], [0.75, 0.42, 0.75]);
-  const g = gruppe(rolle(FARBE.weiss, [0, 0.3, 0], [0.24, 0.6, 0.24]), hut);
-  for (const [x, y, z] of [
-    [0, 1.02, 0.1],
-    [0.42, 0.86, 0.25],
-    [-0.38, 0.88, 0.3],
-    [0.1, 0.85, 0.58],
-  ])
-    g.add(ball(FARBE.weiss, [x, y, z], [0.12, 0.05, 0.12]));
-  return g;
+  return schatten(
+    papier(
+      bild('pilz', [-0.85, 0, 0.85, 1.12], (s) => {
+        s.pfad(FARBE.weiss, (x) => {
+          x.moveTo(-0.3, 0.02);
+          x.quadraticCurveTo(-0.16, 0.3, -0.2, 0.55);
+          x.lineTo(0.2, 0.55);
+          x.quadraticCurveTo(0.16, 0.3, 0.3, 0.02);
+        });
+        s.pfad(FARBE.rot, (x) => {
+          x.moveTo(-0.82, 0.48);
+          x.bezierCurveTo(-0.75, 1.3, 0.75, 1.3, 0.82, 0.48);
+          x.quadraticCurveTo(0, 0.3, -0.82, 0.48);
+        });
+        for (const [x, y, r] of [[-0.42, 0.66, 0.1], [0, 0.88, 0.13], [0.45, 0.68, 0.11], [0.08, 0.55, 0.07]]) s.ei(FARBE.weiss, x, y, r, r * 0.8); // prettier-ignore
+      }),
+    ),
+    0.8,
+    0.42,
+  );
 }
 
 export function blume(color) {
-  const g = gruppe(rolle(FARBE.wald, [0, 0.2, 0], [0.03, 0.4, 0.03]), ball(FARBE.gelb, [0, 0.44, 0], 0.09));
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    g.add(ball(color, [Math.cos(a) * 0.14, 0.43, Math.sin(a) * 0.14], [0.09, 0.05, 0.09]));
-  }
-  return g;
+  return papier(
+    bild('blume' + color, [-0.22, 0, 0.22, 0.72], (s) => {
+      s.strich(0x3f8540, 0.04, (x) => {
+        x.moveTo(0, 0);
+        x.lineTo(0, 0.45);
+      });
+      s.ei(0x5cae52, 0.09, 0.17, 0.1, 0.04, 0.6);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        s.ei(color, Math.cos(a) * 0.12, 0.5 + Math.sin(a) * 0.12, 0.085);
+      }
+      s.ei(color === FARBE.gelb ? FARBE.orange : FARBE.gelb, 0, 0.5, 0.07);
+    }, { rand: 0.03 }), // prettier-ignore
+  );
 }
 
 export function haus(wand = 0xfbe3b4, dach = FARBE.rot) {
-  const d = teil(
-    geo('dach', () => new THREE.CylinderGeometry(0.001, 1, 1, 4)),
-    dach,
-    [0, 2.35, 0],
-    [1.95, 1.2, 1.95],
-  );
-  d.rotation.y = Math.PI / 4;
-  return gruppe(
-    kasten(wand, [0, 0.9, 0], [2.4, 1.8, 2]),
-    d,
-    kasten(0x7a4e2e, [0, 0.6, 1.01], [0.6, 1.2, 0.05]),
-    kasten(0xbfe6f5, [-0.75, 1.1, 1.01], [0.46, 0.46, 0.05]),
-    kasten(0xbfe6f5, [0.75, 1.1, 1.01], [0.46, 0.46, 0.05]),
-  );
+  const b = bild('haus' + wand + '-' + dach, [-1.6, 0, 1.6, 3.4], (s) => {
+    s.kasten(0xb06a4a, 0.62, 2.3, 0.32, 0.85, 0.03);
+    s.kasten(wand, -1.25, 0, 2.5, 1.95, 0.03);
+    s.eck(dach, [-1.58, 1.8], [-0.75, 3.1], [0.75, 3.1], [1.58, 1.8]);
+    s.strich(dunkler(dach), 0.04, (x) => {
+      for (let r = 0; r < 3; r++)
+        for (let i = -3 + (r % 2) * 0.5; i <= 2.6 - r * 0.4; i++) {
+          if (Math.abs(i * 0.4 + 0.2) > 1.2 - r * 0.2) continue;
+          x.moveTo(i * 0.4, 2.2 + r * 0.32);
+          x.quadraticCurveTo(i * 0.4 + 0.2, 2.02 + r * 0.32, i * 0.4 + 0.4, 2.2 + r * 0.32);
+        }
+    });
+    s.pfad(0x7a4e2e, (x) => {
+      x.moveTo(-0.32, 0);
+      x.lineTo(-0.32, 0.95);
+      x.arc(0, 0.95, 0.32, Math.PI, 0, true);
+      x.lineTo(0.32, 0);
+    });
+    s.ei(FARBE.gelb, 0.18, 0.6, 0.045);
+    for (const k of [-0.82, 0.82]) {
+      s.kasten(0xffffff, k - 0.3, 0.76, 0.6, 0.64, 0.05);
+      s.kasten(0xbfe6f5, k - 0.23, 0.83, 0.46, 0.5, 0.03);
+      s.kasten(0xffffff, k - 0.025, 0.8, 0.05, 0.55, 0);
+      s.kasten(0xffffff, k - 0.25, 1.05, 0.5, 0.05, 0);
+    }
+  });
+  return schatten(gibtFrei(papier(b), b, 1.9, 4.6), 1.7, 0.8, { mitte: 0.1 });
 }
 
-// ---- Schilder: Punkte, Ziffern und kleine Bilder auf einer Tafel ----
+/** Ein Schild mit eigenem Bild, etwa für Zahlen. */
+export function tafel(draw, { w = 1.6, h = 1.2 } = {}) {
+  const { geometry, material } = male([-w / 2, -h / 2, w / 2, h / 2], (s) => {
+    s.kasten(FARBE.stamm, -w / 2, -h / 2, w, h, 0.1);
+    s.kasten(0xfffaf0, -w / 2 + 0.07, -h / 2 + 0.07, w - 0.14, h - 0.14, 0.06);
+    s.x.save();
+    // `draw` rechnet wie auf einer gewöhnlichen Leinwand: y nach unten, 256 hoch.
+    const k = h / 256;
+    s.x.transform(k, 0, 0, -k, -w / 2, h / 2);
+    draw(s.x, w / k, 256);
+    s.x.restore();
+  }, { ton: 0.04, rand: 0.03, px: 170 }); // prettier-ignore
+  const m = new THREE.Mesh(geometry, material);
+  m.userData.eigen = true; // gehört nur diesem Schild und wird mit ihm freigegeben
+  return m;
+}
 
 /** Punkte als [x, y] von -1 bis 1. */
 export function punkte(n, look) {
@@ -387,26 +716,6 @@ export function punkte(n, look) {
     const inRow = look === 'fuenfer' ? perRow : Math.min(perRow, n);
     return [((i % perRow) - (inRow - 1) / 2) * 0.4, (row - (rows - 1) / 2) * 0.55];
   });
-}
-
-export function tafel(draw, { w = 1.6, h = 1.2, neigung = 0 } = {}) {
-  const c = document.createElement('canvas');
-  c.width = Math.round(256 * Math.min(2, w / h));
-  c.height = 256;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fffaf0';
-  x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#9a6a43';
-  x.lineWidth = 14;
-  x.strokeRect(7, 7, c.width - 14, c.height - 14);
-  draw(x, c.width, c.height);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-  m.rotation.x = -neigung;
-  m.userData.eigen = true; // gehört nur diesem Schild und wird mit ihm freigegeben
-  return m;
 }
 
 export function maleZahl(x, w, h, { zahl = null, n = 0, look = 'reihe', farbe = '#e4513d' }) {
@@ -436,24 +745,4 @@ export function weg(obj) {
     m.material.map?.dispose();
     m.material.dispose();
   });
-}
-
-/** Fasst alles in einer Gruppe, das sich nie bewegt, je Farbe zu einem Netz zusammen: viel schneller zu zeichnen. */
-export function verschmelze(g) {
-  g.updateMatrixWorld(true);
-  const nachFarbe = new Map();
-  g.traverse((m) => {
-    if (!m.isMesh) return;
-    const key = m.material.uuid + m.castShadow;
-    if (!nachFarbe.has(key)) nachFarbe.set(key, { vorlage: m, teile: [] });
-    nachFarbe.get(key).teile.push(m.geometry.clone().applyMatrix4(m.matrixWorld));
-  });
-  const out = new THREE.Group();
-  for (const { vorlage, teile } of nachFarbe.values()) {
-    const m = new THREE.Mesh(mergeGeometries(teile), vorlage.material);
-    m.castShadow = vorlage.castShadow;
-    m.receiveShadow = vorlage.receiveShadow;
-    out.add(m);
-  }
-  return out;
 }

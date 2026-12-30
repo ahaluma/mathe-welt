@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import * as F from '#formen';
-import { FARBE } from '#formen';
+import * as F from './formen.js';
+import { FARBE } from './formen.js';
 import { ablauf, gleite, hops, wackel, wachse, weich } from './ablauf.js';
 import { ton } from './ton.js';
 
