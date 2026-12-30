@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import skills from '../src/data/skills.json';
 import { Kind } from '../src/core/kind.js';
+import { openSkills } from '../src/core/uebernommen/skills.js';
 import { STATIONEN, ortVon } from '../src/spiel/stationen.js';
 
 describe('Spielorte', () => {
@@ -19,9 +20,10 @@ describe('Spielorte', () => {
     const markt = Object.keys(STATIONEN.find((s) => s.id === 'markt').spiele);
     expect(kind.taskAt(markt)).toMatchObject({ skill: 'numeral-set', level: 1 });
     kind.vorwissen = null;
-    const wiese = ['sort', 'compare-sets'];
-    const erst = kind.taskAt(wiese).skill;
+    const offen = openSkills(skills, kind.learner).slice(0, 2);
+    expect(offen).toHaveLength(2);
+    const erst = kind.taskAt(offen).skill;
     kind.record({ skill: erst, taskType: erst, obstacle: erst, difficulty: 1, solved: true, mistakes: 0, maxHelp: 0 });
-    expect(kind.taskAt(wiese).skill).not.toBe(erst);
+    expect(kind.taskAt(offen).skill).not.toBe(erst);
   });
 });
