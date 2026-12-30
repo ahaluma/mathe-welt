@@ -9,7 +9,7 @@ Grafik und viele Inhalte, kommt erst, wenn das Spielgefühl an echten Kindern ge
 | --- | --- | --- |
 | 0 Konzept | [konzept.md](konzept.md) | die Richtung freigegeben ist |
 | 1 Lernkern | Vorwissen, Reihenfolge, Speicherformat, ohne Bilder | Tests und Simulation bestehen |
-| 2 Einfacher Prototyp | freies Laufen in 3D, fünf Aktivitäten an Wiese und Bahnhof, einfache Formen statt fertiger Grafik | 3 bis 5 Kinder ohne Erklärung losspielen und wissen, was zu tun ist |
+| 2 Einfacher Prototyp | freies Laufen in 2.5D, fünf Aktivitäten an Wiese und Bahnhof, einfache Formen statt fertiger Grafik | 3 bis 5 Kinder ohne Erklärung losspielen und wissen, was zu tun ist |
 | 3 Ein fertiger Ort | die Wiese mit endgültiger Grafik, Ton, Freund und bleibenden Veränderungen | Kinder von sich aus weiterspielen, und es auf einem älteren Tablet flüssig läuft |
 | 4 Alle Orte | alle sechs Orte; jede der 39 Fähigkeiten hat mindestens eine Aktivität | jede Aufgabe nachweislich lösbar ist und jede Fähigkeit im Spiel vorkommt |
 | 5 Rundherum | Elternseite, Profile, Spielzeit, Sicherung, offline, Sprachen | ein Kind eine Woche ohne Hilfe spielen kann |
@@ -41,5 +41,5 @@ Was gespielt wurde, steht danach auf der Beobachtungsseite hinter dem Zahnrad.
 | Kinder verstehen eine Aufgabe ohne Worte nicht | Etappe 2 prüft das, bevor Grafik entsteht |
 | In der offenen Welt weiß das Kind nicht wohin | höchstens drei Orte regen sich, der Freund schaut dorthin |
 | Die Erkennung liegt bei echten Kindern daneben | Einschätzung bleibt vorläufig; Werte in Etappe 6 nachstellen |
-| 3D ruckelt auf älteren Tablets | einfache Formen, wenige Netze; in Etappe 2 auf echten Geräten prüfen |
+| Die Welt ruckelt auf älteren Tablets | gezeichnete Ausschnitte statt 3D-Formen; in Etappe 2 auf echten Geräten prüfen |
 | 39 Fähigkeiten sind zu viel auf einmal | Etappe 4 geht Ort für Ort, jeder ist für sich spielbar |
