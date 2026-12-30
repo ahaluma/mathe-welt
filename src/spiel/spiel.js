@@ -90,7 +90,12 @@ export class Spiel {
 
   #lade() {
     this.stand = speicher.lade();
-    this.kind = new Kind(skills, { seed: this.stand.seed, saved: this.stand.kind, playable: spielbar });
+    this.kind = new Kind(skills, {
+      seed: this.stand.seed,
+      saved: this.stand.kind,
+      playable: spielbar,
+      station: (id) => ortVon[id],
+    });
     for (const [skill, n] of Object.entries(this.stand.gewachsen))
       for (let i = 0; i < n; i++) this.tal.belohne(skill, false);
     this.insel.lade((this.stand.insel ??= []));

@@ -22,7 +22,7 @@ export const VORWISSEN = {
   slipNew: 0.35, // Beim ersten Mal an einem Spielort oft: Das Kind lernt erst, wie er geht.
   luck: 0.08, // Kann es das Kind nicht, klappt es trotzdem manchmal (mehr, wo man raten kann).
   min: 8, // frühestens nach so vielen Aufgaben fertig
-  max: 16, // spätestens nach so vielen
+  max: 24, // spätestens nach so vielen
   clear: 0.045, // fertig, wenn die mittlere Unsicherheit je Stufe darunter liegt
   sure: 0.8, // Als gekonnt gilt eine Stufe erst ab dieser Wahrscheinlichkeit.
   basics: 3, // Nach so vielen Aufgaben ist auch fertig, wenn das Kind keine Stufe eher kann als nicht.
@@ -137,15 +137,15 @@ export class Vorwissen {
 
   /**
    * Bis zu `n` Aufgaben, unter denen das Kind frei wählt: [{ skill, level, chance }], die nützlichste
-   * zuerst, wenn möglich jede an einem anderen Ort der Welt.
+   * zuerst, wenn möglich jede an einem anderen Ort der Welt. `erlaubt({ skill, level })`: was schon dran ist.
    */
-  offers(n = 3) {
+  offers(n = 3, erlaubt = () => true) {
     const p = this.chances();
     const last = this.seen.at(-1);
     const atLeast = !last ? VORWISSEN.first : last.clean ? VORWISSEN.usual : VORWISSEN.afterTrouble;
     const all = this.nodes
       .map((node, i) => ({ node, i, chance: p[i] }))
-      .filter(({ node }) => this.playable(node.skill) && node.skill !== last?.skill);
+      .filter(({ node }) => this.playable(node.skill) && node.skill !== last?.skill && erlaubt(node));
     let fit = all.filter(({ chance }) => chance >= atLeast);
     // Ist nichts leicht genug, dann das Leichteste, was es gibt.
     if (!fit.length) fit = all.sort((a, b) => b.chance - a.chance).slice(0, n);

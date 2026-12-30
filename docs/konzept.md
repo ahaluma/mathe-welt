@@ -49,14 +49,15 @@ Rechenaufgaben mit Zeichen (3 + 2 = ?), Stellenwert und alles, wofür das Kind l
 ## 4. Vorwissen erkennen
 
 Das Spiel fragt weder das Alter noch die Eltern nach dem Können. Es beobachtet die ersten rund
-**5 bis 16 Aufgaben**, die sich wie normales Spiel anfühlen:
+**5 bis 24 Aufgaben**, die sich wie normales Spiel anfühlen:
 
 - **Der Fähigkeitenbaum spart Fragen.** Wer bis sechs ergänzt, kann vermutlich auch bis sechs zählen.
   Eine Aufgabe sagt deshalb etwas über viele Fähigkeiten.
-- **Es beginnt leicht** und wählt danach Aufgaben, die viel klären und die das Kind eher schafft als
-  nicht. Nach einer missglückten Aufgabe kommt etwas Leichtes.
+- **Es beginnt leicht** und wählt aus dem, was die Leiter (Abschnitt 5) schon erlaubt, Aufgaben, die
+  viel klären und die das Kind eher schafft als nicht. Nach einer missglückten Aufgabe kommt etwas Leichtes.
 - **Raten zählt weniger**, und beim ersten Mal an einem Spielort zählt ein Fehler weniger, weil das
   Kind noch lernt, wie es dort geht.
+- **Das Vorwissen bestimmt das Tempo, nicht den Start.** Kein Kind überspringt eine Stufe.
 - **Im Zweifel zu leicht.** Eine Stufe gilt erst ab 80 % Sicherheit als gekonnt.
 - **Die Einschätzung bleibt vorläufig.** Gekonntes kommt nach zwei Tagen wieder. Klappt es zweimal
   nicht, sinkt die Stufe.
@@ -70,18 +71,29 @@ und wirklicher Stufe je Fähigkeit; „ohne“ heißt, jedes Kind beginnt bei nu
 
 | Kind kann | Aufgaben | Sauber gelöst | Fehler | Ohne Erkennung | 2+ Stufen zu hoch |
 | --- | --- | --- | --- | --- | --- |
-| nichts | 5,5 | 24 % | 0,00 | 0,00 | 0 % |
-| 10 % der Stufen | 15,0 | 63 % | 0,26 | 0,31 | 1 % |
-| 25 % | 15,5 | 66 % | 0,62 | 0,77 | 2 % |
-| 50 % | 15,8 | 71 % | 0,97 | 1,56 | 5 % |
-| 75 % | 15,3 | 77 % | 0,92 | 2,33 | 5 % |
-| alles | 11,1 | 93 % | 0,46 | 3,10 | 0 % |
+| nichts | 5,3 | 25 % | 0,00 | 0,00 | 0 % |
+| 10 % der Stufen | 21,1 | 64 % | 0,24 | 0,31 | 1 % |
+| 25 % | 22,9 | 70 % | 0,55 | 0,77 | 2 % |
+| 50 % | 22,9 | 76 % | 0,93 | 1,56 | 7 % |
+| 75 % | 23,6 | 82 % | 0,88 | 2,33 | 6 % |
+| alles | 23,6 | 87 % | 0,81 | 3,10 | 0 % |
 
 Die Erkennung hilft vor allem Kindern, die schon viel können. Bei Kindern mit wenig Vorwissen ist der
 Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wissen. Ob die Annahmen
 (etwa 12 % Ausrutscher) für echte Kinder stimmen, kann nur ein Test mit Kindern zeigen.
 
 ## 5. Reihenfolge der Aktivitäten
+
+**Die Leiter: Jede Station beginnt leicht und wird langsam schwerer.** Das gilt für jedes Kind.
+
+- Die erste Aufgabe an jeder Station ist ihre leichteste. Die nächste Fähigkeit kommt dort erst, wenn
+  die davor einmal sauber gelöst ist oder dreimal versucht wurde.
+- Jede Fähigkeit beginnt auf Stufe 1 und steigt immer nur um eine Stufe, frühestens nach zwei sauberen
+  Aufgaben. Kann das Kind die nächste Stufe nach seinem Vorwissen noch nicht, gelten die strengeren
+  Regeln unten.
+- Nach zwei mühsamen Aufgaben hintereinander geht es eine Stufe zurück.
+
+Code: [src/core/leiter.js](../src/core/leiter.js).
 
 Nach der Erkennung regt sich an bis zu drei Orten etwas, und das Kind wählt frei:
 
