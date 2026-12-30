@@ -1,4 +1,5 @@
-import { svg } from './kunst.js';
+import { svg, svgAus } from './kunst.js';
+import { fuchsEintrag } from './fuchsinseln/art.js';
 import { eingezogen } from './freunde.js';
 import * as speicher from './speicher.js';
 
@@ -24,12 +25,12 @@ export function zeigeStartbild(box, los) {
     b.type = 'button';
     b.setAttribute('aria-label', p.name || `Fuchs mit ${SCHAL[i]} Halstuch`);
     const tiere = el('span', 'tiere', eingezogen(p.gewachsen).slice(0, 3).map((t) => svg(t + '-smile')).join('')); // prettier-ignore
-    b.append(el('span', 'insel', svg('insel')), el('span', 'figur', svg(`fuchs${i}-smile`)), tiere);
+    b.append(el('span', 'insel', svg('insel')), el('span', 'figur', svgAus(fuchsEintrag('smile', p.look))), tiere);
     if (p.name) b.append(Object.assign(el('span', 'name'), { textContent: p.name }));
     b.onclick = () => {
       if (box.classList.contains('geht')) return;
       box.classList.add('geht');
-      b.querySelector('.figur').innerHTML = svg(`fuchs${i}-joy`);
+      b.querySelector('.figur').innerHTML = svgAus(fuchsEintrag('joy', p.look));
       b.classList.add('froh');
       los(i);
     };

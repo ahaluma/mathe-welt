@@ -82,16 +82,22 @@ export const gruppe = papier;
 
 /** Eine Figur mit zwei Gesichtern; gezeichnet schaut sie nach rechts. `name` wie in kunst.js. */
 function figur(name, k, breite) {
-  const gesichter = { smile: kunstbild(name + '-smile', k), joy: kunstbild(name + '-joy', k) };
   const koerper = new THREE.Group();
-  koerper.add(gesichter.smile, gesichter.joy);
   const g = schatten(papier(koerper), breite, breite * 0.45);
-  g.userData = { koerper, gesichter, takt: Math.random() * 6 };
-  freut(g, false);
+  g.userData = { koerper, k, takt: Math.random() * 6 };
+  kleide(g, name);
   return g;
 }
-export const fuchs = (nr) => {
-  const g = figur('fuchs' + nr, 0.0135, 0.6);
+/** Gibt einer Figur neue Bilder, etwa dem Fuchs mit einer Mütze. */
+export function kleide(g, name) {
+  const { koerper, k } = g.userData;
+  const gesichter = { smile: kunstbild(name + '-smile', k), joy: kunstbild(name + '-joy', k) };
+  koerper.clear().add(gesichter.smile, gesichter.joy);
+  g.userData.gesichter = gesichter;
+  freut(g, false);
+}
+export const fuchs = (name) => {
+  const g = figur(name, 0.0135, 0.6);
   return wendet(g, g.userData.koerper);
 };
 export const tier = (name) => figur(name, 0.0112, 0.62);

@@ -5,8 +5,6 @@
  */
 const INK = '#24405a';
 const DARK = '#2b2233';
-/** Halstücher der drei Füchse, je Spielplatz eines. */
-export const SCHAL = ['#2a9df4', '#e8435a', '#35b36b'];
 
 const g = (x, y, s, c, r = 0) => `<g transform="translate(${x},${y}) rotate(${r}) scale(${s})">${c}</g>`;
 const eyes = (dx, y, r = 6) =>
@@ -34,16 +32,7 @@ const apples = [[-30, -58], [-8, -68], [26, -52], [14, -92], [-16, -100]]
   .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#e8435a"/><circle cx="${x - 2}" cy="${y - 2}" r="1.8" fill="#fff" opacity=".7"/>`)
   .join(''); // prettier-ignore
 
-// ---- Der Fuchs und die Tiere ----
-
-const fox = (m, scarf) =>
-  `<path d="M-18 -18 C-75 -10 -88 -62 -62 -84 C-60 -58 -40 -48 -16 -42Z" fill="#f07f2e"/><path d="M-62 -84 C-82 -68 -80 -46 -68 -34 C-62 -46 -58 -58 -62 -84Z" fill="#fff6e6"/>
-<rect x="-19" y="-16" width="13" height="18" rx="6" fill="#6b3a22"/><rect x="7" y="-16" width="13" height="18" rx="6" fill="#6b3a22"/>
-<ellipse cy="-36" rx="27" ry="30" fill="#f58a35"/><ellipse cx="4" cy="-31" rx="16" ry="21" fill="#fff6e6"/>
-<path d="M-32 -118 L-34 -148 L-10 -130Z M32 -118 L34 -148 L10 -130Z" fill="#f07f2e" stroke="#f07f2e" stroke-width="8" stroke-linejoin="round"/><path d="M-27 -124 L-29 -138 L-17 -130Z M27 -124 L29 -138 L17 -130Z" fill="#6b3a22"/>
-<ellipse cy="-94" rx="43" ry="37" fill="#f58a35"/><path d="M-41 -86 C-28 -92 -10 -84 0 -74 C10 -84 28 -92 41 -86 C36 -62 18 -56 0 -56 C-18 -56 -36 -62 -41 -86Z" fill="#fff6e6"/>
-${eyes(17, -97, 6.5)}<ellipse cy="-79" rx="6" ry="4.5" fill="${DARK}"/>${mouth(m, -71)}
-<path d="M-29 -60 Q0 -46 29 -60 L27 -49 Q0 -36 -27 -49Z" fill="${scarf}"/><path d="M-22 -50 L-34 -24 L-20 -28Z" fill="${scarf}"/><path d="M-22 -50 L-34 -24 L-20 -28Z" fill="#000" opacity=".15"/>`;
+// ---- Die Tiere (der Fuchs mit seiner Kleidung steht in fuchsinseln/art.js) ----
 
 /** Farbe, Ohren und Rücken, Gesicht, Schnabel ja oder nein. */
 const TIER = {
@@ -115,6 +104,9 @@ export const KUNST = {
   insel: [180, 92, 90, 34, `<ellipse cy="22" rx="84" ry="31" fill="#fff" opacity=".3"/><ellipse cy="14" rx="71" ry="26" fill="#a0744b"/><ellipse cy="4" rx="71" ry="26" fill="#f6dfa8"/><ellipse cy="1" rx="60" ry="20" fill="#86d17a"/><ellipse cy="2" rx="38" ry="8" fill="#0b3550" opacity=".18"/>`],
   hand: [110, 130, 40, 14, `<path d="M-10 0 C-10 -14 10 -14 10 0 L10 34 L36 40 C48 43 50 52 47 64 L40 92 C38 100 32 104 24 104 L0 104 C-8 104 -13 100 -18 92 L-36 62 C-42 50 -28 44 -20 52 L-10 62Z" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`],
   // Knöpfe
+  kStern: knopf(btn('#33457f', `<path d="M0 -36L11 -13L36 -10L18 8L23 33L0 21L-23 33L-18 8L-36 -10L-11 -13Z" fill="#ffd23f" stroke="#ffb300" stroke-width="3" stroke-linejoin="round"/>`)),
+  kSchrank: knopf(btn('#c99cff', `<path d="M-11 -20Q0 -12 11 -20L29 -9L21 6L14 2V24H-14V2L-21 6L-29 -9Z" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`)),
+  kGeschenk: knopf(btn('#5cc8e8', g(0, 30, 0.62, `<rect x="-42" y="-60" width="84" height="60" rx="8" fill="#3f8efc"/><rect x="-50" y="-78" width="100" height="24" rx="8" fill="#5aa0ff"/><rect x="-9" y="-78" width="18" height="78" fill="#ffd23f"/><path d="M0 -78Q-34 -112 -36 -86Q-34 -74 0 -78Q34 -112 36 -86Q34 -74 0 -78" fill="none" stroke="#ffd23f" stroke-width="9"/>`))),
   kZurueck: knopf(btn('#fffaf0', `<path d="M8 -20L-14 0L8 20" ${line}/>`)),
   kFertig: knopf(btn('#7ed957', `<path d="M-20 2L-6 17L21 -14" ${line}/>`)),
   kTasche: knopf(btn('#ffd23f', `<path d="M-22 -8H22L18 24H-18Z" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-11 -8Q-11 -26 0 -26T11 -8" ${line}/>${g(0, 8, 0.8, petals('#ff8fb1', 8, 6))}`)),
@@ -134,7 +126,6 @@ export const KUNST = {
   oWueste: knopf(place('#ffe3b0', '#efbd6b', `<circle cx="22" cy="-18" r="9" fill="#ff914d"/>${g(-4, 28, 0.52, CACTUS)}`)),
 }; // prettier-ignore
 for (const m of ['smile', 'joy']) {
-  SCHAL.forEach((c, i) => (KUNST[`fuchs${i}-${m}`] = [150, 164, 86, 158, fox(m, c)]));
   for (const t of TIERE) KUNST[`${t}-${m}`] = [184, 168, 92, 156, pet(t, m)];
 }
 
@@ -146,21 +137,28 @@ export const svg = (name) => svgText(KUNST[name], ' aria-hidden="true"');
 
 const FEIN = 2.5; // Pixel je Einheit der Zeichnung
 const fertig = new Map();
-/** Rastert alles, was in der Welt steht. Das muss vor dem ersten `kunstbild` geschehen sein. */
-export function ladeKunst() {
-  const namen = Object.keys(KUNST).filter((n) => !/^[ko][A-Z]/.test(n));
-  return Promise.all(
-    namen.map(async (name) => {
-      const [w, h] = KUNST[name];
-      const [b, t] = [Math.round(w * FEIN), Math.round(h * FEIN)];
-      const i = new Image();
-      i.src = 'data:image/svg+xml,' + encodeURIComponent(svgText(KUNST[name], ` width="${b}" height="${t}"`));
-      await i.decode();
-      const c = document.createElement('canvas');
-      Object.assign(c, { width: b, height: t });
-      c.getContext('2d').drawImage(i, 0, 0, b, t);
-      fertig.set(name, c);
-    }),
-  );
+async function rastere(name) {
+  const [w, h] = KUNST[name];
+  const [b, t] = [Math.round(w * FEIN), Math.round(h * FEIN)];
+  const i = new Image();
+  i.src = 'data:image/svg+xml,' + encodeURIComponent(svgText(KUNST[name], ` width="${b}" height="${t}"`));
+  await i.decode();
+  const c = document.createElement('canvas');
+  Object.assign(c, { width: b, height: t });
+  c.getContext('2d').drawImage(i, 0, 0, b, t);
+  fertig.set(name, c);
 }
+/** Rastert alles, was von Anfang an in der Welt steht. Das muss vor dem ersten `kunstbild` geschehen sein. */
+export const ladeKunst = () =>
+  Promise.all(
+    Object.keys(KUNST)
+      .filter((n) => !/^[ko][A-Z]/.test(n))
+      .map(rastere),
+  );
+/** Nimmt ein weiteres Bild auf, etwa ein Geschenk oder den Fuchs mit neuer Mütze. */
+export async function ladeBild(name, eintrag) {
+  KUNST[name] ??= eintrag;
+  if (!fertig.has(name)) await rastere(name);
+}
+export const svgAus = (eintrag) => svgText(eintrag, ' aria-hidden="true"');
 export const gerastert = (name) => fertig.get(name);
