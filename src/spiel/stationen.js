@@ -6,13 +6,14 @@ import { werkstatt } from './orte/werkstatt.js';
 import { koerbe, nest, teich } from './orte/wiese.js';
 
 /**
- * Die Spielorte im Tal. Ein Ort: { id, waechst, platz, breite, zeichen, baue(g), spiele }
- *   waechst: was hier nach jeder Hilfe dazukommt (tal.js)
+ * Die Bühnen für die Aufgaben. Eine Station: { id, breite, baue(g), spiele }
  *   breite:  so weit reicht die Bühne nach links und rechts; danach richtet sich die Kamera
- *   zeichen: das Bild in der Blase am Bildrand (kunst.js)
- *   baue:    stellt hin, was immer dort steht; gibt { regt(t), weicht: [...], ... } zurück
+ *   baue:    stellt hin, was zur Bühne gehört, etwa Nest oder Lok; gibt { weicht: [...], ... } zurück
  *   spiele:  je Fähigkeit { mit?(da), buehne(g, aufgabe, da) }; was in `weicht` steht und nicht in `mit`,
- *            geht während der Aufgabe aus dem Weg
+ *            ist bei dieser Aufgabe nicht zu sehen
+ *
+ * Wo in der Inselwelt eine Aufgabe wartet, entscheidet src/welt/next.js. Die Station sagt nur, welche
+ * Fähigkeiten aufeinander folgen: Von jeder kommt die leichteste zuerst (src/core/leiter.js).
  */
 export const STATIONEN = [koerbe, teich, nest, depot, bahnsteig, werkstatt, garten, baeckerei, markt];
 

@@ -23,13 +23,22 @@ Dateien in slides&ice verweisen.
 
 ## Aus Fuchsinseln
 
-Quelle: `ahaluma/fuchsinseln`, Stand der veröffentlichten Seite vom 30. Dezember 2026. Auch hier kopieren wir einmal.
+Quelle: `ahaluma/fuchsinseln`, Stand `1ff1438` (30. Dezember 2026). Die Inselwelt liegt in `src/welt/`, Datei für Datei
+wie dort unter `js/`, damit sich spätere Verbesserungen leicht nachziehen lassen. Deshalb prüfen eslint und prettier diesen
+Ordner nicht. Die Tests dazu heißen `test/welt-*.test.js`.
 
-| Teil | Entscheidung |
+| Datei in `src/welt/` | Geändert |
 | --- | --- |
-| Zeichnungen: Fuchs, Tiere, Glühwürmchen, Bäume, Fundstücke, Knöpfe, Ortszeichen (`js/art.js`) | übernommen, so weit gebraucht (`src/spiel/kunst.js`) |
-| Farben, flacher Stil, Startbild mit drei Füchsen | übernommen und in die 2.5D-Welt übertragen |
-| Tierfreunde | übernommen, einfacher: ein Tier je Spielplatz, ohne Freundebuch |
-| Aufgaben und Schwierigkeit (`js/math.js`) | nicht übernommen, weil die 39 Fähigkeiten hier feiner für 4 bis 6 Jahre abgestuft sind |
-| Sterne, Sternbilder, Geschenke, Ausbau, Häuser, Fahrzeuge, Kleiderschrank (`stars.js`, `gifts.js`, `lux.js`, `fleet.js`, `sky.js`, `harbor.js`, `closet.js`, Teile von `art.js` und `core.js`) | übernommen, möglichst nah am Original (`src/spiel/fuchsinseln/`); die Verbindung zur Welt steht in `src/spiel/belohnung.js` |
-| Karte, Weltraum, Unterwasser, Burg, Freundebuch | nicht übernommen: zu viel auf einmal für die Jüngsten |
+| `tasks.js`, `next.js` | neu: starten und wählen die Aufgaben für 4 bis 6 Jahre |
+| `store.js` | Lernstand je Fähigkeit und Protokoll aus mathe-welt; eigener Schlüssel `mathe-welt.v2`; übernimmt `mathe-welt.v1` |
+| `parents.js`, `i18n.js` | nur Deutsch; Lernstand aus mathe-welt statt Alter und Einstellungen |
+| `main.js` | lädt die Bilder der Bühnen mit; kein Offline-Betrieb |
+| `world.js` | Zeichen in den Sprechblasen aus `src/spiel/zeichen.js`; die Wippe stellt eine gewöhnliche Aufgabe |
+| `shapes.js`, `sea.js`, `art.js` | gekürzt oder kleine Anpassungen, weil Aufgabendateien fehlen |
+| alle anderen | unverändert |
+
+**Nicht übernommen:** die Aufgaben (`puzzles.js`, `math.js`, `practice.js`, `forms.js`, `jungle.js`, `machines.js`, `stairs.js`,
+`obstacles.js`), weil die 39 Fähigkeiten hier feiner für 4 bis 6 Jahre abgestuft sind.
+
+**Spielstände der früheren Welt** (bis 30. Dezember 2026, sieben Inseln in 2.5D) liest `src/spiel/uebernahme.js`: Name, Sterne,
+Lernstand, Geschenke, Fahrzeuge, Haus und Tierfreunde bleiben. Was aufgestellt war, liegt in der Tasche.

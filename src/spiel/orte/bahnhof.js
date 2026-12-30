@@ -16,7 +16,7 @@ function gleis(g, x) {
   const lok = quer(F.lok());
   lok.position.set(x, 0, -0.8);
   g.add(lok);
-  return { lok, regt: (t) => (lok.position.y = Math.abs(Math.sin(t * 6)) * 0.16) };
+  return { lok };
 }
 function zahlWagen(zahl, punkte) {
   const t = F.tafel((x, w, h) => F.maleZahl(x, w, h, punkte ? { n: zahl, look: 'wuerfel' } : { zahl }), {
@@ -69,10 +69,7 @@ const zahlenzug = {
 /** Das Depot: Züge aus Zahlen, vorwärts und rückwärts. */
 export const depot = {
   id: 'depot',
-  waechst: 'number-sequence',
-  platz: V(28.5, 0, -6),
   breite: 5.1,
-  zeichen: 'oZug',
   baue(g) {
     const da = gleis(g, -4.5);
     return { ...da, weicht: [da.lok] };
@@ -136,16 +133,10 @@ export const depot = {
 /** Der Bahnsteig: der wievielte Wagen, welches Fach, wie spät, was zuerst. */
 export const bahnsteig = {
   id: 'bahnsteig',
-  waechst: 'ordinal',
-  platz: V(28.5, 0, 6.5),
   breite: 4.7,
-  zeichen: 'oBahnsteig',
   baue(g) {
     const da = gleis(g, -3.9);
-    const haus = F.haus(0xfff1d6, 0x3f8efc);
-    haus.position.set(3.4, 0, -4);
-    g.add(haus);
-    return { ...da, haus, weicht: [da.lok] };
+    return { ...da, weicht: [da.lok] };
   },
   spiele: {
     ordinal: {

@@ -5,21 +5,11 @@ import { ton } from '../ton.js';
 import { V, baueBuehne, hoch, reihe, schild, vorn } from './buehne.js';
 import { malePlan } from '../schilder.js';
 
-const { FARBE } = F;
-
 export const werkstatt = {
   id: 'werkstatt',
-  waechst: 'werkstatt',
-  platz: V(-11.5, 0, -20),
   breite: 4.7,
-  zeichen: 'oWald',
-  baue(g) {
-    const haus = D.laden('hammer', 0xfff1d6, FARBE.blau);
-    haus.position.set(-1.8, 0, -4.6);
-    const wirt = F.tier('owl');
-    wirt.position.set(1.2, 0, -3.2);
-    g.add(haus, wirt);
-    return { wirt, haus, weicht: [], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };
+  baue() {
+    return { weicht: [] };
   },
   spiele: {
     shapes: {
