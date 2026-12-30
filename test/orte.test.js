@@ -19,12 +19,17 @@ describe('Spielorte', () => {
     const markt = Object.keys(STATIONEN.find((s) => s.id === 'markt').spiele);
     expect(kind.taskAt(markt)).toMatchObject({ skill: 'numeral-set', level: 1 });
     kind.vorwissen = null;
-    const spielt = (skill) =>
-      kind.record({ skill, taskType: skill, obstacle: skill, difficulty: 1, solved: true, mistakes: 0, maxHelp: 0 });
+    const spielt = (skill, difficulty) =>
+      kind.record({ skill, taskType: skill, obstacle: skill, difficulty, solved: true, mistakes: 0, maxHelp: 0 });
     const kennt = ['sort', 'compare-sets'];
-    kennt.forEach(spielt);
+    // Eine angefangene Fähigkeit steigt erst bis oben, danach wechseln sie sich ab.
+    for (const id of kennt)
+      for (let l = 1; l <= skills[id].maxLevel; l++) {
+        if (l > 1) expect(kind.taskAt(kennt)).toMatchObject({ skill: id, level: l });
+        spielt(id, l);
+      }
     expect(kind.taskAt(kennt).skill).toBe('sort');
-    spielt('sort');
+    spielt('sort', 3);
     expect(kind.taskAt(kennt).skill).toBe('compare-sets');
   });
 });

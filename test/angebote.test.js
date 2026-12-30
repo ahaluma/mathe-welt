@@ -23,7 +23,7 @@ describe('Angebote der Welt', () => {
         expect(new Set(offers.map((o) => o.skill)).size).toBe(offers.length);
         for (const o of offers) {
           expect(isSkillOpen(skills, kind.learner, o.skill)).toBe(true);
-          expect(o.level).toBeLessThanOrEqual(kind.learner.skills[o.skill].level);
+          expect(o.level).toBeLessThanOrEqual(kind.leiter.stufe(o.skill));
         }
         const o = rng.pick(offers);
         kind.record(rng.next() < 0.75 ? clean(o) : hard(o), now);

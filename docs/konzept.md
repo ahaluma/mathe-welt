@@ -73,7 +73,7 @@ Das Spiel fragt weder das Alter noch die Eltern nach dem Können. Es beobachtet 
   viel klären und die das Kind eher schafft als nicht. Nach einer missglückten Aufgabe kommt etwas Leichtes.
 - **Raten zählt weniger**, und beim ersten Mal an einem Spielort zählt ein Fehler weniger, weil das
   Kind noch lernt, wie es dort geht.
-- **Das Vorwissen bestimmt das Tempo, nicht den Start.** Kein Kind überspringt eine Stufe.
+- **Das Vorwissen bestimmt, was angeboten wird.** Die Stufe selbst sagt die Leiter.
 - **Im Zweifel zu leicht.** Eine Stufe gilt erst ab 80 % Sicherheit als gekonnt.
 - **Die Einschätzung bleibt vorläufig.** Gekonntes kommt nach zwei Tagen wieder. Klappt es zweimal
   nicht, sinkt die Stufe.
@@ -87,12 +87,12 @@ und wirklicher Stufe je Fähigkeit; „ohne“ heißt, jedes Kind beginnt bei nu
 
 | Kind kann | Aufgaben | Sauber gelöst | Fehler | Ohne Erkennung | 2+ Stufen zu hoch |
 | --- | --- | --- | --- | --- | --- |
-| nichts | 5,3 | 25 % | 0,00 | 0,00 | 0 % |
-| 10 % der Stufen | 21,1 | 64 % | 0,24 | 0,31 | 1 % |
-| 25 % | 22,9 | 70 % | 0,55 | 0,77 | 2 % |
-| 50 % | 22,9 | 76 % | 0,93 | 1,56 | 7 % |
-| 75 % | 23,6 | 82 % | 0,88 | 2,33 | 6 % |
-| alles | 23,6 | 87 % | 0,81 | 3,10 | 0 % |
+| nichts | 6,0 | 25 % | 0,00 | 0,00 | 0 % |
+| 10 % der Stufen | 17,7 | 52 % | 0,26 | 0,31 | 0 % |
+| 25 % der Stufen | 23,1 | 68 % | 0,54 | 0,77 | 4 % |
+| 50 % der Stufen | 23,5 | 74 % | 0,92 | 1,56 | 7 % |
+| 75 % der Stufen | 23,5 | 81 % | 0,89 | 2,33 | 5 % |
+| alles | 23,9 | 88 % | 0,62 | 3,10 | 0 % |
 
 Die Erkennung hilft vor allem Kindern, die schon viel können. Bei Kindern mit wenig Vorwissen ist der
 Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wissen. Ob die Annahmen
@@ -100,14 +100,16 @@ Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wi
 
 ## 5. Reihenfolge der Aktivitäten
 
-**Die Leiter: Jede Station beginnt leicht und wird langsam schwerer.** Das gilt für jedes Kind.
+**Die Leiter: Jede Station beginnt leicht und wird schnell schwerer, bis zum ersten Mal etwas
+scheitert.** Das gilt für jedes Kind.
 
 - Die erste Aufgabe an jeder Station ist ihre leichteste. Die nächste Fähigkeit kommt dort erst, wenn
   die davor einmal sauber gelöst ist oder dreimal versucht wurde.
-- Jede Fähigkeit beginnt auf Stufe 1 und steigt immer nur um eine Stufe, frühestens nach zwei sauberen
-  Aufgaben. Kann das Kind die nächste Stufe nach seinem Vorwissen noch nicht, gelten die strengeren
-  Regeln unten.
-- Nach zwei mühsamen Aufgaben hintereinander geht es eine Stufe zurück.
+- Jede saubere Aufgabe bringt sofort die nächste Stufe, und dieselbe Station bietet sie gleich an.
+- Sobald eine Fähigkeit einmal gescheitert ist, braucht sie zwei saubere Aufgaben je Stufe.
+- Nach zweimal Scheitern ohne saubere Aufgabe dazwischen geht es eine Stufe zurück.
+- Gescheitert heißt: nicht gelöst, nur mit einem Schritt des Freundes gelöst oder mindestens zwei
+  Fehler. Nach einem einzelnen Fehler kommt dieselbe Stufe noch einmal.
 
 Code: [src/core/leiter.js](../src/core/leiter.js).
 
@@ -116,11 +118,11 @@ Nach der Erkennung regt sich an bis zu drei Orten etwas, und das Kind wählt fre
 | Angebot | Was es ist |
 | --- | --- |
 | leicht | etwas Gekonntes, das wieder dran ist |
-| passend | eine offene Fähigkeit auf der Stufe des Kindes |
+| passend | eine offene Fähigkeit auf ihrer Stufe der Leiter |
 | neu | eine Fähigkeit, die es noch nie gespielt hat |
 
 - Eine Fähigkeit öffnet sich, wenn ihre Voraussetzungen gezeigt sind.
-- Eine Stufe ist gelernt, wenn 3 der letzten 4 Aufgaben sauber waren, an mindestens zwei Tagen, und
+- Als sicher gelernt gilt eine Stufe, wenn 3 der letzten 4 Aufgaben sauber waren, an mindestens zwei Tagen, und
   Raten das nicht erklärt. Sie kommt nach 2, 5 und 10 Tagen wieder.
 - Nach zwei mühsamen Aufgaben gibt es nichts Neues, sondern Leichtes.
 

@@ -1,7 +1,7 @@
+import { VORWISSEN } from '../core/vorwissen.js';
 import skills from '../data/skills.json';
 import { AUFGABEN } from '../aufgaben/aufgaben.js';
 import { isClean } from '../core/uebernommen/learner.js';
-import { VORWISSEN } from '../core/vorwissen.js';
 import { kindAus } from './spiel.js';
 import * as speicher from './speicher.js';
 
@@ -66,11 +66,15 @@ function einschaetzung(kind) {
   for (const id of Object.keys(AUFGABEN)) {
     const st = kind.learner.skills[id];
     const wert = vorwissen
-      ? `vermutlich Stufe ${vorwissen.levelFor(id)}`
+      ? `kann vermutlich Stufe ${vorwissen.levelFor(id)}`
       : st.done
         ? 'alles gelernt'
-        : `Stufe ${st.level}`;
-    stufen.append(el('li', `${skills[id].name}: ${wert} (von ${skills[id].maxLevel})`));
+        : st.level > 1
+          ? `sicher bis Stufe ${st.level - 1}`
+          : 'noch nichts sicher';
+    stufen.append(
+      el('li', `${skills[id].name}: spielt Stufe ${kind.leiter.stufe(id)} von ${skills[id].maxLevel}, ${wert}`),
+    );
   }
   const mehr = el('details');
   mehr.append(el('summary', 'Einschätzung je Fähigkeit'), stufen);
