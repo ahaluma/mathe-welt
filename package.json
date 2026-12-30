@@ -1,0 +1,21 @@
+{
+  "name": "mathe-welt",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Offene, fast wortlose Mathe-Spielwelt für Kinder von 4 bis 6 (Arbeitstitel)",
+  "scripts": {
+    "test": "vitest run",
+    "simulate": "node scripts/simulate.mjs",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write . && eslint --fix ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
+  }
+}

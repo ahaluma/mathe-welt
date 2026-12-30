@@ -1,0 +1,360 @@
+{
+  "sort": {
+    "name": "Sortieren",
+    "strand": "muster",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {}
+  },
+  "subitize": {
+    "name": "Auf einen Blick erkennen",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "sort": 2
+    }
+  },
+  "one-to-one": {
+    "name": "Jedem genau eins",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "sort": 2
+    }
+  },
+  "shapes": {
+    "name": "Formen",
+    "strand": "raum",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "sort": 2
+    }
+  },
+  "pattern": {
+    "name": "Muster",
+    "strand": "muster",
+    "place": "garten",
+    "maxLevel": 3,
+    "needs": {
+      "sort": 2
+    }
+  },
+  "order-size": {
+    "name": "Nach Länge ordnen",
+    "strand": "messen",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "sort": 2
+    }
+  },
+  "count": {
+    "name": "Zählen",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 5,
+    "needs": {
+      "one-to-one": 2
+    }
+  },
+  "position": {
+    "name": "Lage und Bauplan",
+    "strand": "raum",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "shapes": 2
+    }
+  },
+  "length": {
+    "name": "Längen vergleichen",
+    "strand": "messen",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "order-size": 2
+    }
+  },
+  "numerals": {
+    "name": "Ziffern erkennen",
+    "strand": "zahl",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    },
+    "quiet": "numeral-set"
+  },
+  "numeral-set": {
+    "name": "Ziffer und Menge",
+    "strand": "zahl",
+    "place": "markt",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    }
+  },
+  "compare-sets": {
+    "name": "Mengen vergleichen",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    }
+  },
+  "complete": {
+    "name": "Ergänzen",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 4,
+    "needs": {
+      "count": 2
+    }
+  },
+  "number-sequence": {
+    "name": "Zahlenreihe",
+    "strand": "zahl",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    }
+  },
+  "match-sets": {
+    "name": "Gleiche Menge, anders gezeigt",
+    "strand": "zahl",
+    "place": "markt",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2,
+      "subitize": 2
+    }
+  },
+  "chance": {
+    "name": "Wahrscheinlichkeit",
+    "strand": "muster",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "compare-sets": 3,
+      "match-sets": 2
+    }
+  },
+  "five-friends": {
+    "name": "Fünfer-Freunde",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "complete": 2
+    }
+  },
+  "ordinal": {
+    "name": "Erster, Zweiter, Dritter",
+    "strand": "zahl",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "number-sequence": 2
+    }
+  },
+  "count-back": {
+    "name": "Rückwärts zählen",
+    "strand": "zahl",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "number-sequence": 3
+    }
+  },
+  "conserve": {
+    "name": "Mengen bleiben gleich",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "compare-sets": 2
+    }
+  },
+  "share": {
+    "name": "Gerecht teilen",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2,
+      "compare-sets": 2
+    }
+  },
+  "one-more": {
+    "name": "Eins mehr, eins weniger",
+    "strand": "rechnen",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    }
+  },
+  "double": {
+    "name": "Verdoppeln",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "one-more": 2
+    }
+  },
+  "symmetry": {
+    "name": "Symmetrie",
+    "strand": "raum",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "position": 2
+    }
+  },
+  "take-away": {
+    "name": "Wegnehmen",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "count": 2
+    }
+  },
+  "five-frame": {
+    "name": "Fünf und Zehn als Struktur",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "five-friends": 2,
+      "match-sets": 3
+    }
+  },
+  "split": {
+    "name": "Zahlen zerlegen",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 4,
+    "needs": {
+      "five-friends": 2,
+      "complete": 2
+    }
+  },
+  "ten-friends": {
+    "name": "Zehner-Freunde",
+    "strand": "rechnen",
+    "place": "baeckerei",
+    "maxLevel": 3,
+    "needs": {
+      "split": 2
+    }
+  },
+  "pattern-error": {
+    "name": "Fehler im Muster finden",
+    "strand": "muster",
+    "place": "garten",
+    "maxLevel": 3,
+    "needs": {
+      "pattern": 3
+    }
+  },
+  "weight": {
+    "name": "Gewicht vergleichen",
+    "strand": "messen",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "order-size": 2
+    }
+  },
+  "capacity": {
+    "name": "Füllmenge",
+    "strand": "messen",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "length": 2
+    }
+  },
+  "solids": {
+    "name": "Körper",
+    "strand": "raum",
+    "place": "werkstatt",
+    "maxLevel": 3,
+    "needs": {
+      "shapes": 2
+    }
+  },
+  "money": {
+    "name": "Geld",
+    "strand": "rechnen",
+    "place": "markt",
+    "maxLevel": 3,
+    "needs": {
+      "numerals": 2,
+      "count": 3
+    }
+  },
+  "clock": {
+    "name": "Uhr (volle Stunden)",
+    "strand": "messen",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "numerals": 3
+    }
+  },
+  "difference": {
+    "name": "Unterschied",
+    "strand": "rechnen",
+    "place": "markt",
+    "maxLevel": 3,
+    "needs": {
+      "compare-sets": 2,
+      "one-to-one": 2
+    }
+  },
+  "estimate": {
+    "name": "Schätzen",
+    "strand": "zahl",
+    "place": "wiese",
+    "maxLevel": 3,
+    "needs": {
+      "subitize": 2,
+      "five-frame": 2
+    }
+  },
+  "pattern-copy": {
+    "name": "Muster abbilden",
+    "strand": "muster",
+    "place": "garten",
+    "maxLevel": 3,
+    "needs": {
+      "pattern": 2
+    }
+  },
+  "pattern-transfer": {
+    "name": "Muster übertragen",
+    "strand": "muster",
+    "place": "garten",
+    "maxLevel": 3,
+    "needs": {
+      "pattern-copy": 2
+    }
+  },
+  "first-then": {
+    "name": "Zuerst und dann",
+    "strand": "messen",
+    "place": "bahnhof",
+    "maxLevel": 3,
+    "needs": {
+      "ordinal": 2
+    }
+  }
+}
