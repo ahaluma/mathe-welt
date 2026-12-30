@@ -16,6 +16,7 @@ const args = process.argv.slice(2);
 const hoch = args.includes('--hoch');
 const bilder = args.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({
+  channel: process.env.BROWSER_KANAL,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 const page = await browser.newPage({ viewport: hoch ? { width: 390, height: 844 } : { width: 1024, height: 700 } });
