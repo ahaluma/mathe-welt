@@ -14,11 +14,11 @@ export const garten = {
   waechst: 'garten',
   platz: V(11.5, 0, 24),
   breite: 4.7,
-  zeichen: '🌷',
+  zeichen: 'oGarten',
   baue(g) {
-    const haus = D.laden('giesskanne', 0xcfe6c4, F.FARBE.wald);
+    const haus = D.laden('giesskanne', 0xfff1d6, F.FARBE.wald);
     haus.position.set(1.8, 0, -4.8);
-    const wirt = F.figur({ fell: 0xd9b48f, bauch: 0xfff1e0, kleid: 0x4f9d4a, ohren: 'rund' });
+    const wirt = F.tier('cat');
     wirt.position.set(-1.4, 0, -3.4);
     g.add(haus, wirt);
     return { wirt, haus, weicht: [], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };

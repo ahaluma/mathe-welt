@@ -20,3 +20,15 @@ freie Angebote statt eines festen Wegs.
 
 `src/core/uebernommen/` bleibt möglichst nah am Original, samt englischer Kommentare, die teils auf
 Dateien in slides&ice verweisen.
+
+## Aus Fuchsinseln
+
+Quelle: `ahaluma/fuchsinseln`, Stand der veröffentlichten Seite vom 30. Dezember 2026. Auch hier kopieren wir einmal.
+
+| Teil | Entscheidung |
+| --- | --- |
+| Zeichnungen: Fuchs, Tiere, Glühwürmchen, Bäume, Fundstücke, Knöpfe, Ortszeichen (`js/art.js`) | übernommen, so weit gebraucht (`src/spiel/kunst.js`) |
+| Farben, flacher Stil, Startbild mit drei Füchsen | übernommen und in die 2.5D-Welt übertragen |
+| Tierfreunde | übernommen, einfacher: ein Tier je Spielplatz, ohne Freundebuch |
+| Aufgaben und Schwierigkeit (`js/math.js`) | nicht übernommen, weil die 39 Fähigkeiten hier feiner für 4 bis 6 Jahre abgestuft sind |
+| Karte, Boote, Weltraum, Unterwasser, Schloss, Kleidung, Sternbilder | nicht übernommen: zu viel auf einmal für die Jüngsten |

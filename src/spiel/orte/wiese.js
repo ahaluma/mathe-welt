@@ -10,7 +10,7 @@ export const koerbe = {
   waechst: 'sort',
   platz: V(-30.5, 0, 7),
   breite: 4.3,
-  zeichen: '🧺',
+  zeichen: 'oKoerbe',
   baue(g) {
     const stehen = [-2.8, 0, 2.8].map((x) => {
       const k = F.korb();
@@ -148,7 +148,7 @@ export const teich = {
   waechst: 'one-to-one',
   platz: V(-31, 0, -2),
   breite: 4.1,
-  zeichen: '🦆',
+  zeichen: 'oTeich',
   baue(g) {
     const floss = F.floss();
     floss.position.set(0, 0, -1.7);
@@ -211,12 +211,12 @@ export const nest = {
   waechst: 'count',
   platz: V(-21, 0, -8),
   breite: 4,
-  zeichen: '🥚',
+  zeichen: 'oNest',
   baue(g) {
     const huhn = F.huhn();
     huhn.position.copy(HUHN);
     const nest = F.nest();
-    const stall = F.haus(0xe0b27a, 0x9c5a3c);
+    const stall = F.haus(0xe3ab78, 0xb8323a);
     stall.position.set(0, 0, -4.8);
     g.add(huhn, nest, stall);
     return {

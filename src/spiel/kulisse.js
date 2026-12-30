@@ -5,18 +5,18 @@ import { BREITE, BRUECKEN, INSELN, inselVon, mass } from './inseln.js';
 
 /** Farben je Landschaft: Boden, helle und dunkle Flecken, Ufer, Wegrand, Weg und Grasbüschel. */
 const LANDSCHAFT = {
-  heim: { boden: 0x8fcb62, hell: 0x9dd570, dunkel: 0x83c158, ufer: 0xf3e4b4 },
-  wiese: { boden: 0x8fcb62, hell: 0x9dd570, dunkel: 0x83c158, ufer: 0xf3e4b4, rand: 0xd9c98c, weg: 0xecdfae, gras: 1 },
-  wald: { boden: 0x6fb058, hell: 0x7dbb62, dunkel: 0x62a14e, ufer: 0xd9c08e, rand: 0xb99a68, weg: 0xd3b988, gras: 1 },
-  wueste: { boden: 0xf2d48c, hell: 0xf8e0a4, dunkel: 0xe6c274, ufer: 0xfbeec6, rand: 0xd9b368, weg: 0xfdf1cd },
-  schnee: { boden: 0xeef4fa, hell: 0xffffff, dunkel: 0xdbe7f3, ufer: 0xb9d6ea, rand: 0xb4c7da, weg: 0xcfdcea },
-  blumen: { boden: 0xa6da78, hell: 0xb6e38b, dunkel: 0x97cd69, ufer: 0xf3e4b4, rand: 0xd9c98c, weg: 0xf4e6bd, gras: 1 },
-  herbst: { boden: 0xd9b25a, hell: 0xe5c26d, dunkel: 0xc99b45, ufer: 0xf3e4b4, rand: 0xb9853c, weg: 0xf0dba6 },
+  heim: { boden: 0x86d17a, hell: 0x91d886, dunkel: 0x7cc870, ufer: 0xf6dfa8 },
+  wiese: { boden: 0x86d17a, hell: 0x91d886, dunkel: 0x7cc870, ufer: 0xf6dfa8, rand: 0xe3c98c, weg: 0xf6e6bc, gras: 1 },
+  wald: { boden: 0x4fb06b, hell: 0x5cba77, dunkel: 0x46a462, ufer: 0xf6dfa8, rand: 0xc9ac74, weg: 0xe6cf9c, gras: 1 },
+  wueste: { boden: 0xf3d58c, hell: 0xf8e0a3, dunkel: 0xe9c777, ufer: 0xfbeec6, rand: 0xdcb566, weg: 0xfdf1cd },
+  schnee: { boden: 0xe9f3fa, hell: 0xffffff, dunkel: 0xd8e8f4, ufer: 0xc3dff0, rand: 0xb4cde0, weg: 0xcfe0ee },
+  blumen: { boden: 0xa3dd80, hell: 0xb0e58f, dunkel: 0x96d373, ufer: 0xf6dfa8, rand: 0xe3c98c, weg: 0xf6e6bc, gras: 1 },
+  herbst: { boden: 0xe8bf66, hell: 0xf0cc7c, dunkel: 0xddb156, ufer: 0xf6dfa8, rand: 0xc99648, weg: 0xf8e6b8 },
 };
 
 /** Der Hintergrund als Bühnenbild: Meer, Inseln mit Wegen, Brücken, Schienendamm, dahinter Hügel und Himmel. */
 export function kulisse(scene, { rng, teich, plaetze, gleis }) {
-  scene.background = new THREE.Color(0xcfeaf5);
+  scene.background = new THREE.Color(0xbfe8f5);
   scene.fog = null;
 
   // Der Boden aus glatten Formen, eine über der anderen.
@@ -60,12 +60,12 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
       return new THREE.Shape(pts);
     });
 
-  grund(kreis(150), 0x4faed6);
-  grund([...umriss(2.6, 0.3), ring(gleis, 5.4)], 0x62bbdf);
-  grund([...umriss(1.5, 0.3), ring(gleis, 3.9)], 0x8ad4ec);
+  grund(kreis(150), 0x3fb4c9);
+  grund([...umriss(2.6, 0.3), ring(gleis, 5.4)], 0x56bfd1);
+  grund([...umriss(1.5, 0.3), ring(gleis, 3.9)], 0x79ccd9);
   const namen = Object.keys(INSELN);
   const [ufer, boden] = [umriss(0.75, 0.12), umriss(0.15)];
-  grund(umriss(0.8, 0.5), 0xc9b27c);
+  grund(umriss(0.78, 0.85), 0xa0744b);
   namen.forEach((n, i) => grund(ufer[i], LANDSCHAFT[n].ufer));
   namen.forEach((n, i) => {
     const { mitte, rx, rz } = INSELN[n];
@@ -107,13 +107,13 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
 
   const { mitte } = teich;
   grund(fleck(mitte.x, mitte.z, teich.r + 0.55, teich.r + 0.55, 0.02), 0xfff6dc);
-  grund(fleck(mitte.x, mitte.z, teich.r + 0.2, teich.r + 0.2, 0.015), 0x4faed6);
+  grund(fleck(mitte.x, mitte.z, teich.r + 0.2, teich.r + 0.2, 0.015), 0x3fb4c9);
   grund(fleck(mitte.x, mitte.z - 0.15, teich.r - 0.25, teich.r - 0.3, 0.03), FARBE.wasser);
   grund(fleck(mitte.x - 0.6, mitte.z - 0.9, teich.r - 1.8, teich.r - 2.2, 0.08), 0x7bcdeb);
 
   // Der Schienendamm rund um alle Inseln.
-  grund(ring(gleis, 2.9), 0xc9b27c);
-  grund(ring(gleis, 2.5), 0xe5d8b8);
+  grund(ring(gleis, 2.9), 0xa0744b);
+  grund(ring(gleis, 2.5), 0xf6dfa8);
   const balken = (x, y, cos, sin, l, b) => {
     const ecke = (r, q) => new THREE.Vector2(x + cos * r - sin * q, y + sin * r + cos * q);
     return new THREE.Shape([ecke(-l, -b), ecke(l, -b), ecke(l, b), ecke(-l, b)]);
@@ -130,7 +130,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     papier(
       bild('brueckenpfosten', [-0.14, 0, 0.14, 0.95], (s) => {
         s.kasten(0x8a5a35, -0.1, 0, 0.2, 0.8, 0.04);
-        s.ei(0xe4513d, 0, 0.82, 0.13);
+        s.ei(0xc98a55, 0, 0.8, 0.13);
       }),
     );
   const [schatten, traeger, bretter, fugen, laeufe] = [[], [], [], [], []];
@@ -159,9 +159,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
       }
     }
   } // prettier-ignore
-  grund(schatten, 0x3a8fb8);
+  grund(schatten, 0x3499ad);
   grund(traeger, 0x8a5a35);
-  grund(bretter, 0xdcae78);
+  grund(bretter, 0xd9a873);
   grund(fugen, 0xa8743c);
   grund(laeufe, 0x8a5a35);
 
@@ -176,7 +176,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
         c.moveTo(-0.8, 0);
         c.quadraticCurveTo(-0.4, 0.2, 0, 0);
         c.quadraticCurveTo(0.4, -0.2, 0.8, 0);
-      }), { rand: 0 }); // prettier-ignore
+      })); // prettier-ignore
     w.position.copy(p);
     scene.add(w);
   }
@@ -196,7 +196,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   const { geometry, material } = bild('gras', [-0.24, 0, 0.24, 0.34], (s) => {
     for (const [a, h, f] of [[-0.14, 0.2, 0x5fa03f], [0.13, 0.22, 0x5fa03f], [0, 0.32, 0x4f9136]])
       s.eck(f, [a * 0.5 - 0.05, 0], [a * 1.6, h], [a * 0.5 + 0.05, 0]);
-  }, { rand: 0 }); // prettier-ignore
+  }); // prettier-ignore
   const gruen = namen.filter((n) => LANDSCHAFT[n].gras);
   const gras = new THREE.InstancedMesh(geometry.clone().rotateX(-0.55), material, 330);
   const m4 = new THREE.Matrix4();
@@ -229,7 +229,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     for (let i = 0; i < anzahl; i++) {
       const p = irgendwo(n);
       if (!frei(p, luft)) continue;
-      const b = blume([0xffffff, 0xf4a6b7, FARBE.gelb, 0xb58be0][i % (n === 'blumen' ? 4 : 3)]);
+      const b = blume([0xffffff, 0xff8fb1, FARBE.gelb, 0xc99cff][i % (n === 'blumen' ? 4 : 3)]);
       b.position.copy(p);
       b.scale.setScalar(k);
       scene.add(b);
@@ -238,7 +238,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   wild('wiese', 34, 5, 0.7);
   wild('blumen', 110, 4.6, 0.95);
   // Im Herbst liegt Laub.
-  const laub = [0xe4713d, 0xb5562a, 0xf7c331];
+  const laub = [0xe4713d, 0xb5562a, 0xffd23f];
   laub.forEach((farbe) => grund(Array.from({ length: 34 }, () => irgendwo('herbst')).filter((p) => frei(p, 3.6)).map((p) => fleck(p.x, p.z, 0.2, 0.13, 0.25)), farbe)); // prettier-ignore
 
   // Seerosen
@@ -254,7 +254,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
       s.x.globalCompositeOperation = 'source-over';
       s.ei(0xf9c6d3, -0.12, 0.08, 0.17);
       s.ei(0xfff0b0, -0.12, 0.08, 0.07);
-    }, { ebene: 1, rand: 0 }); // prettier-ignore
+    }, { ebene: 1 }); // prettier-ignore
     m.position.set(mitte.x + x, 0.01, mitte.z + z);
     scene.add(m);
   }
@@ -274,14 +274,14 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
           const f = y(a) - 0.7;
           for (const [u, w] of [[0.2, 0.55], [0.7, 0.42]]) s.eck(tannen, [a - w * k, f + u * k], [a + w * k, f + u * k], [a, f + (u + 1) * k]); // prettier-ignore
         }
-      }, { px: Math.min(48, 2000 / breite), rand: 0.09, ton: 0.05, steht: true }), // prettier-ignore
+      }, { px: Math.min(48, 2000 / breite) }), // prettier-ignore
     );
     o.position.set(0, 0, z);
     scene.add(o);
   };
-  kette('huegel-fern', -76, 112, 11, 0xb4dcc0, 0.13);
-  kette('huegel-mitte', -67, 98, 7, 0x9bd08f, 0.19, 0x74b27a);
-  kette('huegel-nah', -59, 86, 3.6, 0x83c263, 0.24, 0x4f9a55);
+  kette('huegel-fern', -76, 112, 11, 0xb5e2d3, 0.13);
+  kette('huegel-mitte', -67, 98, 7, 0x9bd8c4, 0.19, 0x7cc4ac);
+  kette('huegel-nah', -59, 86, 3.6, 0x86d1a0, 0.24, 0x5fb584);
 
   for (const [x, y, k] of [
     [-22, 13, 1.6],
@@ -293,7 +293,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
       bild('wolke', [-2, 0, 2, 1.7], (s) => {
         for (const [a, b, r] of [[-1.2, 0.55, 0.5], [-0.4, 0.95, 0.7], [0.55, 0.8, 0.62], [1.3, 0.5, 0.46]]) s.ei(0xffffff, a, b, r); // prettier-ignore
         s.kasten(0xffffff, -1.5, 0.05, 3.1, 0.7, 0.35);
-      }, { px: 60, ton: 0.06 }), // prettier-ignore
+      }, { px: 60 }), // prettier-ignore
     );
     w.position.set(x * 1.4, y + 2, -82);
     w.scale.setScalar(k * 1.5);

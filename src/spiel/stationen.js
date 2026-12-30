@@ -9,7 +9,7 @@ import { koerbe, nest, teich } from './orte/wiese.js';
  * Die Spielorte im Tal. Ein Ort: { id, waechst, platz, breite, zeichen, baue(g), spiele }
  *   waechst: was hier nach jeder Hilfe dazukommt (tal.js)
  *   breite:  so weit reicht die Bühne nach links und rechts; danach richtet sich die Kamera
- *   zeichen: das Bild in der Blase am Bildrand
+ *   zeichen: das Bild in der Blase am Bildrand (kunst.js)
  *   baue:    stellt hin, was immer dort steht; gibt { regt(t), weicht: [...], ... } zurück
  *   spiele:  je Fähigkeit { mit?(da), buehne(g, aufgabe, da) }; was in `weicht` steht und nicht in `mit`,
  *            geht während der Aufgabe aus dem Weg

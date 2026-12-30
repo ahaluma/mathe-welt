@@ -2,8 +2,21 @@
 
 ## 1. Das Spiel in einem Satz
 
-Das Kind läuft mit einem Freund frei über sechs Inseln, hilft an Orten, an denen etwas fehlt,
+Das Kind läuft als kleiner Fuchs mit einem Glühwürmchen frei über sieben Inseln, hilft an Orten, an denen etwas fehlt,
 und die Welt wird mit jeder gelösten Aufgabe sichtbar lebendiger.
+
+### Fuchsinseln mini
+
+Das Spiel ist die Mini-Fassung von [Fuchsinseln](https://fuchsinseln.ahaluma.org/) (5 bis 12 Jahre) für die Jüngsten.
+
+| Aus Fuchsinseln übernommen | Bleibt für 4 bis 6 Jahre anders |
+| --- | --- |
+| Startbild mit drei Füchsen, jeder mit eigenem Spielstand | 39 Fähigkeiten aus dem Vorschulalter statt Einmaleins und Teilen mit Rest |
+| Fuchs mit Halstuch, Glühwürmchen als Helfer | sieben Inseln, zu Fuß über Brücken: keine Karte, keine Boote |
+| Tierfreunde, die auf die Hauptinsel ziehen | höchstens drei Orte regen sich zugleich |
+| flache Farben, Häuser, Bäume, runde Knöpfe und Ortszeichen | keine Sterne, kein Kleiderschrank, kein Zähler außer in der Tasche |
+
+Die Bilder stehen in [src/spiel/kunst.js](../src/spiel/kunst.js).
 
 ## 2. Leitlinien
 
@@ -25,6 +38,9 @@ verbunden. Außen fährt der Zug über einen Damm im Meer.
 Jede gelöste Aufgabe bringt genau ein Ding für die Tasche. Auf der Hauptinsel stellt das Kind seine
 Dinge auf: antippen oder ziehen. Es kann sie verschieben und zurücklegen, und beim Antippen tun viele
 etwas. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
+
+An jedem der neun Spielplätze wartet ein **Tierfreund**. Hat das Kind dort zum ersten Mal geholfen, zieht das Tier
+auf die Hauptinsel und freut sich beim Antippen ([freunde.js](../src/spiel/freunde.js)).
 
 
 Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
@@ -119,7 +135,7 @@ Code: [src/core/angebote.js](../src/core/angebote.js), Regeln der Stufen: `src/c
 - **Jede gelöste Aufgabe ändert das Tal** und schaltet etwas zum Spielen frei: Die gebaute Brücke
   bleibt, die gefütterte Ente schwimmt mit.
 - **Überraschungen:** Tageszeit, Wetter und Besucher wechseln.
-- **Der Freund** läuft mit, zeigt nach einer Pause, *wo* es weitergeht, und darf sich selbst irren.
+- **Das Glühwürmchen** fliegt mit, zeigt nach einer Pause, *wo* es weitergeht, und darf sich selbst irren.
 - **Kein Druck:** keine Zeit, kein Verlieren, jederzeit weggehen. Ein sanftes Tagesende statt „noch eine Runde“.
 
 Ob es Freude macht, messen wir an Kindern: Spielt das Kind von sich aus weiter? Will es am
@@ -127,7 +143,8 @@ nächsten Tag wieder? Lacht es, erzählt es davon?
 
 ## 7. Für Eltern
 
-Eine Seite hinter einer Rechenaufgabe: Profile, was das Kind gerade lernt, Spielzeit, Sicherung.
+Eine Seite hinter dem Knopf oben rechts auf dem Startbild (zwei Sekunden halten): Name je Fuchs, was das Kind
+gespielt hat und was es vermutlich kann, neu anfangen. Spielzeit und Sicherung fehlen noch.
 Alle Daten bleiben auf dem Gerät. Kein Konto, keine Werbung, keine Käufe.
 
 ## 8. Technik
@@ -135,8 +152,8 @@ Alle Daten bleiben auf dem Gerät. Kein Konto, keine Werbung, keine Käufe.
 Browser-Spiel für Tablet und Handy, später installierbar und offline nutzbar. Der Lernkern und die
 Aufgaben sind reine Logik ohne Bilder.
 
-**Die Welt ist ein Papiertheater in 2.5D** (entschieden am 30. Dezember 2026 nach dem Vergleich mit
-einer 3D-Fassung): Gezeichnete, ausgeschnittene Figuren stehen in einer räumlichen Landschaft und zeigen
+**Die Welt ist ein Bilderbuch in 2.5D** (entschieden am 30. Dezember 2026 nach dem Vergleich mit
+einer 3D-Fassung, seitdem in den flachen Farben von Fuchsinseln): Gezeichnete Figuren stehen in einer räumlichen Landschaft und zeigen
 immer zur Kamera. Gebaut ist sie mit Three.js. Damit sie auch für Vierjährige leicht zu steuern ist:
 
 - Das Kind tippt, wohin die Figur gehen soll. Einen Steuerknüppel gibt es nicht.

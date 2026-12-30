@@ -30,7 +30,13 @@ const fehler = [];
 page.on('pageerror', (e) => fehler.push(e.stack));
 page.on('console', (m) => m.type() === 'error' && fehler.push(m.text()));
 await page.goto('file://' + new URL('../dist/index.html', import.meta.url).pathname);
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+await insSpiel();
+
+/** Vom Startbild mit dem ersten Fuchs in die Welt. */
+async function insSpiel(fuchs = 0) {
+  await page.locator('.fuchs').nth(fuchs).click();
+  await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+}
 
 const pruefe = (ok, was) => {
   if (!ok) throw new Error(`${was}\n${fehler.join('\n')}`);
@@ -169,7 +175,7 @@ for (const [skill, max] of alle)
       console.log(`FEHLER ${kaputt.at(-1)}`);
       await bild(`FEHLER-${skill}-${l}`);
       await page.reload();
-      await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+      await insSpiel();
     });
 if (teil > 1 || nur) await ende();
 
@@ -247,7 +253,7 @@ const [ding] = await insel();
 pruefe(ding.x > vorherDing.x + 0.5 && ding.z > vorherDing.z + 0.5, 'Verschieben geht nicht');
 await bild('hauptinsel');
 await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+await insSpiel();
 pruefe(JSON.stringify(await insel()) === JSON.stringify([ding]), 'Die Insel ist nicht gespeichert');
 await page.click('#tasche');
 await vor(3);
@@ -287,7 +293,7 @@ for (let i = 0; i < 12; i++) {
   if (n.ring) break;
 }
 await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+await insSpiel();
 pruefe((await kueken()) === davor + 1, `Küken: ${davor}, nach dem Neuladen ${await kueken()}`);
 console.log('ok Küken bleiben');
 
@@ -297,7 +303,7 @@ const vorher = await page.evaluate(() => [
   JSON.stringify(window.__spiel.tal.gewachsen),
 ]);
 await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+await insSpiel();
 const nachher = await page.evaluate(() => [
   window.__spiel.stand.gespielt.length,
   JSON.stringify(window.__spiel.tal.gewachsen),
@@ -305,12 +311,28 @@ const nachher = await page.evaluate(() => [
 pruefe(JSON.stringify(vorher) === JSON.stringify(nachher), `Gespeichert: ${vorher} / ${nachher}`);
 await page.waitForTimeout(500);
 await bild('welt-spaeter');
+
+// Das Tier, dem geholfen wurde, wohnt auf der Hauptinsel. Der zweite Fuchs fängt dagegen ganz neu an.
+const freunde = () => page.evaluate(() => [...window.__spiel.freunde.alle.values()].filter((f) => f.daheim).length);
+pruefe((await freunde()) > 0, 'Kein Tierfreund auf der Hauptinsel');
+await page.reload();
+await insSpiel(1);
+pruefe((await freunde()) === 0 && (await drin()) === 0, 'Der zweite Fuchs hat einen fremden Spielstand');
+console.log('ok Tierfreunde und eigener Spielstand');
+
+// Die Seite für Erwachsene liegt auf dem Startbild: Name eintragen, er steht dann unter dem Fuchs.
+await page.reload();
+await page.locator('.fuchs').first().waitFor();
+await bild('startbild');
 await page.hover('#erwachsene');
 await page.mouse.down();
 // Gedrückt halten, bis die Seite da ist: Ohne Grafikkarte dauert ein Bild leicht eine Sekunde.
 await page.waitForSelector('#beobachtung table', { timeout: 20000 });
 await page.mouse.up();
 await bild('beobachtung');
+await page.locator('#beobachtung input').first().fill('Mia');
+await page.click('#beobachtung button');
+pruefe((await page.locator('.fuchs .name').innerText()) === 'Mia', 'Der Name steht nicht unter dem Fuchs');
 console.log('ok Speichern und Beobachtung');
 
 await ende();
