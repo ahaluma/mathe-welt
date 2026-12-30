@@ -1,0 +1,51 @@
+/** Alle Töne, im Browser erzeugt. Erst nach dem ersten Antippen darf es klingen. */
+let ctx = null;
+
+export function tonAn() {
+  try {
+    ctx ??= new (window.AudioContext ?? window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch {
+    ctx = null; // ohne Ton geht es auch
+  }
+}
+
+function note(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.12, to = null } = {}) {
+  if (!ctx) return;
+  const t = ctx.currentTime + at;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+export const ton = {
+  schritt: () => note(190, { dur: 0.05, type: 'triangle', vol: 0.035 }),
+  nimm: () => note(620, { dur: 0.08, to: 840 }),
+  leg: () => note(420, { dur: 0.09, type: 'triangle', to: 300 }),
+  passt: () => (note(660, { dur: 0.12 }), note(880, { at: 0.08, dur: 0.18 })),
+  boing: () => note(310, { dur: 0.28, type: 'triangle', to: 140, vol: 0.16 }),
+  glocke: () => (note(1320, { dur: 0.5 }), note(1980, { dur: 0.3, vol: 0.04 })),
+  fertig: () => [523, 659, 784, 1047].forEach((f, i) => note(f, { at: i * 0.1, dur: 0.3 })),
+  quak: () => [0, 0.16].forEach((at) => note(520, { at, dur: 0.12, type: 'sawtooth', to: 330, vol: 0.06 })),
+  gack: () =>
+    [0, 0.12, 0.24].forEach((at, i) => note(700 + 120 * i, { at, dur: 0.09, type: 'square', to: 520, vol: 0.03 })),
+  piep: () => note(1700, { dur: 0.1, to: 2300, vol: 0.06 }),
+  tuut: () =>
+    [392, 494].forEach(
+      (f) => (
+        note(f, { dur: 0.3, type: 'square', vol: 0.03 }),
+        note(f, { at: 0.4, dur: 0.55, type: 'square', vol: 0.03 })
+      ),
+    ),
+  tschuff: () => note(120, { dur: 0.09, type: 'sawtooth', to: 70, vol: 0.05 }),
+  raschel: () => [0, 0.05, 0.1].forEach((at) => note(2400, { at, dur: 0.05, type: 'triangle', to: 1500, vol: 0.03 })),
+  hops: () => note(260, { dur: 0.3, type: 'triangle', to: 780, vol: 0.12 }),
+};

@@ -56,7 +56,8 @@ describe('Vorwissen', () => {
   });
 
   it('bietet nur an, wofür es einen Spielort gibt', () => {
-    const offers = new Vorwissen(skills).offers(3, (id) => id === 'sort' || id === 'count');
+    const offers = new Vorwissen(skills, {}, (id) => id === 'sort' || id === 'count').offers(3);
+    expect(offers.length).toBeGreaterThan(0);
     for (const o of offers) expect(['sort', 'count']).toContain(o.skill);
   });
 

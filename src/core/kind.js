@@ -1,4 +1,4 @@
-import { createLearner, dayNumber, recordTask, isClean } from './uebernommen/learner.js';
+import { createLearner, dayNumber, recordTask, isClean, isEased, levelOf } from './uebernommen/learner.js';
 import { Vorwissen, applyKnown, correctPlaced } from './vorwissen.js';
 import { offersFor } from './angebote.js';
 
@@ -7,19 +7,26 @@ import { offersFor } from './angebote.js';
  * noch erkannt wird oder das Lernmodell schon führt, muss sie nicht wissen.
  */
 export class Kind {
-  constructor(skills, { seed = 1, saved = null } = {}) {
+  constructor(skills, { seed = 1, saved = null, playable = () => true } = {}) {
+    this.playable = playable;
     this.skills = skills;
     this.learner = saved?.learner ?? createLearner(skills);
-    this.vorwissen = saved && !saved.vorwissen ? null : new Vorwissen(skills, saved?.vorwissen ?? { seed });
+    this.vorwissen = saved && !saved.vorwissen ? null : new Vorwissen(skills, saved?.vorwissen ?? { seed }, playable);
   }
 
   toJSON() {
     return { learner: this.learner, vorwissen: this.vorwissen?.toJSON() ?? null };
   }
 
-  offers({ now = new Date(), playable } = {}) {
-    if (this.vorwissen) return this.vorwissen.offers(3, playable).map((o) => ({ role: 'entdecken', ...o }));
-    return offersFor(this.learner, this.skills, { day: dayNumber(now), playable });
+  offers({ now = new Date() } = {}) {
+    if (this.vorwissen) return this.vorwissen.offers(3).map((o) => ({ role: 'entdecken', ...o }));
+    return offersFor(this.learner, this.skills, { day: dayNumber(now), playable: this.playable });
+  }
+
+  /** Welche Stufe gespielt wird, wenn das Kind von sich aus zu einem Ort geht, an dem sich gerade nichts regt. */
+  taskFor(skill) {
+    if (this.vorwissen) return { skill, level: this.vorwissen.levelFor(skill), eased: false };
+    return { skill, level: levelOf(this.learner, skill), eased: isEased(this.learner, skill) };
   }
 
   /** result: wie bei `recordTask`; `difficulty` ist die Stufe, `obstacle` der Spielort. */

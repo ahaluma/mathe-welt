@@ -9,11 +9,14 @@ Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach p
 | [docs/plan.md](docs/plan.md) | In welcher Reihenfolge es entsteht, und wann eine Etappe fertig ist |
 | [docs/uebernahme.md](docs/uebernahme.md) | Was aus slides&ice kommt und was nicht |
 
-**Stand:** Konzept und Lernkern. Es gibt noch nichts zu spielen.
+**Stand:** einfacher 3D-Prototyp mit fünf Aktivitäten, bereit für den ersten Test mit Kindern.
 
 ```sh
 npm install
+npm run dev       # im Browser spielen
+npm run build     # eine einzige Datei: dist/index.html
 npm test          # alle Tests
+npm run test:e2e  # spielt jede Aufgabe im Browser durch (nach npm run build)
 npm run simulate  # simulierte Kinder prüfen die Erkennung des Vorwissens
 npm run lint
 ```
