@@ -4,8 +4,60 @@ import { zeigeBeobachtung } from './spiel/beobachten.js';
 const $ = (id) => document.getElementById(id);
 const blasen = new Map();
 
+let lage = '';
 const ui = {
-  aufgabe: (an) => ($('zurueck').hidden = !an),
+  /** Welche Knöpfe zu sehen sind; `uebrig`: so viele Dinge stecken in der Tasche. */
+  lage(daheim, zustand, uebrig) {
+    const neu = [daheim, zustand, uebrig].join();
+    if (neu === lage) return;
+    lage = neu;
+    const frei = zustand === 'welt';
+    $('zur-insel').hidden = !(frei && !daheim);
+    $('tasche').hidden = !(frei && daheim);
+    $('fertig').hidden = $('ablage').hidden = zustand !== 'schmuecken';
+    for (const id of ['zur-insel', 'tasche']) {
+      const z = $(id).querySelector('.zahl');
+      z.textContent = uebrig;
+      z.hidden = uebrig < 1;
+    }
+  },
+  /** Das verdiente Ding erscheint groß und fliegt in den Knopf zur Insel. */
+  geschenk(bild) {
+    const g = $('geschenk');
+    g.src = bild;
+    g.hidden = false;
+    g.classList.remove('fliegt');
+    void g.offsetWidth; // damit die Bewegung wieder von vorn beginnt
+    g.classList.add('fliegt');
+    g.onanimationend = () => (g.hidden = true);
+  },
+  taschenhoehe: () => $('ablage').offsetHeight,
+  tasche(liste) {
+    const da = $('ablage');
+    const weit = da.scrollLeft;
+    // Knöpfe bleiben dieselben, solange ein Finger ein Ding herauszieht.
+    for (const b of [...da.children]) if (!liste.some((t) => t.k === b.dataset.k)) b.hidden = true;
+    for (const { k, n, bild } of liste) {
+      let b = da.querySelector(`[data-k="${k}"]`);
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.k = k;
+        b.setAttribute('aria-label', 'Aufstellen');
+        b.append(Object.assign(new Image(), { src: bild, alt: '', draggable: false }));
+        b.append(Object.assign(document.createElement('span'), { className: 'zahl' }));
+        zieheHeraus(b, k);
+        da.append(b);
+      }
+      b.hidden = false;
+      b.querySelector('.zahl').textContent = n;
+    }
+    da.scrollLeft = weit;
+  },
+  aufgabe(an) {
+    $('zurueck').hidden = !an;
+    if (an) $('geschenk').hidden = true; // sonst verdeckt es die nächste Aufgabe
+  },
   hand(p) {
     $('hand').hidden = !p;
     if (p) $('hand').style.transform = `translate(${p.x}px, ${p.y}px)`;
@@ -33,6 +85,36 @@ const ui = {
   },
 };
 
+/** Antippen stellt das Ding auf, nach oben ziehen trägt es am Finger auf die Insel; seitwärts rollt die Tasche. */
+function zieheHeraus(b, k) {
+  let finger = null;
+  b.addEventListener('pointerdown', (e) => {
+    if (finger) return;
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, zieht: false };
+    b.setPointerCapture(e.pointerId);
+  });
+  b.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== finger?.id) return;
+    if (finger.zieht) return spiel.zieheDing(e.clientX, e.clientY);
+    const [dx, dy] = [e.clientX - finger.x, e.clientY - finger.y];
+    if (dy > -14 && Math.hypot(dx, dy) > 14) finger.rollt = true;
+    if (dy > -14 || Math.abs(dx) > -dy * 2) return;
+    finger.zieht = true;
+    spiel.nimmAusTasche(k, e.clientX, e.clientY);
+  });
+  const los = (e) => {
+    if (e.pointerId !== finger?.id) return;
+    const { zieht, rollt } = finger;
+    finger = null;
+    if (zieht) spiel.lassDing(e.clientY);
+    else if (e.type === 'pointerup' && !rollt) spiel.stelleAuf(k);
+  };
+  b.addEventListener('pointerup', los);
+  b.addEventListener('pointercancel', los);
+  // Mit der Tastatur geht es auch.
+  b.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && spiel.stelleAuf(k));
+}
+
 let spiel = null;
 try {
   spiel = new Spiel($('welt'), ui);
@@ -43,6 +125,9 @@ try {
 
 if (spiel) {
   $('zurueck').onclick = () => spiel.verlasse();
+  $('zur-insel').onclick = () => spiel.geheHeim();
+  $('tasche').onclick = () => spiel.schmuecke(true);
+  $('fertig').onclick = () => spiel.schmuecke(false);
 
   // Die Beobachtungsseite öffnet sich erst nach zwei Sekunden Drücken, damit kein Kind hineingerät.
   let halten = 0;

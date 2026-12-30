@@ -70,7 +70,7 @@ const zahlenzug = {
 export const depot = {
   id: 'depot',
   waechst: 'number-sequence',
-  platz: V(10.5, 0, -6),
+  platz: V(28.5, 0, -6),
   breite: 5.1,
   zeichen: '🚂',
   baue(g) {
@@ -137,7 +137,7 @@ export const depot = {
 export const bahnsteig = {
   id: 'bahnsteig',
   waechst: 'ordinal',
-  platz: V(10.5, 0, 6.5),
+  platz: V(28.5, 0, 6.5),
   breite: 4.7,
   zeichen: '🎫',
   baue(g) {

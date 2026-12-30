@@ -6,6 +6,7 @@ const neu = (nummer) => ({
   seed: Math.floor(Math.random() * 2 ** 31),
   kind: null,
   gewachsen: {},
+  insel: [], // was auf der Hauptinsel steht: { k, x, z }
   gespielt: [],
   weg: [],
   seit: Date.now(),

@@ -8,7 +8,7 @@ import { V, baueBuehne, kartenwahl, nur, reihe, verdeckt, vorn, zahlenschild } f
 export const koerbe = {
   id: 'koerbe',
   waechst: 'sort',
-  platz: V(-10.5, 0, 7),
+  platz: V(-30.5, 0, 7),
   breite: 4.3,
   zeichen: '🧺',
   baue(g) {
@@ -146,7 +146,7 @@ export const koerbe = {
 export const teich = {
   id: 'teich',
   waechst: 'one-to-one',
-  platz: V(-10, 0, -3),
+  platz: V(-31, 0, -2),
   breite: 4.1,
   zeichen: '🦆',
   baue(g) {
@@ -209,7 +209,7 @@ const imNest = (k) => V(((k % 5) - 2) * 0.45, 0.12 + (k >= 10 ? 0.2 : 0), -0.3 +
 export const nest = {
   id: 'nest',
   waechst: 'count',
-  platz: V(0.5, 0, -10.5),
+  platz: V(-21, 0, -8),
   breite: 4,
   zeichen: '🥚',
   baue(g) {

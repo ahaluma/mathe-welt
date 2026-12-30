@@ -177,7 +177,7 @@ if (teil > 1 || nur) await ende();
 await page.evaluate(() => {
   const s = window.__spiel;
   s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
-  s.kind3d.position.set(-10.5, 0, 13);
+  s.kind3d.position.set(-26, 0, 9);
   s.geheZu('koerbe');
 });
 await bis('aufgabe');
@@ -194,7 +194,7 @@ pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück 
 console.log('ok Hilfe und Weggehen');
 
 // Zug fahren und auf dem Pilz hüpfen.
-await page.evaluate(() => window.__spiel.kind3d.position.set(29, 0, 2));
+await page.evaluate(() => window.__spiel.kind3d.position.set(38, 0, 2));
 await vor(3);
 const zugOrt = await page.evaluate(() =>
   window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
@@ -206,12 +206,65 @@ await bild('fahrt');
 await bis('welt');
 console.log('ok Zugfahrt');
 
-await page.evaluate(() => window.__spiel.kind3d.position.set(2, 0, 5));
+await page.evaluate(() => window.__spiel.kind3d.position.set(-19, 0, 4.5));
 await vor(3);
 await tipp(await page.evaluate(() => window.__spiel.aufSchirm(window.__spiel.tal.pilze[0].position.clone().setY(0.6))));
 await bis('szene');
 await bis('welt');
 console.log('ok Pilz');
+
+// Hauptinsel: über die Brücken nach Hause, Verdientes aufstellen, verschieben, zurücklegen; alles bleibt.
+const insel = () => page.evaluate(() => window.__spiel.insel.toJSON());
+const dingOrt = (i) =>
+  page.evaluate((i) => {
+    const s = window.__spiel;
+    const p = s.insel.steht[i].obj.position.clone();
+    p.y += 0.4;
+    return s.aufSchirm(p);
+  }, i);
+await page.click('#zur-insel');
+for (let i = 0; i < 40 && (await page.isHidden('#tasche')); i++) await vor(0.5);
+await vor(3);
+await page.click('#tasche');
+await vor(3);
+const drin = () =>
+  page.evaluate(() =>
+    window.__spiel
+      .tasche()
+      .map((t) => t.n)
+      .reduce((a, b) => a + b, 0),
+  );
+const verdient = await drin();
+pruefe(verdient > 0, 'Die Tasche ist leer');
+await page.click('#ablage button:not([hidden])');
+await vor(1);
+pruefe((await insel()).length === 1 && (await drin()) === verdient - 1, 'Aufstellen geht nicht');
+const [vorherDing] = await insel();
+let von = await dingOrt(0);
+await ziehe(von, { x: von.x + 60, y: von.y + 40 });
+await vor(1);
+const [ding] = await insel();
+pruefe(ding.x > vorherDing.x + 0.5 && ding.z > vorherDing.z + 0.5, 'Verschieben geht nicht');
+await bild('hauptinsel');
+await page.reload();
+await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+pruefe(JSON.stringify(await insel()) === JSON.stringify([ding]), 'Die Insel ist nicht gespeichert');
+await page.click('#tasche');
+await vor(3);
+von = await dingOrt(0);
+await ziehe(von, { x: von.x, y: page.viewportSize().height - 40 });
+await vor(1);
+pruefe((await insel()).length === 0 && (await drin()) === verdient, 'Zurücklegen geht nicht');
+const knopf = await page.locator('#ablage button:not([hidden])').first().boundingBox();
+await ziehe(
+  { x: knopf.x + 40, y: knopf.y + 40 },
+  { x: page.viewportSize().width / 2, y: page.viewportSize().height / 2 },
+);
+await vor(1);
+pruefe((await insel()).length === 1, 'Aus der Tasche ziehen geht nicht');
+await page.click('#fertig');
+await vor(1);
+console.log('ok Hauptinsel');
 await page.waitForTimeout(300);
 const last = await page.evaluate(() => window.__spiel.renderer.info.render);
 console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
@@ -222,7 +275,7 @@ const davor = await kueken();
 await page.evaluate(() => {
   const s = window.__spiel;
   s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
-  s.kind3d.position.set(0.5, 0, -4);
+  s.kind3d.position.set(-21, 0, -2);
   s.geheZu('nest');
 });
 await bis('aufgabe');

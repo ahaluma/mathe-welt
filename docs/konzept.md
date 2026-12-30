@@ -2,8 +2,8 @@
 
 ## 1. Das Spiel in einem Satz
 
-Das Kind läuft mit einem Freund frei durch ein kleines Tal, hilft an Orten, an denen etwas fehlt,
-und das Tal wird mit jeder gelösten Aufgabe sichtbar lebendiger.
+Das Kind läuft mit einem Freund frei über sechs Inseln, hilft an Orten, an denen etwas fehlt,
+und die Welt wird mit jeder gelösten Aufgabe sichtbar lebendiger.
 
 ## 2. Leitlinien
 
@@ -15,7 +15,17 @@ und das Tal wird mit jeder gelösten Aufgabe sichtbar lebendiger.
 4. **Fehler sind Teil der Welt.** Der Turm wackelt, der Zug bleibt stehen. Niemand sagt „falsch“.
 5. **Die Welt bleibt, wie das Kind sie gemacht hat.** Gebautes steht beim nächsten Mal noch da.
 
-## 3. Das Tal und seine Orte
+## 3. Die Inseln und ihre Orte
+
+In der Mitte liegt die **Hauptinsel** des Kindes mit dem Haus des Fuchses. Darum liegen sechs
+Landschaften: Wiese, Wald (Werkstatt), Wüste (Markt), Schnee (Bahnhof), Blumen (Garten) und Herbst
+(Bäckerei). Von der Hauptinsel führt eine Brücke auf jede Insel, und außen herum sind die Nachbarn
+verbunden. Außen fährt der Zug über einen Damm im Meer.
+
+Jede gelöste Aufgabe bringt genau ein Ding für die Tasche. Auf der Hauptinsel stellt das Kind seine
+Dinge auf: antippen oder ziehen. Es kann sie verschieben und zurücklegen, und beim Antippen tun viele
+etwas. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
+
 
 Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
 [skills.json](../src/data/skills.json)); ein Test prüft das.

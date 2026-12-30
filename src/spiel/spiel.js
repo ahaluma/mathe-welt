@@ -9,13 +9,16 @@ import { ablauf, gleite, hops, wackel } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
 import * as F from './formen.js';
 import { Tal } from './tal.js';
+import { DINGE, ECKE, INSEL, Insel } from './insel.js';
+import { inDerTasche, verdienst } from './tasche.js';
+import { inselVon, wegNach } from './inseln.js';
 import { STATIONEN, ortVon } from './stationen.js';
 import * as speicher from './speicher.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TEMPO = 5.2; // Einheiten je Sekunde
 const TIPP = 12; // Pixel: weniger Bewegung ist ein Tipp, kein Ziehen
-const FAHRT = 24; // Sekunden für eine Runde mit dem Zug
+const FAHRT = 30; // Sekunden für eine Runde mit dem Zug
 const KAMERA = 14.7 * F.ANSICHT.nah; // Abstand zum Kind; der Blick geht immer von vorn oben nach Norden
 
 /** Ein dunkler Ring unter dem hellen: So hebt er sich von Wiese und Sand gleichermaßen ab. */
@@ -29,8 +32,8 @@ function dunklerRing(innen, aussen) {
 }
 
 /**
- * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft ab,
- * Tippen wirkt nicht) und 'fahrt' (im Zug).
+ * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera, Hauptinsel. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft
+ * ab, Tippen wirkt nicht), 'fahrt' (im Zug) und 'schmuecken' (Dinge auf der Insel aufstellen).
  */
 export class Spiel {
   constructor(canvas, ui) {
@@ -41,10 +44,12 @@ export class Spiel {
     this.blick = V(0, 1, 4);
 
     this.tal = new Tal(this.scene);
+    this.insel = new Insel(this.scene);
+    this.bilder = new Map(); // kleine Bilder der Dinge für die Tasche
     this.kind3d = F.figur({ fell: 0xf08a3c, bauch: 0xfff1e0, kleid: 0x3b7dd8, ohren: 'spitz' });
     this.freund3d = F.figur({ fell: 0x6b5a55, bauch: 0x8a7670, kleid: 0xe46a8a, ohren: 'schaf' });
-    this.kind3d.position.set(0, 0, 5.5);
-    this.freund3d.position.set(-1.3, 0, 5.2);
+    this.kind3d.position.set(0, 0, 2.2);
+    this.freund3d.position.set(-1.3, 0, 1.9);
     this.scene.add(this.kind3d, this.freund3d);
 
     this.zeiger = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); // prettier-ignore
@@ -88,6 +93,7 @@ export class Spiel {
     this.kind = new Kind(skills, { seed: this.stand.seed, saved: this.stand.kind, playable: spielbar });
     for (const [skill, n] of Object.entries(this.stand.gewachsen))
       for (let i = 0; i < n; i++) this.tal.belohne(skill, false);
+    this.insel.lade((this.stand.insel ??= []));
     this.#angebote();
   }
 
@@ -96,6 +102,7 @@ export class Spiel {
     this.stand.kind = JSON.parse(JSON.stringify(this.kind));
     this.stand.gewachsen = { ...this.tal.gewachsen };
     if (kommt) this.stand.gewachsen[kommt] = (this.stand.gewachsen[kommt] ?? 0) + 1;
+    this.stand.insel = this.insel.toJSON();
     speicher.sichere(this.stand);
   }
 
@@ -131,6 +138,12 @@ export class Spiel {
     if (this.schau) {
       blick = this.schau.clone().add(V(0, 0.8, 0));
       ort = blick.clone().add(V(0, 5.5, 8).multiplyScalar(F.ANSICHT.nah));
+    } else if (this.zustand === 'schmuecken') {
+      // Die ganze Insel auf einmal; unten bleibt Platz für die Tasche.
+      const hoch = window.innerHeight > window.innerWidth;
+      const d = this.#abstand(INSEL.rx + 0.9, hoch ? 0 : 30);
+      blick = INSEL.mitte.clone().add(V(0, 0, hoch ? 1.5 : 2.1));
+      ort = blick.clone().add(V(...F.ANSICHT.buehne).setLength(d));
     } else if (this.buehne) {
       const s = this.station;
       const d = this.#abstand(this.buehne.breite + 0.4, 10.5 * F.ANSICHT.nah);
@@ -190,6 +203,7 @@ export class Spiel {
       canvas.setPointerCapture?.(e.pointerId);
       if (this.zustand === 'aufgabe') this.#fass(e.clientX, e.clientY);
       else if (this.zustand === 'welt') this.#tippWelt(e.clientX, e.clientY);
+      else if (this.zustand === 'schmuecken') this.#fassDing(e.clientX, e.clientY);
       else if (this.zustand === 'fahrt') this.fahrtEnde = true;
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -197,11 +211,13 @@ export class Spiel {
       if (Math.hypot(e.clientX - finger.x0, e.clientY - finger.y0) > TIPP) finger.weit = true;
       if (!finger.weit) return;
       if (this.zustand === 'aufgabe') this.#ziehe(e.clientX, e.clientY);
+      else if (this.zustand === 'schmuecken') this.zieheDing(e.clientX, e.clientY);
       else if (this.zustand === 'welt' && this.folgt) this.#geheZu(this.#aufEbene(e.clientX, e.clientY));
     });
     const los = (e) => {
       if (e.pointerId !== finger?.id) return;
       if (this.zustand === 'aufgabe') this.#lassLos(e.clientX, e.clientY, finger.weit, e.type === 'pointercancel');
+      else if (this.zustand === 'schmuecken') this.lassDing(e.clientY);
       finger = null;
     };
     canvas.addEventListener('pointerup', los);
@@ -211,6 +227,8 @@ export class Spiel {
   #tippWelt(x, y) {
     this.folgt = false;
     const dinge = this.tal.spielzeuge.map((s) => ({ ...s, p: s.obj.position.clone().add(V(0, s.hoehe, 0)), r: 0.75 }));
+    for (const e of this.insel.steht)
+      dinge.push({ insel: e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.75 });
     const freund = { p: this.freund3d.position.clone().add(V(0, 0.8, 0)), r: 0.7, freund: true };
     const nah = this.#getroffen(x, y, [...dinge, freund], 26);
     const boden = this.#aufEbene(x, y);
@@ -218,7 +236,8 @@ export class Spiel {
     if (nah?.freund) {
       ton.hops();
       hops(this.freund3d, { mal: 2 });
-    } else if (nah?.zug) {
+    } else if (nah?.insel) this.insel.tippe(nah.insel);
+    else if (nah?.zug) {
       nah.tipp();
       this.#geheZu(V(RANDOST, 0, 0), () => this.#fahrt());
     } else if (nah?.pilz) this.#geheZu(nah.obj.position.clone(), () => this.#huepfe(nah.obj));
@@ -233,6 +252,7 @@ export class Spiel {
   #geheZu(p, dann = null) {
     if (!p) return;
     this.ziel = this.tal.begehbar(p.clone());
+    this.pfad = wegNach(this.kind3d.position, this.ziel);
     this.dann = dann;
     this.zeiger.position.copy(this.ziel).setY(0.05);
     this.zeiger.visible = true;
@@ -445,6 +465,9 @@ export class Spiel {
       this.schau = null;
     }
     this.#raeumeAuf();
+    // Dazu gibt es ein Ding für die Hauptinsel: Es fliegt in den Inselknopf.
+    this.ui.geschenk(this.dingbild(verdienst(station.waechst, this.stand.gewachsen[station.waechst])));
+    ton.nimm();
   }
 
   /** Das Kind geht mitten aus einer Aufgabe weg. Das zählt nur, wenn schon etwas schiefging. */
@@ -593,6 +616,136 @@ export class Spiel {
     this.zustand = 'welt';
   }
 
+  // ---- Hauptinsel ----
+
+  /** Wie viele Dinge noch in der Tasche stecken. */
+  #uebrig() {
+    const alle = Object.values(this.stand.gewachsen).reduce((a, b) => a + b, 0);
+    return alle - this.insel.steht.length;
+  }
+
+  #daheim() {
+    return inselVon(this.kind3d.position) === 'heim';
+  }
+
+  /** Über die Brücken nach Hause. */
+  geheHeim() {
+    if (this.zustand !== 'welt') return;
+    tonAn();
+    this.#geheZu(V(0, 0, 2.2));
+  }
+
+  tasche() {
+    return inDerTasche(this.stand.gewachsen, this.insel.steht).map(([k, n]) => ({ k, n, bild: this.dingbild(k) }));
+  }
+
+  schmuecke(an) {
+    if (an ? this.zustand !== 'welt' || !this.#daheim() : this.zustand !== 'schmuecken') return;
+    tonAn();
+    this.ziel = this.dann = null;
+    this.zeiger.visible = false;
+    this.halt = null;
+    // Kind und Freund machen Platz und schauen vom Rand aus zu.
+    this.kind3d.position.copy(ECKE);
+    this.freund3d.position.copy(ECKE).add(V(1.2, 0, 0.5));
+    this.zustand = an ? 'schmuecken' : 'welt';
+    if (an) {
+      ton.nimm();
+      this.ui.tasche(this.tasche());
+    } else {
+      ton.fertig();
+      hops(this.kind3d, { mal: 2 });
+      hops(this.freund3d, { mal: 2, delay: 0.1 });
+      this.#sichere();
+    }
+  }
+
+  /** Antippen in der Tasche: Das Ding sucht sich selbst einen freien Platz. */
+  stelleAuf(k) {
+    if (!this.#hat(k)) return;
+    this.insel.stelle(k, this.insel.freierPlatz(k));
+    ton.passt();
+    this.#inselNeu();
+  }
+
+  /** Aus der Tasche ziehen: Das Ding hängt am Finger. */
+  nimmAusTasche(k, x, y) {
+    if (!this.#hat(k)) return;
+    this.halt = { ding: this.insel.stelle(k, INSEL.mitte, false), dx: 0, dz: 0.8 };
+    ton.nimm();
+    this.zieheDing(x, y);
+    this.ui.tasche(this.tasche());
+  }
+
+  #hat(k) {
+    return this.zustand === 'schmuecken' && this.tasche().some((t) => t.k === k);
+  }
+
+  #fassDing(x, y) {
+    const dinge = this.insel.steht.map((e) => ({ e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.7 }));
+    const nah = this.#getroffen(x, y, dinge, 26);
+    const boden = nah && this.#aufEbene(x, y);
+    if (!boden) return;
+    const p = nah.e.obj.position;
+    this.halt = { ding: nah.e, dx: p.x - boden.x, dz: p.z - boden.z };
+    ton.nimm();
+  }
+
+  zieheDing(x, y) {
+    const boden = this.halt?.ding && this.#aufEbene(x, y);
+    if (!boden) return;
+    this.halt.bewegt = true;
+    this.halt.ding.obj.position.set(boden.x + this.halt.dx, 0.25, boden.z + this.halt.dz);
+  }
+
+  /** Loslassen: auf der Insel bleibt es stehen, über der Tasche geht es zurück hinein. */
+  lassDing(y) {
+    const h = this.halt;
+    this.halt = null;
+    if (!h?.ding) return;
+    if (!h.bewegt) return this.insel.tippe(h.ding);
+    if (y > window.innerHeight - this.ui.taschenhoehe()) this.insel.nimmWeg(h.ding);
+    else {
+      const { obj } = h.ding;
+      gleite(obj, Insel.begehbar(obj.position.clone()), { dur: 0.2 }).then(() => this.#sichere());
+    }
+    ton.leg();
+    this.#inselNeu();
+  }
+
+  #inselNeu() {
+    this.#sichere();
+    this.ui.tasche(this.tasche());
+  }
+
+  /** Ein kleines Bild eines Dings, mit derselben Kamera gezeichnet wie die Welt. */
+  dingbild(k) {
+    if (this.bilder.has(k)) return this.bilder.get(k);
+    const obj = DINGE[k].bau();
+    const szene = new THREE.Scene();
+    szene.background = new THREE.Color(0xfffaf0);
+    szene.add(obj);
+    const kamera = new THREE.PerspectiveCamera(F.ANSICHT.fov, 1, 0.1, 100);
+    const richtung = V(...F.ANSICHT.buehne).normalize();
+    kamera.position.copy(richtung).multiplyScalar(10);
+    kamera.lookAt(0, 0, 0);
+    F.ANSICHT.richte(kamera, V(0, 0, 99), V(0, 0, 99));
+    szene.updateMatrixWorld(true);
+    const { center, radius } = new THREE.Box3().setFromObject(obj).getBoundingSphere(new THREE.Sphere());
+    kamera.position.copy(center).addScaledVector(richtung, (radius * 1.02) / Math.sin(THREE.MathUtils.degToRad(F.ANSICHT.fov / 2))); // prettier-ignore
+    kamera.lookAt(center);
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(168, 168, false);
+    this.renderer.render(szene, kamera);
+    const url = this.renderer.domElement.toDataURL();
+    F.weg(obj);
+    this.groesse();
+    F.ANSICHT.richte(this.kamera, this.kind3d.position, this.freund3d.position);
+    this.renderer.render(this.scene, this.kamera);
+    this.bilder.set(k, url);
+    return url;
+  }
+
   // ---- In jedem Bild ----
 
   tick(dt) {
@@ -604,7 +757,10 @@ export class Spiel {
     let freundTempo = 0;
     if (this.zustand === 'welt') {
       if (this.ziel) {
-        tempo = this.#laufe(this.kind3d, this.ziel, TEMPO, dt);
+        // Über mehrere Inseln läuft das Kind schneller.
+        const eilig = this.pfad.length > 1 ? 1.5 : 1;
+        if (this.pfad.length > 1 && this.kind3d.position.distanceTo(this.pfad[0]) < 0.5) this.pfad.shift();
+        tempo = this.#laufe(this.kind3d, this.pfad[0], TEMPO * eilig, dt);
         if (!tempo) {
           const dann = this.dann;
           this.ziel = this.dann = null;
@@ -614,8 +770,7 @@ export class Spiel {
       }
       if (this.zustand === 'welt') {
         const weg = this.freund3d.position.distanceTo(this.kind3d.position);
-        if (weg > 1.7)
-          freundTempo = this.#laufe(this.freund3d, this.kind3d.position, Math.min(9, TEMPO * 0.55 * weg), dt);
+        if (weg > 1.7) freundTempo = this.#laufe(this.freund3d, this.#spur(weg), Math.min(12, TEMPO * 0.55 * weg), dt);
         else if (!this.ziel) this.#freundSchaut(dt);
       }
       if (tempo && Math.floor(this.zeit * 3.5) !== this.letzterSchritt) {
@@ -647,7 +802,16 @@ export class Spiel {
     }
     this.#kameraZiel(1 - Math.exp(-dt * (this.zustand === 'fahrt' ? 6 : 3.6)));
     this.#blasen();
+    this.ui.lage(this.#daheim(), this.zustand, this.#uebrig());
     if (this.render !== false) this.renderer.render(this.scene, this.kamera);
+  }
+
+  /** Der nächste Punkt auf dem Weg des Freundes zum Kind. */
+  #spur(weg) {
+    const { position: von } = this.freund3d;
+    if (weg < 2.5) return this.kind3d.position;
+    const pfad = wegNach(von, this.kind3d.position);
+    return pfad.length > 1 && pfad[0].distanceTo(von) < 0.5 ? pfad[1] : pfad[0];
   }
 
   #laufe(fig, ziel, tempo, dt) {
@@ -697,12 +861,15 @@ export class Spiel {
         // Die Richtung aus der Welt, nicht aus dem Bild: Die Kamera schaut immer nach Norden.
         const d = s.platz.clone().sub(this.kind3d.position);
         const k = Math.min((b / 2 - 52) / Math.abs(d.x || 0.01), (h / 2 - 52) / Math.abs(d.z || 0.01));
+        // Oben links ist der Knopf zur Insel.
+        const x = b / 2 + d.x * k;
+        const y = h / 2 + d.z * k;
         return {
           id: s.id,
           zeichen: s.zeichen,
           drin,
-          x: b / 2 + d.x * k,
-          y: h / 2 + d.z * k,
+          x,
+          y: x < 145 ? Math.max(y, 150) : y,
           winkel: Math.atan2(d.z, d.x),
         };
       }),
@@ -715,6 +882,6 @@ export class Spiel {
   }
 }
 
-const RANDOST = 29.8; // Bahnsteig am Ring, ganz im Osten
+const RANDOST = 40; // am Schienendamm, ganz im Osten
 
 export { STATIONEN, skills };

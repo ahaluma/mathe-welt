@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FARBE, K, T, auge, dunkler, maleMuster, maleZahl, punkte, tafel } from './formen.js';
 import { bild, einzelbild, flach, gibtFrei, papier, schatten } from './papier.js';
+import { ablauf } from './ablauf.js';
 
 /** Dinge, die nur in den Aufgaben vorkommen: Karten, Kacheln, Kekse, Uhren, Waagen und so weiter. */
 
@@ -1153,4 +1154,87 @@ export function ohneApfel() {
     bild('halber-pfosten', [-0.08, 0, 0.08, 1.45], (s) => s.kasten(FARBE.stamm, -0.08, 0, 0.16, 1.45, 0.03)),
     t,
   );
+}
+
+// ---- Für die Hauptinsel ----
+
+export const bank = () =>
+  schatten(
+    papier(
+      bild('bank', [-0.85, 0, 0.85, 1], (s) => {
+        for (const a of [-0.7, 0.58]) s.kasten(0x6d7380, a, 0, 0.12, 0.9, 0.03);
+        for (const y of [0.34, 0.6, 0.8]) s.kasten(0xc99560, -0.85, y, 1.7, 0.15, 0.05);
+      }), // prettier-ignore
+    ),
+    0.85,
+    0.2,
+  );
+export const laterne = () =>
+  schatten(
+    papier(
+      bild('laterne', [-0.4, 0, 0.4, 2.2], (s) => {
+        s.kasten(0x3a3f52, -0.06, 0, 0.12, 1.5, 0.03);
+        s.kasten(0x3a3f52, -0.2, 0, 0.4, 0.12, 0.04);
+        s.eck(0xffe58a, [-0.18, 1.45], [0.18, 1.45], [0.27, 1.95], [-0.27, 1.95]);
+        s.eck(0x3a3f52, [-0.34, 1.95], [0.34, 1.95], [0, 2.2]);
+      }), // prettier-ignore
+    ),
+    0.35,
+    0.16,
+  );
+export const fahne = () =>
+  schatten(
+    papier(
+      bild('fahne', [-0.2, 0, 1.15, 2.4], (s) => {
+        s.kasten(0xe8d3ae, -0.05, 0, 0.1, 2.35, 0.04);
+        s.pfad(FARBE.gelb, (x) => {
+          x.moveTo(0.05, 2.25);
+          x.quadraticCurveTo(0.4, 2.42, 0.65, 2.2);
+          x.quadraticCurveTo(0.9, 2.05, 1.12, 2.2);
+          x.lineTo(1.12, 1.55);
+          x.quadraticCurveTo(0.9, 1.4, 0.65, 1.55);
+          x.quadraticCurveTo(0.4, 1.75, 0.05, 1.6);
+        });
+        s.ei(FARBE.rot, 0.55, 1.9, 0.17);
+      }), // prettier-ignore
+    ),
+    0.35,
+    0.16,
+  );
+export const zelt = () =>
+  schatten(
+    papier(
+      bild('zelt', [-1.25, 0, 1.25, 1.75], (s) => {
+        s.eck(0xf2892e, [-1.2, 0], [0, 1.65], [1.2, 0]);
+        s.eck(0xffc67d, [-0.8, 0], [0, 1.65], [-0.4, 0]);
+        s.eck(0xffc67d, [0.8, 0], [0, 1.65], [0.4, 0]);
+        s.eck(0x5a3216, [-0.32, 0], [0, 1.0], [0.32, 0]);
+      }), // prettier-ignore
+    ),
+    1.2,
+    0.4,
+  );
+export const windrad = () => {
+  const rad = papier(
+    bild('windradfluegel', [-0.75, -0.75, 0.75, 0.75], (s) => {
+      [FARBE.rot, FARBE.gelb, FARBE.blau, 0xffffff].forEach((f, i) => {
+        const a = (i * Math.PI) / 2;
+        const d = (r, w) => [Math.cos(a + w) * r, Math.sin(a + w) * r];
+        s.eck(f, [0, 0], d(0.7, 0), d(0.5, 0.75));
+      });
+      s.ei(T, 0, 0, 0.09);
+    }), // prettier-ignore
+  );
+  rad.position.set(0, 1.65, 0.06);
+  const g = papier(
+    bild('windradstab', [-0.08, 0, 0.08, 1.7], (s) => s.kasten(0xe8d3ae, -0.06, 0, 0.12, 1.68, 0.03)),
+    rad,
+  );
+  schatten(g, 0.35, 0.16);
+  g.userData.rad = rad;
+  return g;
+};
+export function dreheWindrad(g) {
+  const von = g.userData.rad.rotation.z;
+  return ablauf.lauf(1.8, (k) => (g.userData.rad.rotation.z = von - k * Math.PI * 6));
 }

@@ -10,7 +10,7 @@ const { FARBE } = F;
 export const werkstatt = {
   id: 'werkstatt',
   waechst: 'werkstatt',
-  platz: V(-23, 0, 3),
+  platz: V(-11.5, 0, -20),
   breite: 4.7,
   zeichen: '🔨',
   baue(g) {
