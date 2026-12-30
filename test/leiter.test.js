@@ -32,20 +32,34 @@ function spiele({ n, seed, koennen }) {
   return folge;
 }
 
-describe('Jede Station beginnt leicht und wird langsam schwerer', () => {
-  it('auch wer alles kann, beginnt überall auf Stufe 1 und steigt nach je zwei sauberen Aufgaben um eine', () => {
+describe('Jede Station beginnt leicht und wird schnell schwerer, bis etwas scheitert', () => {
+  it('ohne Scheitern bringt jede saubere Aufgabe die nächste Stufe, danach erst zwei', () => {
     for (const koennen of [1, 0.8, 0.4])
       for (let seed = 1; seed <= 5; seed++) {
-        const hoch = {};
-        const sauber = {};
-        for (const { skill, level, gut } of spiele({ n: 150, seed, koennen })) {
-          const bisher = hoch[skill] ?? 0;
-          expect(level).toBeLessThanOrEqual(bisher + 1);
-          if (level > 1 && level > bisher) expect(sauber[`${skill}${level - 1}`]).toBeGreaterThanOrEqual(2);
-          hoch[skill] = Math.max(bisher, level);
-          if (gut) sauber[skill + level] = (sauber[skill + level] ?? 0) + 1;
+        const stand = {};
+        for (const { skill, level, gut, eased } of spiele({ n: 150, seed, koennen })) {
+          const s = (stand[skill] ??= { hoch: 0, sauber: 0, gescheitert: false });
+          expect(level).toBeLessThanOrEqual(s.hoch + 1);
+          if (s.gescheitert && level > s.hoch) expect(s.sauber).toBeGreaterThanOrEqual(2);
+          if (level > s.hoch) Object.assign(s, { hoch: level, sauber: 0 });
+          if (gut && !eased) s.sauber += 1;
+          if (!gut) s.gescheitert = true;
         }
       }
+  });
+
+  it('wer die erste Aufgabe schafft, bekommt an derselben Station gleich die nächste Stufe angeboten', () => {
+    const kind = new Kind(skills, { seed: 1, station });
+    const erste = kind.offers()[0];
+    expect(erste.level).toBe(1);
+    for (let level = 2; level <= skills[erste.skill].maxLevel; level++) {
+      kind.record(ergebnis(kind.offers()[0], true));
+      const angebote = kind.offers();
+      expect(angebote[0]).toMatchObject({ skill: erste.skill, level });
+      expect(new Set(angebote.map((o) => station(o.skill))).size).toBe(angebote.length);
+    }
+    kind.record(ergebnis(kind.offers()[0], true));
+    expect(kind.offers().some((o) => o.role === 'steigern')).toBe(false);
   });
 
   it('die erste Aufgabe an jeder Station ist ihre leichteste', () => {
@@ -58,21 +72,24 @@ describe('Jede Station beginnt leicht und wird langsam schwerer', () => {
     }
   });
 
-  it('wer viel kann, kommt trotzdem voran: nach 150 Aufgaben auch auf Stufe 3', () => {
-    expect(spiele({ n: 150, seed: 3, koennen: 1 }).filter((o) => o.level >= 3).length).toBeGreaterThan(5);
+  it('wer viel kann, ist nach 15 Aufgaben schon auf Stufe 3', () => {
+    for (let seed = 1; seed <= 8; seed++)
+      expect(Math.max(...spiele({ n: 15, seed, koennen: 1 }).map((o) => o.level))).toBeGreaterThanOrEqual(3);
   });
 
-  it('nach zwei mühsamen Aufgaben geht es eine Stufe zurück', () => {
+  it('nach zweimal Scheitern geht es eine Stufe zurück, danach langsamer hinauf', () => {
     const l = new Leiter(skills, null, station);
-    const spiel = (gut) => l.melde(ergebnis({ skill: 'count', level: l.stufe('count') }, gut), 5);
-    spiel(true);
+    const spiel = (gut) => l.melde(ergebnis({ skill: 'count', level: l.stufe('count') }, gut));
+    const folge = [true, true, false, false, true, true].map((gut) => (spiel(gut), l.stufe('count')));
+    expect(folge).toEqual([2, 3, 3, 2, 2, 3]);
+  });
+
+  it('ein einzelner Fehler lässt die Stufe und bremst nicht', () => {
+    const l = new Leiter(skills, null, station);
+    l.melde({ ...ergebnis({ skill: 'count', level: 1 }, true), mistakes: 1 });
     expect(l.stufe('count')).toBe(1);
-    spiel(true);
+    l.melde(ergebnis({ skill: 'count', level: 1 }, true));
     expect(l.stufe('count')).toBe(2);
-    spiel(false);
-    expect(l.stufe('count')).toBe(2);
-    spiel(false);
-    expect(l.stufe('count')).toBe(1);
   });
 
   it('ein Spielstand ohne Leiter beginnt wieder leicht, das Gelernte bleibt', () => {
@@ -83,7 +100,7 @@ describe('Jede Station beginnt leicht und wird langsam schwerer', () => {
     Object.assign(saved.learner.skills.sort, { level: 3, attempts: 9, cleanTasks: 9 });
     const alt = new Kind(skills, { saved, station });
     expect(alt.taskFor('sort').level).toBe(1);
-    for (let i = 0; i < 2; i++) alt.record(ergebnis(alt.taskFor('sort'), true), new Date(start));
+    alt.record(ergebnis(alt.taskFor('sort'), true), new Date(start));
     expect(alt.taskFor('sort').level).toBe(2);
     expect(alt.learner.skills.sort.level).toBe(3);
   });
