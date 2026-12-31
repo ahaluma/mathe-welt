@@ -7,7 +7,10 @@ import { V, baueBuehne, kartenwahl, nur, reihe, verdeckt, vorn, zahlenschild } f
 /** Körbe auf der Wiese: sortieren, vergleichen, Reihen verschieben, in Gläser schauen. */
 export const koerbe = {
   id: 'koerbe',
+  waechst: 'sort',
+  platz: V(-30.5, 0, 7),
   breite: 4.3,
+  zeichen: '🧺',
   baue(g) {
     const stehen = [-2.8, 0, 2.8].map((x) => {
       const k = F.korb();
@@ -18,6 +21,7 @@ export const koerbe = {
     return {
       koerbe: stehen,
       weicht: stehen,
+      regt: (t) => stehen.forEach((k, i) => (k.rotation.z = Math.sin(t * 6 + i) * 0.09)),
     };
   },
   spiele: {
@@ -141,12 +145,17 @@ export const koerbe = {
 /** Der Teich: Jede Ente bekommt ein Brot. */
 export const teich = {
   id: 'teich',
+  waechst: 'one-to-one',
+  platz: V(-31, 0, -2),
   breite: 4.1,
+  zeichen: '🦆',
   baue(g) {
     const floss = F.floss();
     floss.position.set(0, 0, -1.7);
-    g.add(D.teich(), floss);
-    return { floss, weicht: [] };
+    const wirt = F.ente();
+    wirt.position.set(-2.6, 0, -1.8);
+    g.add(floss, wirt);
+    return { floss, wirt, weicht: [wirt], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 5)) * 0.35) };
   },
   spiele: {
     'one-to-one': {
@@ -199,16 +208,26 @@ const imNest = (k) => V(((k % 5) - 2) * 0.45, 0.12 + (k >= 10 ? 0.2 : 0), -0.3 +
 /** Das Nest: Eier zählen, auf einen Blick erkennen, schätzen. */
 export const nest = {
   id: 'nest',
+  waechst: 'count',
+  platz: V(-21, 0, -8),
   breite: 4,
+  zeichen: '🥚',
   baue(g) {
     const huhn = F.huhn();
     huhn.position.copy(HUHN);
     const nest = F.nest();
-    g.add(huhn, nest);
+    const stall = F.haus(0xe0b27a, 0x9c5a3c);
+    stall.position.set(0, 0, -4.8);
+    g.add(huhn, nest, stall);
     return {
       huhn,
       nest,
+      haus: stall,
       weicht: [nest, huhn],
+      regt: (t) => {
+        huhn.position.y = Math.abs(Math.sin(t * 5)) * 0.3;
+        huhn.rotation.y = Math.sin(t * 2.5) * 0.4;
+      },
     };
   },
   spiele: {

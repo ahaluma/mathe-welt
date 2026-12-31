@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { FARBE, K, SCHRIFT, T, auge, dunkler, maleMuster, maleZahl, punkte, sache, tafel } from './formen.js';
-import { bild, einzelbild, flach, papier, schatten } from './papier.js';
+import { FARBE, K, T, auge, dunkler, maleMuster, maleZahl, punkte, tafel } from './formen.js';
+import { bild, einzelbild, flach, gibtFrei, papier, schatten } from './papier.js';
+import { ablauf } from './ablauf.js';
 
 /** Dinge, die nur in den Aufgaben vorkommen: Karten, Kacheln, Kekse, Uhren, Waagen und so weiter. */
 
@@ -99,7 +100,7 @@ export const rahmen = (w = 1.4, h = 1.3) =>
       s.kasten('rgba(255,255,255,.7)', -w / 2 + 0.02, 0.02, w - 0.04, h - 0.04, 0.12);
       s.x.setLineDash([0.13, 0.11]);
       s.strich(T, 0.055, (x) => x.roundRect(-w / 2 + 0.05, 0.05, w - 0.1, h - 0.1, 0.12));
-    }, { z: -0.15 }), // prettier-ignore
+    }, { rand: 0, z: -0.15, ton: 0 }), // prettier-ignore
   );
 
 /** Die Karte für „oben mehr“, „gleich viele“, „unten mehr“: Küken und Äpfel auf einer Wippe. */
@@ -161,7 +162,7 @@ const flachesDing = (m) => {
 export const blech = (felder = 0, b = 4.4, t = 2) =>
   flachesDing(
     flach(`blech${felder}-${b}-${t}`, [-b / 2, -t / 2, b / 2, t / 2], (s) => {
-      s.kasten(felder ? 0xc98a55 : 0x8d93a1, -b / 2, -t / 2, b, t, 0.2);
+      s.kasten(felder ? 0xc99560 : 0x8d93a1, -b / 2, -t / 2, b, t, 0.2);
       s.kasten(felder ? 0xf3dfb8 : 0xb9bfca, -b / 2 + 0.12, -t / 2 + 0.12, b - 0.24, t - 0.24, 0.14);
       for (let i = 0; i < felder; i++) {
         const [x, y] = [((i % 5) - 2) * 0.82, felder > 5 ? 0.42 - Math.floor(i / 5) * 0.84 : 0];
@@ -184,7 +185,7 @@ export const zahlkarte = (n) =>
 export const teller = (r = 1.25) =>
   flachesDing(
     flach('teller' + r, [-r, -r * 0.8, r, r * 0.8], (s) => {
-      s.ei(0x3f8efc, 0, 0, r, r * 0.8);
+      s.ei(0x3b7dd8, 0, 0, r, r * 0.8);
       s.ei(0xffffff, 0, 0, r * 0.92, r * 0.73);
       s.ei(0xe3e9f2, 0, 0, r * 0.68, r * 0.53);
     }, { ebene: 6, kontur: K }), // prettier-ignore
@@ -205,7 +206,7 @@ export const haube = (b = 4.6, h = 1.9) =>
           x.moveTo(-b * 0.42, h * 0.2);
           x.quadraticCurveTo(-b * 0.38, h * 0.62, -b * 0.18, h * 0.8);
         });
-        s.strich(0xffd23f, 0.1, (x) => {
+        s.strich(0xf7c331, 0.1, (x) => {
           x.moveTo(-b / 2 + 0.05, -0.36);
           x.quadraticCurveTo(0, -0.66, b / 2 - 0.05, -0.36);
         });
@@ -242,7 +243,7 @@ export const muenze = (wert) => {
   const r = { 1: 0.32, 2: 0.42, 5: 0.52 }[wert];
   const t = tafelRund(r, (x, m) => {
     x.fillStyle = '#4a2c05';
-    x.font = `bold ${m * 0.95}px ${SCHRIFT}`;
+    x.font = `bold ${m * 0.95}px "Trebuchet MS", sans-serif`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.fillText(String(wert), 0, -m * 0.17);
@@ -346,8 +347,8 @@ export const stufe = (laenge, zaehlbar) =>
   schatten(
     papier(
       bild('stufe' + laenge + zaehlbar, [-0.4, 0, 0.4, laenge * STUFE], (s) => {
-        s.kasten(0xc98a55, -0.4, 0, 0.8, laenge * STUFE, 0.05);
-        s.kasten(0xe3ab78, -0.4, laenge * STUFE - 0.1, 0.8, 0.1, 0.04);
+        s.kasten(0xc99560, -0.4, 0, 0.8, laenge * STUFE, 0.05);
+        s.kasten(0xe0b27e, -0.4, laenge * STUFE - 0.1, 0.8, 0.1, 0.04);
         if (zaehlbar)
           s.strich(0x7d5530, 0.03, (x) => {
             for (let i = 1; i < laenge; i++) {
@@ -384,8 +385,8 @@ export const brett = (laenge) => {
   return schatten(
     papier(
       einzelbild([-b, 0, b, 0.34], (s) => {
-        s.kasten(0xc98a55, -b, 0, laenge, 0.34, 0.06);
-        s.kasten(0xe3ab78, -b, 0.22, laenge, 0.12, 0.05);
+        s.kasten(0xc99560, -b, 0, laenge, 0.34, 0.06);
+        s.kasten(0xe0b27e, -b, 0.22, laenge, 0.12, 0.05);
         for (const k of [-1, 1]) s.ei(0x7d5530, k * (b - 0.14), 0.11, 0.035);
       }, { kontur: K }), // prettier-ignore
     ),
@@ -393,21 +394,10 @@ export const brett = (laenge) => {
     0.16,
   );
 };
-/** Der Teich hinter dem Floß. */
-export const teich = () => {
-  const m = flach('teich', [-5.4, -2.9, 5.4, 2.9], (s) => {
-    s.ei(0xfff6dc, 0, 0, 5.35, 2.85);
-    s.ei(0x3fb4c9, 0, 0, 5.1, 2.62);
-    s.ei(FARBE.wasser, 0, 0.1, 4.9, 2.4);
-    s.ei(0x7bcdeb, -0.6, 0.6, 3.4, 1.3);
-  }, { px: 90 });
-  m.position.z = -3.9;
-  return m;
-}; // prettier-ignore
 /** Ein Bach, der von hinten nach vorn fließt; ein Bild für alle Breiten. */
 export const bach = (breit) => {
   const m = flach('bach', [-1, -1.7, 1, 1.7], (s) => {
-    s.kasten(0x3fb4c9, -1, -1.7, 2, 3.4, 0.2);
+    s.kasten(0x4faed6, -1, -1.7, 2, 3.4, 0.2);
     s.strich(0xbfe9f8, 0.05, (x) => {
       for (const [a, y] of [[-0.5, 1.1], [0.3, 0.4], [-0.4, -0.4], [0.4, -1.1]]) {
         x.moveTo(a - 0.3, y);
@@ -538,7 +528,7 @@ export function waage({ links, rechts, schwerer }) {
           x.moveTo(-0.6, 0.14);
           x.quadraticCurveTo(0, -0.16, 0.6, 0.14);
         });
-      }), // prettier-ignore
+      }, { rand: 0.02 }), // prettier-ignore
       dingbild(name),
     );
     schale.children[1].scale.setScalar(0.72);
@@ -555,7 +545,7 @@ export const sockel = (was, rang) =>
     bild('sockel' + was + rang, [-0.75, 0, 0.75, 0.62 + rang * 0.22], (s) => {
       const h = 0.62 + rang * 0.22;
       s.kasten(0xe9dcc0, -0.75, 0, 1.5, h, 0.08);
-      s.kasten(0xc98a55, -0.75, h - 0.12, 1.5, 0.12, 0.05);
+      s.kasten(0xc99560, -0.75, h - 0.12, 1.5, 0.12, 0.05);
       const r = 0.13 + rang * 0.055;
       if (was === 'gewicht') {
         s.eck(T, [-r * 1.3, 0.08], [r * 1.3, 0.08], [r * 0.85, 0.08 + r * 1.7], [-r * 0.85, 0.08 + r * 1.7]);
@@ -594,7 +584,7 @@ export const rampe = () =>
   schatten(
     papier(
       bild('rampe', [-1.6, 0, 1.6, 1.5], (s) => {
-        s.eck(0xc98a55, [-1.6, 0], [-1.6, 1.4], [-1.1, 1.4], [1.6, 0.05], [1.6, 0]);
+        s.eck(0xc99560, [-1.6, 0], [-1.6, 1.4], [-1.1, 1.4], [1.6, 0.05], [1.6, 0]);
         s.strich(0x7d5530, 0.07, (x) => {
           x.moveTo(-1.1, 1.4);
           x.lineTo(1.5, 0.1);
@@ -637,7 +627,7 @@ export const turm = () =>
 
 const PFLANZE = {
   tulpe: (s) => {
-    s.pfad(0xe8435a, (x) => {
+    s.pfad(0xe4513d, (x) => {
       x.moveTo(-0.24, 1.05);
       x.lineTo(-0.1, 0.9);
       x.lineTo(0, 1.1);
@@ -735,7 +725,7 @@ const TIER = {
   },
   falter: (s) => {
     for (const k of [-1, 1]) {
-      s.ei(0x3f8efc, k * 0.2, 0.52, 0.2, 0.22, k * 0.4);
+      s.ei(0x3b7dd8, k * 0.2, 0.52, 0.2, 0.22, k * 0.4);
       s.ei(0x7cb0f0, k * 0.16, 0.22, 0.14, 0.16);
       s.ei(0xffffff, k * 0.21, 0.54, 0.07);
     }
@@ -764,7 +754,7 @@ export const fach = (n) => {
 export const koffer = (n) => {
   const t = tafel(
     (x, w, h) => {
-      x.fillStyle = '#24405a';
+      x.fillStyle = '#2f2a3a';
       x.font = `${h * 0.85}px Georgia, "Times New Roman", serif`;
       x.textAlign = 'center';
       x.textBaseline = 'middle';
@@ -798,16 +788,16 @@ export const uhr = (stunde, ziffern) =>
       const r = h * 0.44;
       x.translate(w / 2, h / 2);
       x.fillStyle = '#ffffff';
-      x.strokeStyle = '#24405a';
+      x.strokeStyle = '#2f2a3a';
       x.lineWidth = h * 0.03;
       x.beginPath();
       x.arc(0, 0, r, 0, 7);
       x.fill();
       x.stroke();
-      x.fillStyle = '#24405a';
+      x.fillStyle = '#2f2a3a';
       x.textAlign = 'center';
       x.textBaseline = 'middle';
-      x.font = `bold ${h * 0.12}px ${SCHRIFT}`;
+      x.font = `bold ${h * 0.12}px "Trebuchet MS", sans-serif`;
       for (let i = 1; i <= 12; i++) {
         const a = (i / 12) * Math.PI * 2;
         const [u, v] = [Math.sin(a) * r * 0.8, -Math.cos(a) * r * 0.8];
@@ -827,7 +817,7 @@ export const uhr = (stunde, ziffern) =>
         x.lineTo(Math.sin(a) * l, -Math.cos(a) * l);
         x.stroke();
       };
-      zeiger(0, r * 0.68, h * 0.025, '#24405a');
+      zeiger(0, r * 0.68, h * 0.025, '#2f2a3a');
       zeiger((stunde / 12) * Math.PI * 2, r * 0.48, h * 0.06, '#c8321f');
       x.setTransform(1, 0, 0, 1, 0, 0);
     },
@@ -838,7 +828,7 @@ export const pfeil = () =>
   papier(
     bild('pfeil', [-0.55, -0.4, 0.55, 0.4], (s) => {
       s.eck(0xffffff, [-0.55, 0.14], [0.05, 0.14], [0.05, 0.4], [0.55, 0], [0.05, -0.4], [0.05, -0.14], [-0.55, -0.14]);
-    }, { kontur: 0.05 }), // prettier-ignore
+    }, { rand: 0.01, kontur: 0.05 }), // prettier-ignore
   );
 
 /** Vier Schritte je Geschichte, 0 bis 3. */
@@ -867,19 +857,19 @@ const GESCHICHTE = {
       x.fill();
     }
     if (i === 2) {
-      x.fillStyle = '#e8435a';
+      x.fillStyle = '#e4513d';
       x.beginPath();
       x.ellipse(128, 100, 15, 24, 0, 0, 7);
       x.fill();
     }
     if (i === 3) {
-      x.fillStyle = '#e8435a';
+      x.fillStyle = '#e4513d';
       for (let k = 0; k < 7; k++) {
         x.beginPath();
         x.arc(128 + Math.cos(k * 0.9) * 32, 66 + Math.sin(k * 0.9) * 32, 19, 0, 7);
         x.fill();
       }
-      x.fillStyle = '#ffd23f';
+      x.fillStyle = '#f7c331';
       x.beginPath();
       x.arc(128, 66, 19, 0, 7);
       x.fill();
@@ -888,7 +878,7 @@ const GESCHICHTE = {
   kueken(x, i) {
     if (i < 3) {
       x.fillStyle = '#f0cfa0';
-      x.strokeStyle = '#24405a';
+      x.strokeStyle = '#2f2a3a';
       x.lineWidth = 6;
       x.beginPath();
       if (i < 2) x.ellipse(128, 136, 62, 82, 0, 0, 7);
@@ -922,7 +912,7 @@ const GESCHICHTE = {
       x.lineTo(198, y + 4);
       x.lineTo(168, y + 16);
       x.fill();
-      x.fillStyle = '#24405a';
+      x.fillStyle = '#2f2a3a';
       x.beginPath();
       x.arc(144, y - 10, 7, 0, 7);
       x.fill();
@@ -971,7 +961,7 @@ const GESCHICHTE = {
     x.fillRect(60, 212, 136, 16);
     x.fillStyle = '#4a7fd0';
     x.fillRect(96, 212 - h, 64, h);
-    x.fillStyle = '#24405a';
+    x.fillStyle = '#2f2a3a';
     x.fillRect(125, 198 - h, 6, 16);
     x.fillStyle = '#f28c28';
     x.beginPath();
@@ -1040,8 +1030,99 @@ const strichAuf = (x, f, w, d) => {
 
 // ---- Häuser der neuen Orte ----
 
-export const kuerbis = () => sache('kuerbis', 0.6, 0.0145);
-export const torte = () => sache('torte', 0.65, 0.0145);
+const LADEN = {
+  brezel: (s) =>
+    s.strich(0xb8702a, 0.11, (x) => {
+      x.arc(-0.17, 0.05, 0.17, 0.6, 5.6);
+      x.moveTo(0.17 + 0.17 * Math.cos(2.5), 0.05 + 0.17 * Math.sin(2.5));
+      x.arc(0.17, 0.05, 0.17, 2.5, 3.9 + Math.PI, false);
+      x.moveTo(-0.1, -0.15);
+      x.lineTo(0.12, 0.12);
+      x.moveTo(0.1, -0.15);
+      x.lineTo(-0.12, 0.12);
+    }),
+  hammer: (s) => {
+    s.kasten(FARBE.stamm, -0.05, -0.3, 0.1, 0.5, 0.03);
+    s.kasten(0x6d7380, -0.25, 0.12, 0.5, 0.2, 0.05);
+  },
+  giesskanne: (s) => {
+    s.kasten(0x3b8f8a, -0.17, -0.22, 0.34, 0.36, 0.05);
+    s.eck(0x3b8f8a, [0.15, -0.12], [0.36, 0.18], [0.42, 0.12], [0.15, -0.2]);
+    s.strich(0x3b8f8a, 0.05, (x) => x.arc(-0.17, -0.02, 0.13, 1.4, 4.9));
+  },
+  apfel: (s) => {
+    s.ei(FARBE.rot, -0.08, -0.02, 0.18, 0.21);
+    s.ei(FARBE.rot, 0.08, -0.02, 0.18, 0.21);
+    s.ei(FARBE.wald, 0.1, 0.26, 0.1, 0.05, 0.4);
+  },
+};
+/** Ein Haus mit Markise und einem Bild darüber, das zeigt, was es hier gibt. */
+export const laden = (zeichen, wand, streifen) => {
+  const b = bild('laden-' + zeichen, [-1.9, 0, 1.9, 3.7], (s) => {
+    s.kasten(wand, -1.6, 0, 3.2, 2.9, 0.05);
+    s.eck(dunkler(wand, 0.7), [-1.85, 2.75], [-1.5, 3.25], [1.5, 3.25], [1.85, 2.75]);
+    s.kasten(0x7a4e2e, -1.3, 0, 0.8, 1.45, 0.06);
+    s.kasten(0xbfe6f5, -0.2, 0.55, 1.5, 0.9, 0.05);
+    s.kasten(0x9a6a43, -0.3, 0.4, 1.7, 0.18, 0.04);
+    for (let i = 0; i < 8; i++)
+      s.eck(
+        i % 2 ? 0xffffff : streifen,
+        [-1.6 + i * 0.4, 2.15],
+        [-1.2 + i * 0.4, 2.15],
+        [-1.25 + i * 0.425, 1.55],
+        [-1.7 + i * 0.425, 1.55],
+      );
+    s.ei(0xfffaf0, 0, 3.05, 0.6);
+    s.x.save();
+    s.x.translate(0, 3.05);
+    LADEN[zeichen](s);
+    s.x.restore();
+  });
+  return schatten(gibtFrei(papier(b), b, 1.9, 4), 2, 0.9, { mitte: 0.1 });
+};
+
+/** Was an den neuen Orten nach jeder Hilfe dazukommt. */
+export const zaun = () =>
+  schatten(
+    papier(
+      bild('zaun', [-0.8, 0, 0.8, 1.05], (s) => {
+        s.kasten(0xe8d3ae, -0.8, 0.28, 1.6, 0.12, 0.03);
+        s.kasten(0xe8d3ae, -0.8, 0.64, 1.6, 0.12, 0.03);
+        for (const a of [-0.62, -0.2, 0.22, 0.64]) s.eck(0xf6e6c8, [a - 0.12, 0], [a - 0.12, 0.88], [a, 1.02], [a + 0.12, 0.88], [a + 0.12, 0]); // prettier-ignore
+      }),
+    ),
+    0.8,
+    0.16,
+  );
+export const vogelhaus = () =>
+  schatten(
+    papier(
+      bild('vogelhaus', [-0.5, 0, 0.5, 2.1], (s) => {
+        s.kasten(FARBE.stamm, -0.07, 0, 0.14, 1.2, 0.03);
+        s.kasten(0xf3cf8a, -0.36, 1.1, 0.72, 0.62, 0.04);
+        s.eck(FARBE.blau, [-0.5, 1.68], [0, 2.1], [0.5, 1.68]);
+        s.ei(0x3a3346, 0, 1.42, 0.13);
+      }),
+    ),
+    0.4,
+    0.18,
+  );
+export const kuerbis = () => ding('kuerbis');
+export const torte = () =>
+  schatten(
+    papier(
+      bild('torte', [-0.6, 0, 0.6, 1.35], (s) => {
+        s.kasten(0x9a6a43, -0.07, 0, 0.14, 0.4, 0.02);
+        s.kasten(0xffffff, -0.6, 0.36, 1.2, 0.08, 0.04);
+        s.kasten(0xf4a6b7, -0.48, 0.44, 0.96, 0.36, 0.06);
+        s.kasten(0xfff3df, -0.33, 0.8, 0.66, 0.28, 0.06);
+        for (const a of [-0.36, -0.12, 0.12, 0.36]) s.ei(0xffffff, a, 0.8, 0.09);
+        s.ei(FARBE.rot, 0, 1.17, 0.1);
+      }),
+    ),
+    0.6,
+    0.2,
+  );
 
 /** Das Schild „ohne Apfel“: ein Küken, daneben ein durchgestrichener Apfel. */
 export function ohneApfel() {
@@ -1059,7 +1140,7 @@ export function ohneApfel() {
       x.lineTo(w * 0.39, h * 0.43);
       x.fill();
       maleApfel(x, w * 0.72, h * 0.55, h * 0.19);
-      x.strokeStyle = '#24405a';
+      x.strokeStyle = '#2f2a3a';
       x.lineWidth = h * 0.08;
       x.beginPath();
       x.moveTo(w * 0.55, h * 0.85);
@@ -1076,3 +1157,84 @@ export function ohneApfel() {
 }
 
 // ---- Für die Hauptinsel ----
+
+export const bank = () =>
+  schatten(
+    papier(
+      bild('bank', [-0.85, 0, 0.85, 1], (s) => {
+        for (const a of [-0.7, 0.58]) s.kasten(0x6d7380, a, 0, 0.12, 0.9, 0.03);
+        for (const y of [0.34, 0.6, 0.8]) s.kasten(0xc99560, -0.85, y, 1.7, 0.15, 0.05);
+      }), // prettier-ignore
+    ),
+    0.85,
+    0.2,
+  );
+export const laterne = () =>
+  schatten(
+    papier(
+      bild('laterne', [-0.4, 0, 0.4, 2.2], (s) => {
+        s.kasten(0x3a3f52, -0.06, 0, 0.12, 1.5, 0.03);
+        s.kasten(0x3a3f52, -0.2, 0, 0.4, 0.12, 0.04);
+        s.eck(0xffe58a, [-0.18, 1.45], [0.18, 1.45], [0.27, 1.95], [-0.27, 1.95]);
+        s.eck(0x3a3f52, [-0.34, 1.95], [0.34, 1.95], [0, 2.2]);
+      }), // prettier-ignore
+    ),
+    0.35,
+    0.16,
+  );
+export const fahne = () =>
+  schatten(
+    papier(
+      bild('fahne', [-0.2, 0, 1.15, 2.4], (s) => {
+        s.kasten(0xe8d3ae, -0.05, 0, 0.1, 2.35, 0.04);
+        s.pfad(FARBE.gelb, (x) => {
+          x.moveTo(0.05, 2.25);
+          x.quadraticCurveTo(0.4, 2.42, 0.65, 2.2);
+          x.quadraticCurveTo(0.9, 2.05, 1.12, 2.2);
+          x.lineTo(1.12, 1.55);
+          x.quadraticCurveTo(0.9, 1.4, 0.65, 1.55);
+          x.quadraticCurveTo(0.4, 1.75, 0.05, 1.6);
+        });
+        s.ei(FARBE.rot, 0.55, 1.9, 0.17);
+      }), // prettier-ignore
+    ),
+    0.35,
+    0.16,
+  );
+export const zelt = () =>
+  schatten(
+    papier(
+      bild('zelt', [-1.25, 0, 1.25, 1.75], (s) => {
+        s.eck(0xf2892e, [-1.2, 0], [0, 1.65], [1.2, 0]);
+        s.eck(0xffc67d, [-0.8, 0], [0, 1.65], [-0.4, 0]);
+        s.eck(0xffc67d, [0.8, 0], [0, 1.65], [0.4, 0]);
+        s.eck(0x5a3216, [-0.32, 0], [0, 1.0], [0.32, 0]);
+      }), // prettier-ignore
+    ),
+    1.2,
+    0.4,
+  );
+export const windrad = () => {
+  const rad = papier(
+    bild('windradfluegel', [-0.75, -0.75, 0.75, 0.75], (s) => {
+      [FARBE.rot, FARBE.gelb, FARBE.blau, 0xffffff].forEach((f, i) => {
+        const a = (i * Math.PI) / 2;
+        const d = (r, w) => [Math.cos(a + w) * r, Math.sin(a + w) * r];
+        s.eck(f, [0, 0], d(0.7, 0), d(0.5, 0.75));
+      });
+      s.ei(T, 0, 0, 0.09);
+    }), // prettier-ignore
+  );
+  rad.position.set(0, 1.65, 0.06);
+  const g = papier(
+    bild('windradstab', [-0.08, 0, 0.08, 1.7], (s) => s.kasten(0xe8d3ae, -0.06, 0, 0.12, 1.68, 0.03)),
+    rad,
+  );
+  schatten(g, 0.35, 0.16);
+  g.userData.rad = rad;
+  return g;
+};
+export function dreheWindrad(g) {
+  const von = g.userData.rad.rotation.z;
+  return ablauf.lauf(1.8, (k) => (g.userData.rad.rotation.z = von - k * Math.PI * 6));
+}

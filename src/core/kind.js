@@ -72,20 +72,6 @@ export class Kind {
   }
 
   /**
-   * Alles, was an irgendeinem Ort der Welt warten kann: [{ skill, kann, oben }]. `kann` heißt, das
-   * Kind ist vermutlich so weit. Das andere kommt nur, wenn sonst überall dasselbe stünde. `oben`: Die höchste
-   * Stufe ist schon geschafft.
-   */
-  moeglich() {
-    const offen = this.vorwissen ? null : openSkills(this.skills, this.learner);
-    const kann = (id) =>
-      this.vorwissen ? this.vorwissen.likely(id) : this.learner.skills[id].attempts > 0 || offen.includes(id);
-    return Object.keys(this.skills)
-      .filter((id) => this.playable(id) && this.#dran(id))
-      .map((skill) => ({ skill, kann: Boolean(kann(skill)), oben: Boolean(this.leiter.stand[skill]?.oben) }));
-  }
-
-  /**
    * Was an einem Ort mit mehreren Fähigkeiten drankommt, wenn sich dort gerade nichts regt: eine, die schon
    * offen oder gelernt ist, und davon die, die am längsten nicht dran war. Ist noch keine offen, die leichteste.
    * Steigt das Kind hier gerade schnell, geht es damit weiter.

@@ -16,7 +16,7 @@ function gleis(g, x) {
   const lok = quer(F.lok());
   lok.position.set(x, 0, -0.8);
   g.add(lok);
-  return { lok };
+  return { lok, regt: (t) => (lok.position.y = Math.abs(Math.sin(t * 6)) * 0.16) };
 }
 function zahlWagen(zahl, punkte) {
   const t = F.tafel((x, w, h) => F.maleZahl(x, w, h, punkte ? { n: zahl, look: 'wuerfel' } : { zahl }), {
@@ -69,7 +69,10 @@ const zahlenzug = {
 /** Das Depot: Züge aus Zahlen, vorwärts und rückwärts. */
 export const depot = {
   id: 'depot',
+  waechst: 'number-sequence',
+  platz: V(28.5, 0, -6),
   breite: 5.1,
+  zeichen: '🚂',
   baue(g) {
     const da = gleis(g, -4.5);
     return { ...da, weicht: [da.lok] };
@@ -133,10 +136,16 @@ export const depot = {
 /** Der Bahnsteig: der wievielte Wagen, welches Fach, wie spät, was zuerst. */
 export const bahnsteig = {
   id: 'bahnsteig',
+  waechst: 'ordinal',
+  platz: V(28.5, 0, 6.5),
   breite: 4.7,
+  zeichen: '🎫',
   baue(g) {
     const da = gleis(g, -3.9);
-    return { ...da, weicht: [da.lok] };
+    const haus = F.haus(0xf6d6c2, 0x3b7dd8);
+    haus.position.set(3.4, 0, -4);
+    g.add(haus);
+    return { ...da, haus, weicht: [da.lok] };
   },
   spiele: {
     ordinal: {
@@ -148,7 +157,7 @@ export const bahnsteig = {
         lok.position.x = links ? -lx : lx;
         lok.rotation.y = links ? -Math.PI / 2 : Math.PI / 2;
         const xs = reihe(a.wagons, abstand).map((x) => x + (links ? 0.4 : -0.4));
-        const gast = F.tier('mouse');
+        const gast = F.figur({ fell: 0xb0703c, bauch: 0xe9c9a0, kleid: FARBE.gelb, ohren: 'spitz' });
         gast.scale.setScalar(0.85);
         return baueBuehne(g, a, {
           teile: [{ obj: gast, heim: V(0, 0, 2.2) }],

@@ -1,3 +1,4 @@
+import * as F from '../formen.js';
 import * as D from '../dinge.js';
 import { gleite, hops } from '../ablauf.js';
 import { ton } from '../ton.js';
@@ -10,9 +11,17 @@ const welle = async (dinge) => {
 
 export const garten = {
   id: 'garten',
+  waechst: 'garten',
+  platz: V(11.5, 0, 24),
   breite: 4.7,
-  baue() {
-    return { weicht: [] };
+  zeichen: '🌷',
+  baue(g) {
+    const haus = D.laden('giesskanne', 0xcfe6c4, F.FARBE.wald);
+    haus.position.set(1.8, 0, -4.8);
+    const wirt = F.figur({ fell: 0xd9b48f, bauch: 0xfff1e0, kleid: 0x4f9d4a, ohren: 'rund' });
+    wirt.position.set(-1.4, 0, -3.4);
+    g.add(haus, wirt);
+    return { wirt, haus, weicht: [], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };
   },
   spiele: {
     pattern: {

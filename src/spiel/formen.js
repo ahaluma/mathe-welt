@@ -1,25 +1,24 @@
 import * as THREE from 'three';
-import { bild, flach, kunstbild, male, papier, richte, schatten, wendet } from './papier.js';
+import { bild, flach, male, papier, richte, schatten, gibtFrei, wendet } from './papier.js';
 
 /** Alle Figuren und Dinge, gezeichnet und ausgeschnitten. Vorne ist +z. */
 export const FARBE = {
-  rot: 0xe8435a,
-  gelb: 0xffd23f,
-  blau: 0x2f7cec,
-  wiese: 0x86d17a,
-  wald: 0x3fa564,
-  stamm: 0x8a5a3b,
-  holz: 0xc98a55,
-  wasser: 0x5cc8e8,
+  rot: 0xe4513d,
+  gelb: 0xf7c331,
+  blau: 0x3b7dd8,
+  wiese: 0x8ecb5a,
+  wald: 0x4f9d4a,
+  stamm: 0x9a6a43,
+  holz: 0xc99560,
+  wasser: 0x5bbbe0,
   weiss: 0xfffaf0,
-  tinte: 0x24405a,
-  orange: 0xff914d,
-  rosa: 0xff8fb1,
-  stein: 0x93a7b8,
-  sand: 0xf6dfa8,
-  grau: 0x9fb0bd,
+  tinte: 0x2f2a3a,
+  orange: 0xf28c28,
+  rosa: 0xf4a6b7,
+  stein: 0xb9b2a6,
+  sand: 0xecd59b,
+  grau: 0xa9a6b0,
 };
-export const SCHRIFT = 'ui-rounded, "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
 
 /**
  * Zu jeder Farbe gehört ein Muster. So lässt sich nach Farbe sortieren, auch wenn ein Kind die Farben nicht
@@ -61,6 +60,12 @@ const FOV = 26;
 export const ANSICHT = {
   fov: FOV,
   nah: Math.tan((21 * Math.PI) / 180) / Math.tan((FOV * Math.PI) / 360),
+  // Im Norden senkt sich der Blick, bis die Hügel und der Himmel zu sehen sind.
+  welt(z) {
+    const k = Math.min(1, Math.max(0, (-z - 16) / 13));
+    const a = ((34 - 13 * k) * Math.PI) / 180;
+    return [0, Math.sin(a), Math.cos(a)];
+  },
   buehne: [0, 0.62, 0.78],
   richte,
 };
@@ -74,30 +79,167 @@ export const auge = (s, x, y, r = 0.06) => {
 };
 export const gruppe = papier;
 
-/** Eine Figur mit zwei Gesichtern; gezeichnet schaut sie nach rechts. `name` wie in kunst.js. */
-function figur(name, k, breite) {
+/** Ein Gelenk: Das Bild hängt an seinem Drehpunkt. */
+const gelenk = (x, y, z, b) => {
+  const g = new THREE.Group();
+  g.add(b);
+  g.position.set(x, y, z);
+  g.userData.ruhe = { x, y, z };
+  return g;
+};
+
+/** Kind und Freund: Hampelfiguren, deren Gesicht zur Laufrichtung rutscht. */
+export function figur({ fell, bauch, kleid, ohren }) {
+  const baer = ohren === 'rund';
+  const fuchs = ohren === 'spitz' || baer; // Kopf und Gesicht sind gleich gebaut, nur Ohren und Schweif nicht
+  const wer = [fell, kleid, ohren].join('-');
+  const bein = () =>
+    bild('bein' + wer, [-0.13, -0.38, 0.17, 0.08], (s) => {
+      s.kasten(fell, -0.09, -0.34, 0.18, 0.42, 0.08);
+      s.ei(fuchs ? 0x5a3a2c : T, 0.03, -0.31, 0.14, 0.075);
+    });
+  const arm = () =>
+    bild('arm' + wer, [-0.1, -0.44, 0.1, 0.08], (s) => {
+      s.kasten(kleid, -0.085, -0.24, 0.17, 0.31, 0.085);
+      s.ei(fuchs ? 0x5a3a2c : fell, 0, -0.32, 0.085, 0.1);
+      s.kasten(kleid, -0.085, -0.25, 0.17, 0.2, 0.05);
+    });
+  const beinL = gelenk(-0.16, 0.38, -0.02, bein());
+  const beinR = gelenk(0.16, 0.38, -0.02, bein());
+  const armL = gelenk(-0.31, 0.86, 0.03, arm());
+  const armR = gelenk(0.31, 0.86, 0.03, arm());
+  const rumpf = bild('rumpf' + wer, [-0.4, 0.26, 0.4, 1], (s) => {
+    s.pfad(kleid, (x) => {
+      x.moveTo(-0.24, 0.95);
+      x.bezierCurveTo(-0.36, 0.7, -0.42, 0.45, -0.34, 0.34);
+      x.quadraticCurveTo(0, 0.22, 0.34, 0.34);
+      x.bezierCurveTo(0.42, 0.45, 0.36, 0.7, 0.24, 0.95);
+      x.closePath();
+    });
+    s.kasten(heller(kleid, 0.3), -0.15, 0.46, 0.3, 0.17, 0.05);
+    s.ei(FARBE.gelb, -0.13, 0.78, 0.035);
+    s.ei(FARBE.gelb, 0.13, 0.78, 0.035);
+  });
+  const kopfbild = bild('kopf' + wer, [-0.64, -0.42, 0.64, 0.84], (s) => {
+    if (fuchs) {
+      if (baer)
+        for (const k of [-1, 1]) {
+          s.ei(fell, k * 0.38, 0.36, 0.17);
+          s.ei(bauch, k * 0.38, 0.36, 0.09);
+        }
+      else
+        for (const k of [-1, 1]) {
+          s.eck(fell, [k * 0.46, 0.12], [k * 0.4, 0.78], [k * 0.05, 0.38]);
+          s.eck(0x5a3a2c, [k * 0.385, 0.42], [k * 0.385, 0.68], [k * 0.21, 0.45]);
+        }
+      s.pfad(fell, (x) => {
+        x.moveTo(0, 0.44);
+        x.bezierCurveTo(0.4, 0.46, 0.6, 0.15, 0.55, -0.08);
+        x.bezierCurveTo(0.4, -0.32, 0.18, -0.4, 0, -0.4);
+        x.bezierCurveTo(-0.18, -0.4, -0.4, -0.32, -0.55, -0.08);
+        x.bezierCurveTo(-0.6, 0.15, -0.4, 0.46, 0, 0.44);
+      });
+    } else {
+      for (const k of [-1, 1]) s.ei(fell, k * 0.5, 0.0, 0.14, 0.09, -k * 0.5);
+      for (let i = 0; i < 11; i++) {
+        const a = (i / 11) * Math.PI * 2 + 0.3;
+        s.ei(FARBE.weiss, Math.cos(a) * 0.32, 0.12 + Math.sin(a) * 0.32, 0.19);
+      }
+      s.ei(FARBE.weiss, 0, 0.14, 0.38);
+      s.strich(0xe6dccb, 0.025, (x) => {
+        for (const [a, b] of [[-0.25, 0.35], [0.05, 0.45], [0.27, 0.25]]) {
+          x.moveTo(a + 0.08, b);
+          x.arc(a, b, 0.08, 0, 4);
+        }
+      }); // prettier-ignore
+    }
+  });
+  const gesicht = bild(
+    'gesicht' + wer,
+    [-0.42, -0.4, 0.42, 0.28],
+    (s) => {
+      if (fuchs)
+        for (const k of [-1, 1])
+          s.pfad(bauch, (x) => {
+            x.moveTo(0, 0.0);
+            x.bezierCurveTo(k * 0.12, 0.08, k * 0.36, 0.05, k * 0.4, -0.06);
+            x.bezierCurveTo(k * 0.3, -0.24, k * 0.14, -0.36, 0, -0.36);
+          });
+      else s.ei(fell, 0, -0.07, 0.29, 0.31);
+      if (!fuchs) for (const k of [-1, 1]) s.ei(0xffffff, k * 0.13, 0.03, 0.085, 0.1);
+      auge(s, -0.17 + (fuchs ? 0 : 0.04), fuchs ? 0.09 : 0.02);
+      auge(s, 0.17 - (fuchs ? 0 : 0.04), fuchs ? 0.09 : 0.02);
+      s.ei(fuchs ? T : 0xe9a5a0, 0, -0.12, 0.07, 0.05);
+      s.strich(fuchs ? T : 0xe9c9c0, 0.022, (x) => {
+        x.moveTo(-0.09, -0.2);
+        x.quadraticCurveTo(0, -0.28, 0.09, -0.2);
+      });
+      for (const k of [-1, 1]) s.ei('rgba(240,120,120,.4)', k * (fuchs ? 0.3 : 0.2), -0.09, 0.06, 0.045);
+    },
+    { rand: 0, z: 0.02 },
+  );
+  const kopf = gelenk(0, 1.26, 0.05, kopfbild);
+  kopf.add(gesicht);
   const koerper = new THREE.Group();
-  const g = schatten(papier(koerper), breite, breite * 0.45);
-  g.userData = { koerper, k };
-  kleide(g, name);
+  koerper.add(beinL, beinR, rumpf, armL, armR, kopf);
+  let schweif = null;
+  if (fuchs && !baer) {
+    schweif = gelenk(
+      0,
+      0.45,
+      -0.06,
+      bild('schweif' + wer, [-0.05, -0.15, 0.85, 0.75], (s) => {
+        s.pfad(fell, (x) => {
+          x.moveTo(0, 0.08);
+          x.bezierCurveTo(0.35, -0.25, 0.85, 0.05, 0.72, 0.7);
+          x.bezierCurveTo(0.5, 0.6, 0.35, 0.4, 0, 0.08);
+        });
+        s.pfad(bauch, (x) => {
+          x.moveTo(0.72, 0.7);
+          x.bezierCurveTo(0.79, 0.52, 0.78, 0.4, 0.75, 0.3);
+          x.quadraticCurveTo(0.6, 0.42, 0.48, 0.5);
+          x.quadraticCurveTo(0.6, 0.65, 0.72, 0.7);
+        });
+      }),
+    );
+    koerper.add(schweif);
+  }
+  const g = schatten(papier(koerper), 0.55, 0.32);
+  g.userData = { koerper, beinL, beinR, armL, armR, kopf, takt: 0 };
+  let seite = -1;
+  g.beimDrehen = (w) => {
+    const x = Math.sin(w);
+    const z = Math.cos(w);
+    gesicht.visible = z > -0.55;
+    gesicht.position.x = x * 0.17;
+    gesicht.scale.x = 1 - Math.abs(x) * 0.18;
+    if (Math.abs(x) > 0.15) seite = -Math.sign(x);
+    for (const b of [beinL, beinR]) b.scale.x = -seite;
+    if (!schweif) return;
+    schweif.scale.x = seite;
+    schweif.position.x = seite * 0.12;
+    schweif.position.z = z < -0.55 ? 0.08 : -0.06;
+  };
   return g;
 }
-/** Gibt einer Figur neue Bilder, etwa dem Fuchs mit einer Mütze. */
-export function kleide(g, name) {
-  const { koerper, k } = g.userData;
-  const gesichter = { smile: kunstbild(name + '-smile', k), joy: kunstbild(name + '-joy', k) };
-  koerper.clear().add(gesichter.smile, gesichter.joy);
-  g.userData.gesichter = gesichter;
-  freut(g, false);
-}
-export const tier = (name) => figur(name, 0.0112, 0.62);
 
-/** Lachen oder lächeln. */
-export function freut(fig, an) {
-  const { gesichter } = fig.userData;
-  if (!gesichter) return;
-  gesichter.joy.visible = an;
-  gesichter.smile.visible = !an;
+/** Lässt Beine und Arme schwingen; `tempo` 0 heißt stehen. */
+export function gehBewegung(fig, dt, tempo) {
+  const u = fig.userData;
+  const geht = tempo > 0.1;
+  u.takt += dt * (geht ? 11 : 2.2);
+  const s = geht ? Math.sin(u.takt) : 0;
+  const quer = Math.abs(Math.sin(fig.rotation.y));
+  u.beinL.rotation.z = s * 0.7 * quer;
+  u.beinR.rotation.z = -s * 0.7 * quer;
+  // Von vorn und hinten gesehen heben sich die Füße abwechselnd.
+  u.beinL.position.y = u.beinL.userData.ruhe.y + Math.max(0, s) * 0.13 * (1 - quer);
+  u.beinR.position.y = u.beinR.userData.ruhe.y + Math.max(0, -s) * 0.13 * (1 - quer);
+  u.armL.rotation.z = -0.35 - s * 0.5;
+  u.armR.rotation.z = 0.35 - s * 0.5;
+  u.kopf.rotation.z = geht ? s * 0.05 : Math.sin(u.takt * 0.5) * 0.02;
+  u.koerper.position.y = geht ? Math.abs(s) * 0.09 : 0;
+  u.koerper.scale.y = geht ? 1 : 1 + Math.sin(u.takt) * 0.012;
 }
 
 export function ente(klein = false) {
@@ -194,12 +336,12 @@ export const ei = () =>
       bild('ei', [-0.23, 0, 0.23, 0.58], (s) => {
         s.pfad(0xffe3bd, eiform);
         for (const [a, b] of [[-0.08, 0.38], [0.09, 0.28], [-0.04, 0.17], [0.05, 0.46]]) s.ei(0xe3b98a, a, b, 0.022); // prettier-ignore
-      }, { kontur: K }), // prettier-ignore
+      }, { ton: 0.22, kontur: K }), // prettier-ignore
     ),
     0.26,
     0.15,
   );
-export const leeresEi = () => papier(bild('leeres-ei', [-0.23, 0, 0.23, 0.58], (s) => s.pfad('rgba(255,255,255,.75)', eiform), { kontur: K })); // prettier-ignore
+export const leeresEi = () => papier(bild('leeres-ei', [-0.23, 0, 0.23, 0.58], (s) => s.pfad('rgba(255,255,255,.75)', eiform), { rand: 0.02, kontur: K })); // prettier-ignore
 
 export const apfel = () =>
   papier(
@@ -321,7 +463,7 @@ export function korb() {
     });
     s.x.restore();
     s.strich(0xa97746, 0.1, (x) => x.ellipse(0, H, 0.94, 0.38, 0, 0, Math.PI, true));
-  }, { tiefe: DICK }); // prettier-ignore
+  }, { tiefe: DICK, rand: 0 }); // prettier-ignore
   return schatten(papier(hinten, vorn), 1.25, 0.95);
 }
 
@@ -344,7 +486,7 @@ export function nest() {
   const vorn = bild('nest-vorn', [-1.5, -0.72, 1.5, 0.3], (s) => {
     s.strich(0xb98a4e, 0.3, (x) => x.ellipse(0, 0.2, 1.26, 0.7, 0, 0.05, Math.PI - 0.05, true));
     halme(s, 34, false);
-  }, { tiefe: DICK }); // prettier-ignore
+  }, { rand: 0, tiefe: DICK }); // prettier-ignore
   return schatten(papier(hinten, vorn), 1.6, 1.25);
 }
 
@@ -357,7 +499,7 @@ export function floss() {
         const y = -0.97 + i * 0.39;
         s.kasten(i % 2 ? 0xb98050 : FARBE.holz, -1.55, y, 3.1, 0.37, 0.17);
         s.ei(0xe6c293, 1.42, y + 0.185, 0.07, 0.13);
-        s.strich(0x8a5a3b, 0.02, (x) => {
+        s.strich(0x9a6a43, 0.02, (x) => {
           x.moveTo(-1.1 + i * 0.2, y + 0.22);
           x.lineTo(0.3 + i * 0.15, y + 0.22);
         });
@@ -425,16 +567,16 @@ function fahrzeug(seite, stirn) {
 
 export function lok() {
   const seite = bild('lok-seite', [-0.78, 0, 0.86, 1.62], (s) => {
-    s.kasten(0xb8323a, -0.72, 0.24, 1.5, 0.16, 0.04);
+    s.kasten(0x8f2d20, -0.72, 0.24, 1.5, 0.16, 0.04);
     s.kasten(FARBE.rot, -0.3, 0.36, 1, 0.56, 0.2);
     s.kasten(FARBE.rot, -0.68, 0.36, 0.66, 0.92, 0.06);
-    s.kasten(0x7fd0ee, -0.55, 0.78, 0.4, 0.34, 0.06);
-    s.kasten(0xb8323a, -0.77, 1.24, 0.84, 0.14, 0.06);
+    s.kasten(0xcfe9f5, -0.55, 0.78, 0.4, 0.34, 0.06);
+    s.kasten(0x8f2d20, -0.77, 1.24, 0.84, 0.14, 0.06);
     s.eck(T, [0.36, 0.9], [0.32, 1.34], [0.62, 1.34], [0.58, 0.9]);
     s.kasten(FARBE.gelb, 0.27, 1.3, 0.4, 0.12, 0.05);
     s.kasten(FARBE.gelb, 0.12, 0.38, 0.07, 0.52, 0.02);
     s.ei(FARBE.gelb, 0.72, 0.68, 0.11);
-    s.eck(0xb8323a, [0.7, 0.3], [0.86, 0.06], [0.6, 0.06]);
+    s.eck(0x8f2d20, [0.7, 0.3], [0.86, 0.06], [0.6, 0.06]);
     rad(s, -0.42, 0.24);
     rad(s, 0.1);
     rad(s, 0.48);
@@ -442,9 +584,9 @@ export function lok() {
   const stirn = bild('lok-stirn', [-0.52, 0, 0.52, 1.46], (s) => {
     for (const a of [-0.4, 0.22]) s.kasten(T, a, 0, 0.18, 0.34, 0.05);
     s.kasten(FARBE.rot, -0.42, 0.24, 0.84, 1.02, 0.08);
-    s.kasten(0xb8323a, -0.5, 1.22, 1, 0.14, 0.06);
-    s.kasten(0x7fd0ee, -0.3, 0.76, 0.6, 0.34, 0.06);
-    s.kasten(0xb8323a, -0.46, 0.2, 0.92, 0.14, 0.04);
+    s.kasten(0x8f2d20, -0.5, 1.22, 1, 0.14, 0.06);
+    s.kasten(0xcfe9f5, -0.3, 0.76, 0.6, 0.34, 0.06);
+    s.kasten(0x8f2d20, -0.46, 0.2, 0.92, 0.14, 0.04);
     s.ei(FARBE.gelb, -0.26, 0.5, 0.08);
     s.ei(FARBE.gelb, 0.26, 0.5, 0.08);
   });
@@ -474,7 +616,7 @@ export const geist = () =>
       s.kasten('rgba(255,255,255,.7)', -0.56, 0.1, 1.12, 0.84, 0.1);
       s.x.setLineDash([0.13, 0.11]);
       s.strich(T, 0.055, (x) => x.roundRect(-0.53, 0.13, 1.06, 0.78, 0.1));
-    }, { z: -0.15 }), // prettier-ignore
+    }, { rand: 0, z: -0.15, ton: 0 }), // prettier-ignore
   );
 
 /** Ein gerades Gleis von links nach rechts. */
@@ -487,8 +629,168 @@ export function schienen() {
   return m;
 }
 
-/** Ein Ding aus Fuchsinseln, das auf dem Boden steht. */
-export const sache = (name, breite, k = 0.019) => schatten(papier(kunstbild(name, k)), breite, breite * 0.35);
+/** `laub`: Farbe der Krone, helle Tupfen, Striche. */
+export function baum(apfel = false, laub = [FARBE.wald, 0x67b558, 0x3f8540]) {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('krone' + apfel + laub[0], [-1.4, -1.1, 1.4, 1.5], (s) => {
+      for (const [x, y, r] of [[-0.75, -0.25, 0.6], [0.75, -0.25, 0.6], [0, -0.35, 0.7], [-0.5, 0.45, 0.68], [0.5, 0.45, 0.68], [0, 0.8, 0.62], [0, 0.1, 0.8]]) s.ei(laub[0], x, y, r); // prettier-ignore
+      for (const [x, y, r] of [[-0.55, 0.62, 0.4], [0.1, 0.95, 0.38], [-0.8, -0.05, 0.3]]) s.ei(laub[1], x, y, r); // prettier-ignore
+      s.strich(laub[2], 0.045, (x) => {
+        for (const [a, b] of [[0.35, 0.3], [-0.2, 0.15], [0.7, -0.2], [-0.5, -0.45], [0.15, -0.5]]) {
+          x.moveTo(a - 0.14, b);
+          x.quadraticCurveTo(a, b - 0.13, a + 0.14, b);
+        }
+      }); // prettier-ignore
+      if (apfel)
+        for (const [x, y] of [[0.5, 0.6], [-0.3, 0.45], [0.1, -0.1], [-0.85, -0.25], [0.8, -0.35]]) {
+          s.ei(FARBE.rot, x, y, 0.14);
+          s.ei(0xf7a08f, x - 0.05, y + 0.05, 0.035);
+        } // prettier-ignore
+    }), // prettier-ignore
+  );
+  krone.position.set(0, 2.15, 0.05);
+  const g = papier(
+    bild('stamm', [-0.34, 0, 0.34, 1.6], (s) => {
+      s.pfad(FARBE.stamm, (x) => {
+        x.moveTo(-0.32, 0);
+        x.quadraticCurveTo(-0.14, 0.3, -0.16, 1.6);
+        x.lineTo(0.16, 1.6);
+        x.quadraticCurveTo(0.14, 0.3, 0.32, 0);
+      });
+      s.strich(dunkler(FARBE.stamm), 0.03, (x) => {
+        x.moveTo(0.02, 0.35);
+        x.lineTo(0.0, 0.8);
+      });
+    }),
+    krone,
+  );
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 1.9, 4.6);
+  return schatten(g, 1.3, 0.6);
+}
+
+export function tanne(schnee = false) {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('tanne' + schnee, [-1.25, 0, 1.25, 3.5], (s) => {
+      for (const [y, b, h] of [[0, 1.2, 1.5], [0.85, 0.98, 1.4], [1.7, 0.75, 1.7]]) {
+        s.eck(0x3c8a5c, [-b, y], [0, y + h], [b, y]);
+        s.eck(0x2f7450, [0.1, y], [0, y + h], [b, y]);
+        if (schnee) s.eck(0xffffff, [-b * 0.5, y + h * 0.5], [0, y + h], [b * 0.5, y + h * 0.5], [b * 0.2, y + h * 0.38], [0, y + h * 0.5], [-b * 0.2, y + h * 0.38]);
+      }
+    }, { kontur: K }), // prettier-ignore
+  );
+  krone.position.set(0, 0.6, 0.05);
+  const g = papier(
+    bild('tannenstamm', [-0.2, 0, 0.2, 0.9], (s) => s.kasten(FARBE.stamm, -0.17, 0, 0.34, 0.9, 0.04)),
+    krone,
+  );
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 1.6, 5);
+  return schatten(g, 1.1, 0.5);
+}
+
+export function kaktus() {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('kaktus', [-1, 0, 1, 2.5], (s) => {
+      const f = 0x4f9d4a;
+      s.kasten(f, -0.85, 0.85, 0.34, 0.85, 0.17);
+      s.kasten(f, -0.85, 0.75, 0.8, 0.34, 0.17);
+      s.kasten(f, 0.5, 1.05, 0.34, 0.8, 0.17);
+      s.kasten(f, 0.05, 0.95, 0.79, 0.34, 0.17);
+      s.kasten(f, -0.33, 0, 0.66, 2.25, 0.3);
+      s.strich(0x3a7c38, 0.05, (x) => {
+        for (const a of [-0.13, 0.13]) {
+          x.moveTo(a, 0.2);
+          x.lineTo(a, 1.95);
+        }
+      });
+      for (const [x, y] of [[-0.16, 2.28], [0, 2.38], [0.16, 2.28]]) s.ei(0xf06a9b, x, y, 0.12);
+    }, { kontur: K }), // prettier-ignore
+  );
+  const g = papier(krone);
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 1.1, 3.6);
+  return schatten(g, 0.7, 0.3);
+}
+
+export function palme() {
+  const krone = new THREE.Group();
+  krone.add(
+    bild('palmkrone', [-1.8, -1, 1.8, 1.1], (s) => {
+      for (const [x, y, f] of [[-1.7, -0.5, 0x3f8540], [1.7, -0.5, 0x3f8540], [-1.5, 0.45, FARBE.wald], [1.5, 0.45, FARBE.wald], [-0.5, 1.0, 0x67b558], [0.6, 1.0, 0x67b558]])
+        s.pfad(f, (c) => {
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(x * 0.5, y + 0.75, x, y);
+          c.quadraticCurveTo(x * 0.45, y + 0.15, 0, -0.1);
+        });
+      for (const [x, y] of [[-0.18, -0.2], [0.18, -0.18]]) s.ei(0x8a5a35, x, y, 0.17);
+    }, { kontur: K }), // prettier-ignore
+  );
+  krone.position.set(0.3, 2.75, 0.05);
+  const g = papier(
+    bild('palmstamm', [-0.35, 0, 0.55, 2.8], (s) => {
+      s.strich(0xb5834f, 0.3, (x) => {
+        x.moveTo(-0.1, 0.05);
+        x.quadraticCurveTo(-0.1, 1.5, 0.3, 2.7);
+      });
+      s.strich(0x8a5a35, 0.05, (x) => {
+        for (const [a, y] of [[-0.1, 0.5], [-0.07, 1], [0, 1.5], [0.12, 2]]) {
+          x.moveTo(a - 0.13, y);
+          x.lineTo(a + 0.13, y + 0.04);
+        }
+      });
+    }), // prettier-ignore
+    krone,
+  );
+  g.userData.krone = krone;
+  gibtFrei(g, krone.children[0], 2, 4.6);
+  return schatten(g, 1.2, 0.5);
+}
+
+export function schneemann() {
+  return schatten(
+    papier(
+      bild('schneemann', [-0.8, 0, 0.8, 2.3], (s) => {
+        s.ei(0xffffff, 0, 0.6, 0.62);
+        s.ei(0xffffff, 0, 1.4, 0.44);
+        s.kasten(FARBE.tinte, -0.42, 1.72, 0.84, 0.1, 0.04);
+        s.kasten(FARBE.tinte, -0.27, 1.75, 0.54, 0.48, 0.05);
+        s.kasten(FARBE.rot, -0.4, 0.98, 0.8, 0.17, 0.08);
+        for (const x of [-0.15, 0.15]) auge(s, x, 1.48, 0.055);
+        s.eck(0xf2892e, [0, 1.42], [0.36, 1.34], [0, 1.3]);
+        for (const y of [0.45, 0.72]) s.ei(FARBE.tinte, 0, y, 0.06);
+      }, { kontur: K }), // prettier-ignore
+    ),
+    0.7,
+    0.3,
+  );
+}
+
+export function pilz() {
+  return schatten(
+    papier(
+      bild('pilz', [-0.85, 0, 0.85, 1.12], (s) => {
+        s.pfad(FARBE.weiss, (x) => {
+          x.moveTo(-0.3, 0.02);
+          x.quadraticCurveTo(-0.16, 0.3, -0.2, 0.55);
+          x.lineTo(0.2, 0.55);
+          x.quadraticCurveTo(0.16, 0.3, 0.3, 0.02);
+        });
+        s.pfad(FARBE.rot, (x) => {
+          x.moveTo(-0.82, 0.48);
+          x.bezierCurveTo(-0.75, 1.3, 0.75, 1.3, 0.82, 0.48);
+          x.quadraticCurveTo(0, 0.3, -0.82, 0.48);
+        });
+        for (const [x, y, r] of [[-0.42, 0.66, 0.1], [0, 0.88, 0.13], [0.45, 0.68, 0.11], [0.08, 0.55, 0.07]]) s.ei(FARBE.weiss, x, y, r, r * 0.8); // prettier-ignore
+      }),
+    ),
+    0.8,
+    0.42,
+  );
+}
 
 export function blume(color) {
   return papier(
@@ -503,21 +805,39 @@ export function blume(color) {
         s.ei(color, Math.cos(a) * 0.12, 0.5 + Math.sin(a) * 0.12, 0.085);
       }
       s.ei(color === FARBE.gelb ? FARBE.orange : FARBE.gelb, 0, 0.5, 0.07);
-    }), // prettier-ignore
+    }, { rand: 0.03 }), // prettier-ignore
   );
 }
 
-/** Ein Dach mit runden Ecken. */
-export const dachform = (s, farbe, breite, unten, oben) => {
-  const d = (x) => {
-    x.moveTo(-breite, unten);
-    x.lineTo(0, oben);
-    x.lineTo(breite, unten);
-    x.closePath();
-  };
-  s.pfad(farbe, d);
-  s.strich(farbe, 0.24, d);
-};
+export function haus(wand = 0xfbe3b4, dach = FARBE.rot) {
+  const b = bild('haus' + wand + '-' + dach, [-1.6, 0, 1.6, 3.4], (s) => {
+    s.kasten(0xb06a4a, 0.62, 2.3, 0.32, 0.85, 0.03);
+    s.kasten(wand, -1.25, 0, 2.5, 1.95, 0.03);
+    s.eck(dach, [-1.58, 1.8], [-0.75, 3.1], [0.75, 3.1], [1.58, 1.8]);
+    s.strich(dunkler(dach), 0.04, (x) => {
+      for (let r = 0; r < 3; r++)
+        for (let i = -3 + (r % 2) * 0.5; i <= 2.6 - r * 0.4; i++) {
+          if (Math.abs(i * 0.4 + 0.2) > 1.2 - r * 0.2) continue;
+          x.moveTo(i * 0.4, 2.2 + r * 0.32);
+          x.quadraticCurveTo(i * 0.4 + 0.2, 2.02 + r * 0.32, i * 0.4 + 0.4, 2.2 + r * 0.32);
+        }
+    });
+    s.pfad(0x7a4e2e, (x) => {
+      x.moveTo(-0.32, 0);
+      x.lineTo(-0.32, 0.95);
+      x.arc(0, 0.95, 0.32, Math.PI, 0, true);
+      x.lineTo(0.32, 0);
+    });
+    s.ei(FARBE.gelb, 0.18, 0.6, 0.045);
+    for (const k of [-0.82, 0.82]) {
+      s.kasten(0xffffff, k - 0.3, 0.76, 0.6, 0.64, 0.05);
+      s.kasten(0xbfe6f5, k - 0.23, 0.83, 0.46, 0.5, 0.03);
+      s.kasten(0xffffff, k - 0.025, 0.8, 0.05, 0.55, 0);
+      s.kasten(0xffffff, k - 0.25, 1.05, 0.5, 0.05, 0);
+    }
+  });
+  return schatten(gibtFrei(papier(b), b, 1.9, 4.6), 1.7, 0.8, { mitte: 0.1 });
+}
 
 /** Ein Schild mit eigenem Bild, etwa für Zahlen. */
 export function tafel(draw, { w = 1.6, h = 1.2 } = {}) {
@@ -530,7 +850,7 @@ export function tafel(draw, { w = 1.6, h = 1.2 } = {}) {
     s.x.transform(k, 0, 0, -k, -w / 2, h / 2);
     draw(s.x, w / k, 256);
     s.x.restore();
-  }, { kontur: K, px: 170 }); // prettier-ignore
+  }, { ton: 0.04, rand: 0.03, kontur: K, px: 170 }); // prettier-ignore
   const m = new THREE.Mesh(geometry, material);
   m.userData.eigen = true; // gehört nur diesem Schild und wird mit ihm freigegeben
   return m;
@@ -561,11 +881,11 @@ export function punkte(n, look) {
   });
 }
 
-export function maleZahl(x, w, h, { zahl = null, n = 0, look = 'reihe', farbe = '#e8435a' }) {
+export function maleZahl(x, w, h, { zahl = null, n = 0, look = 'reihe', farbe = '#e4513d' }) {
   const both = zahl != null && n > 0;
   if (zahl != null) {
-    x.fillStyle = '#24405a';
-    x.font = `bold ${both ? h * 0.62 : h * 0.8}px ${SCHRIFT}`;
+    x.fillStyle = '#2f2a3a';
+    x.font = `bold ${both ? h * 0.62 : h * 0.8}px "Trebuchet MS", "Arial Rounded MT Bold", sans-serif`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.fillText(String(zahl), w / 2, both ? h * 0.36 : h * 0.54);
