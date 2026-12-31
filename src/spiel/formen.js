@@ -809,34 +809,114 @@ export function blume(color) {
   );
 }
 
+const maleHaus = (s, wand, dach) => {
+  s.kasten(0xb06a4a, 0.62, 2.3, 0.32, 0.85, 0.03);
+  s.kasten(wand, -1.25, 0, 2.5, 1.95, 0.03);
+  s.eck(dach, [-1.58, 1.8], [-0.75, 3.1], [0.75, 3.1], [1.58, 1.8]);
+  s.strich(dunkler(dach), 0.04, (x) => {
+    for (let r = 0; r < 3; r++)
+      for (let i = -3 + (r % 2) * 0.5; i <= 2.6 - r * 0.4; i++) {
+        if (Math.abs(i * 0.4 + 0.2) > 1.2 - r * 0.2) continue;
+        x.moveTo(i * 0.4, 2.2 + r * 0.32);
+        x.quadraticCurveTo(i * 0.4 + 0.2, 2.02 + r * 0.32, i * 0.4 + 0.4, 2.2 + r * 0.32);
+      }
+  });
+  s.pfad(0x7a4e2e, (x) => {
+    x.moveTo(-0.32, 0);
+    x.lineTo(-0.32, 0.95);
+    x.arc(0, 0.95, 0.32, Math.PI, 0, true);
+    x.lineTo(0.32, 0);
+  });
+  s.ei(FARBE.gelb, 0.18, 0.6, 0.045);
+  for (const k of [-0.82, 0.82]) {
+    s.kasten(0xffffff, k - 0.3, 0.76, 0.6, 0.64, 0.05);
+    s.kasten(0xbfe6f5, k - 0.23, 0.83, 0.46, 0.5, 0.03);
+    s.kasten(0xffffff, k - 0.025, 0.8, 0.05, 0.55, 0);
+    s.kasten(0xffffff, k - 0.25, 1.05, 0.5, 0.05, 0);
+  }
+};
+
 export function haus(wand = 0xfbe3b4, dach = FARBE.rot) {
-  const b = bild('haus' + wand + '-' + dach, [-1.6, 0, 1.6, 3.4], (s) => {
-    s.kasten(0xb06a4a, 0.62, 2.3, 0.32, 0.85, 0.03);
-    s.kasten(wand, -1.25, 0, 2.5, 1.95, 0.03);
-    s.eck(dach, [-1.58, 1.8], [-0.75, 3.1], [0.75, 3.1], [1.58, 1.8]);
-    s.strich(dunkler(dach), 0.04, (x) => {
-      for (let r = 0; r < 3; r++)
-        for (let i = -3 + (r % 2) * 0.5; i <= 2.6 - r * 0.4; i++) {
-          if (Math.abs(i * 0.4 + 0.2) > 1.2 - r * 0.2) continue;
-          x.moveTo(i * 0.4, 2.2 + r * 0.32);
-          x.quadraticCurveTo(i * 0.4 + 0.2, 2.02 + r * 0.32, i * 0.4 + 0.4, 2.2 + r * 0.32);
-        }
-    });
-    s.pfad(0x7a4e2e, (x) => {
-      x.moveTo(-0.32, 0);
-      x.lineTo(-0.32, 0.95);
-      x.arc(0, 0.95, 0.32, Math.PI, 0, true);
-      x.lineTo(0.32, 0);
-    });
-    s.ei(FARBE.gelb, 0.18, 0.6, 0.045);
-    for (const k of [-0.82, 0.82]) {
-      s.kasten(0xffffff, k - 0.3, 0.76, 0.6, 0.64, 0.05);
-      s.kasten(0xbfe6f5, k - 0.23, 0.83, 0.46, 0.5, 0.03);
-      s.kasten(0xffffff, k - 0.025, 0.8, 0.05, 0.55, 0);
-      s.kasten(0xffffff, k - 0.25, 1.05, 0.5, 0.05, 0);
+  const b = bild('haus' + wand + '-' + dach, [-1.6, 0, 1.6, 3.4], (s) => maleHaus(s, wand, dach));
+  return schatten(gibtFrei(papier(b), b, 1.9, 4.6), 1.7, 0.8, { mitte: 0.1 });
+}
+
+/** Das Haus des Fuchses auf der Heimatinsel: Blumenkästen, Anbau, Turm und zuletzt Fahne, Stern und Lichter. */
+export const HEIMBREITE = [1.5, 1.9, 2.7, 3, 3];
+export function heimhaus(stufe) {
+  const [wand, dach] = [0xfff1c9, 0xf08a3c];
+  const b = bild('heimhaus' + stufe, [-3.1, 0, 3.1, 5.4], (s) => {
+    const fenster = (x, y, w = 0.5) => {
+      s.kasten(0xffffff, x - w / 2 - 0.06, y - 0.06, w + 0.12, w + 0.16, 0.05);
+      s.kasten(0xbfe6f5, x - w / 2, y, w, w + 0.04, 0.03);
+      s.kasten(0xffffff, x - 0.025, y, 0.05, w + 0.04, 0);
+    };
+    const kasten = (x, y) => {
+      s.kasten(0x8a5a35, x - 0.34, y - 0.16, 0.68, 0.16, 0.04);
+      [-0.22, 0, 0.22].forEach((d, i) => {
+        s.ei(0x4f9d4a, x + d, y + 0.02, 0.11, 0.08);
+        s.ei([FARBE.rot, 0xffffff, FARBE.gelb][i], x + d, y + 0.08, 0.075);
+      });
+    };
+    if (stufe >= 2) {
+      s.kasten(heller(wand, 0.4), -2.75, 0, 1.7, 1.45, 0.03);
+      s.eck(0x3b7dd8, [-3, 1.32], [-2.5, 2.2], [-1, 2.2], [-1, 1.32]);
+      fenster(-2.02, 0.6);
+      kasten(-2.02, 0.5);
+    }
+    if (stufe >= 3) {
+      s.kasten(dunkler(wand, 0.93), 1.05, 0, 1.5, 3.3, 0.03);
+      s.eck(FARBE.rot, [0.8, 3.15], [1.8, 4.6], [2.8, 3.15]);
+      fenster(1.86, 2.2);
+      fenster(1.9, 0.7);
+      kasten(1.86, 2.1);
+    }
+    maleHaus(s, wand, dach);
+    if (stufe >= 1) for (const x of [-0.82, 0.82]) kasten(x, 0.74);
+    if (stufe === 1)
+      for (const x of [-1.55, 1.55]) {
+        s.ei(0x4f9d4a, x, 0.32, 0.36, 0.34);
+        [[-0.12, 0.42], [0.14, 0.3], [0, 0.56]].forEach(([d, y]) => s.ei(FARBE.rot, x + d, y, 0.07)); // prettier-ignore
+      }
+    if (stufe >= 4) {
+      s.strich(T, 0.05, (x) => {
+        x.moveTo(1.8, 4.55);
+        x.lineTo(1.8, 5.3);
+      });
+      s.eck(FARBE.gelb, [1.83, 5.28], [2.6, 5.07], [1.83, 4.85]);
+      stern(s, 0, 2.45, 0.34);
+      s.strich(T, 0.03, (x) => {
+        x.moveTo(-2.9, 1.3);
+        x.quadraticCurveTo(-2, 0.95, -1.2, 1.72);
+        x.quadraticCurveTo(0, 1.35, 1.2, 1.72);
+      });
+      for (const [i, [x, y]] of [
+        [-2.6, 1.17],
+        [-2.1, 1.14],
+        [-1.6, 1.33],
+        [-0.8, 1.6],
+        [-0.25, 1.52],
+        [0.35, 1.53],
+        [0.9, 1.63],
+      ].entries())
+        // prettier-ignore
+        s.ei([FARBE.gelb, FARBE.rot, 0xffffff][i % 3], x, y - 0.05, 0.085);
     }
   });
-  return schatten(gibtFrei(papier(b), b, 1.9, 4.6), 1.7, 0.8, { mitte: 0.1 });
+  const breit = HEIMBREITE[stufe];
+  return schatten(gibtFrei(papier(b), b, breit, 4.6), breit * 1.05, 0.8, { mitte: 0.1 });
+}
+
+/** Ein gemalter goldener Stern mit dunklem Rand. */
+export function stern(s, mx, my, r) {
+  const zacken = (k) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const a = Math.PI / 2 + (i * Math.PI) / 5;
+      const q = (i % 2 ? 0.48 : 1) * k;
+      return [mx + Math.cos(a) * q, my + Math.sin(a) * q];
+    });
+  s.eck(0x8a5a00, ...zacken(r * 1.22));
+  s.eck(0xffcf33, ...zacken(r));
 }
 
 /** Ein Schild mit eigenem Bild, etwa für Zahlen. */

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /**
- * Die Welt als Inseln: in der Mitte die Hauptinsel des Kindes, darum sechs Landschaften.
+ * Die Welt als Inseln: in der Mitte die Heimatinsel des Kindes, darum sechs Landschaften.
  * Jede Insel ist ein Oval: `mitte`, Halbachsen `rx` und `rz`.
  */
 export const INSELN = {
@@ -16,7 +16,7 @@ export const INSELN = {
   herbst: { mitte: V(-11.5, 0, 22.5), rx: 10, rz: 8.8 },
 };
 
-/** Brücken: zwei Inseln und wo die Brücke auf jeder ankommt. Von der Hauptinsel aus und einmal außen herum. */
+/** Brücken: zwei Inseln und wo die Brücke auf jeder ankommt. Von der Heimatinsel aus und einmal außen herum. */
 export const BRUECKEN = [
   ['heim', 'wiese', -8.2, 0, -15.4, 0],
   ['heim', 'schnee', 8.2, 0, 18.2, 0],
@@ -31,6 +31,20 @@ export const BRUECKEN = [
   ['blumen', 'herbst', 2.8, 22.5, -2.8, 22.5],
   ['herbst', 'wiese', -17.8, 17.3, -20.5, 8],
 ].map(([a, b, x1, z1, x2, z2]) => ({ inseln: [a, b], enden: [V(x1, 0, z1), V(x2, 0, z2)] }));
+
+/** Die Heimatinsel wächst in Stufen, und ihre Brücken rücken mit. Alle anderen Inseln bleiben, wie sie sind. */
+const klein = { rx: INSELN.heim.rx, rz: INSELN.heim.rz };
+const anfang = BRUECKEN.map((b) => b.enden[0].clone());
+export const HEIMSTUFEN = 5;
+export function wachseHeim(stufe) {
+  const { heim } = INSELN;
+  heim.rx = klein.rx + stufe * 0.75;
+  heim.rz = klein.rz + stufe * 0.55;
+  BRUECKEN.forEach((b, i) => {
+    if (b.inseln[0] === 'heim')
+      b.enden[0].set((anfang[i].x * heim.rx) / klein.rx, 0, (anfang[i].z * heim.rz) / klein.rz);
+  });
+}
 export const BREITE = 1.15; // halbe Breite einer Brücke
 
 const LAND = 0.955; // so weit nach außen kann man auf einer Insel gehen

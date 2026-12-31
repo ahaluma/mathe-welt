@@ -1,11 +1,14 @@
 import { Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
-import { BRUECKEN, INSELN, anLand, inselVon, mass, wegNach } from '../src/spiel/inseln.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BRUECKEN, INSELN, anLand, inselVon, mass, wachseHeim, wegNach, HEIMSTUFEN } from '../src/spiel/inseln.js';
 import { STATIONEN } from '../src/spiel/stationen.js';
 
 const namen = Object.keys(INSELN);
 
-describe('Inseln und Brücken', () => {
+describe.each(Array.from({ length: HEIMSTUFEN }, (_, i) => i))('Inseln und Brücken, Heimatinsel Stufe %i', (stufe) => {
+  beforeAll(() => wachseHeim(stufe));
+  afterAll(() => wachseHeim(0));
+
   it('jede Brücke steht mit beiden Enden auf ihren Inseln', () => {
     for (const { inseln, enden } of BRUECKEN) enden.forEach((e, i) => expect(inselVon(e)).toBe(inseln[i]));
   });
@@ -36,7 +39,7 @@ describe('Inseln und Brücken', () => {
   });
 
   it('wer ins Wasser zeigt, kommt ans Ufer; jeder Spielort hat genug Land', () => {
-    const p = anLand(new Vector3(-12, 0, 9));
+    const p = anLand(new Vector3(-14, 0, 11));
     expect(anLand(p.clone()).distanceTo(p)).toBeLessThan(0.01);
     for (const { platz, id } of STATIONEN)
       for (const [x, z] of [

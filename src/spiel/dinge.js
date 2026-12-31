@@ -1156,7 +1156,7 @@ export function ohneApfel() {
   );
 }
 
-// ---- Für die Hauptinsel ----
+// ---- Für die Heimatinsel ----
 
 export const bank = () =>
   schatten(

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import * as F from './formen.js';
 import * as D from './dinge.js';
-import { INSELN, mass } from './inseln.js';
+import { INSELN, mass, wachseHeim } from './inseln.js';
 import { hops, wackel, wachse } from './ablauf.js';
+import { bild, flach, papier } from './papier.js';
 import { ton } from './ton.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -56,15 +57,87 @@ export const DINGE = {
   zelt: { bau: D.zelt, h: 0.8 },
 };
 
-/** Die Hauptinsel: gehört dem Kind, hier stellt es auf, was es verdient hat. */
+/** So weit reicht ein Ding nach links und rechts. */
+const halb = (k) => (k === 'zelt' || k === 'lok' || k === 'wagen' || DINGE[k].h >= 1.4 ? 1.35 : 0.7);
+
+/** Baut ein Ding in seiner Güte: 1 schlicht, 2 mit Blumen und Stern, 3 auf goldenem Platz unter Lichtern. */
+export function baue(k, q = 1) {
+  const g = new THREE.Group();
+  const innen = DINGE[k].bau();
+  g.add(innen);
+  g.userData.innen = innen;
+  const b = halb(k);
+  if (q >= 2) {
+    const farben = [0xe4513d, 0xffffff, 0xf7c331, 0xb58be0];
+    [[-b - 0.1, 0.2], [b + 0.1, 0.2], [-b * 0.65, 0.5], [b * 0.65, 0.5]].forEach(([x, z], i) => {
+      const o = F.blume(farben[i]);
+      o.position.set(x, 0, z);
+      o.scale.setScalar(i < 2 ? 0.95 : 0.7);
+      g.add(o);
+    }); // prettier-ignore
+    if (q === 2) {
+      const o = papier(bild('sternstab', [-0.3, 0, 0.3, 1.5], (s) => {
+        s.kasten(0x8a5a35, -0.04, 0, 0.08, 1.1, 0.03);
+        F.stern(s, 0, 1.18, 0.22);
+      })); // prettier-ignore
+      o.position.set(b + 0.3, 0, -0.15);
+      g.add(o);
+    }
+  }
+  if (q >= 3) {
+    const [w, h] = [b + 0.5, DINGE[k].h * 1.75 + 0.75];
+    const platz = flach('goldplatz' + b, [-w - 0.1, -0.9, w + 0.1, 0.9], (s) => {
+      s.ei(0x8a5a00, 0, 0, w + 0.05, 0.85);
+      s.ei(0xffcf33, 0, 0, w, 0.8);
+      s.ei(0xfff3c4, 0, 0, w - 0.16, 0.66);
+    }, { ebene: 5, rand: 0 }); // prettier-ignore
+    const lichter = papier(bild(`lichter${b}-${h}`, [-w - 0.3, 0, w + 0.3, h + 0.35], (s) => {
+      for (const x of [-w, w]) {
+        s.kasten(0x8a5a35, x - 0.05, 0, 0.1, h, 0.03);
+        F.stern(s, x, h, 0.24);
+      }
+      const y = (t) => h - 0.1 - 0.35 * (1 - (2 * t - 1) ** 2);
+      s.strich(F.T, 0.035, (x) => {
+        for (let t = 0; t <= 1.001; t += 0.05) x[t ? 'lineTo' : 'moveTo'](-w + 2 * w * t, y(t));
+      });
+      for (let i = 1; i < 7; i++) s.ei([0xe4513d, 0xffffff, 0x3b7dd8][i % 3], -w + (2 * w * i) / 7, y(i / 7) - 0.08, 0.1);
+    })); // prettier-ignore
+    lichter.position.z = -0.45;
+    g.add(platz, lichter);
+  }
+  return g;
+}
+
+/** Die Heimatinsel: gehört dem Kind, hier stellt es auf, was in seiner Kiste liegt. Nur sie wächst. */
 export class Insel {
   constructor(scene) {
     this.scene = scene;
-    this.steht = []; // { k, obj }
-    // Hier wohnt der Fuchs.
-    this.haus = F.haus(0xfff1c9, 0xf08a3c);
+    this.steht = []; // { k, q, obj }
+    this.wird(0);
+  }
+
+  /** Die Insel in dieser Stufe, mit dem Haus des Fuchses. Was hinter dem größeren Haus stünde, rückt zur Seite. */
+  wird(stufe) {
+    this.stufe = stufe;
+    wachseHeim(stufe);
+    if (this.haus) F.weg(this.haus);
+    this.haus = F.heimhaus(stufe);
     this.haus.position.copy(HAUS);
-    scene.add(this.haus);
+    this.scene.add(this.haus);
+    this.#hervor();
+  }
+
+  /** Stünde etwas hier hinter dem Haus, wo es nicht zu sehen ist? */
+  verdeckt({ x, z }) {
+    return Math.abs(x) < F.HEIMBREITE[this.stufe] + 0.3 && z < HAUS.z + 0.3;
+  }
+
+  #hervor() {
+    for (const e of this.steht.filter((s) => this.verdeckt(s.obj.position))) {
+      this.steht.splice(this.steht.indexOf(e), 1);
+      e.obj.position.copy(this.freierPlatz(e.k, e.q));
+      this.steht.push(e);
+    }
   }
 
   /** Hält einen Punkt auf der Wiese der Insel. */
@@ -79,11 +152,11 @@ export class Insel {
   }
 
   /** Stellt ein Ding hin und gibt den Eintrag zurück. */
-  stelle(k, p, zeigen = true) {
-    const obj = DINGE[k].bau();
+  stelle(k, q, p, zeigen = true) {
+    const obj = baue(k, q);
     obj.position.copy(Insel.begehbar(p.clone()));
     this.scene.add(obj);
-    const e = { k, obj };
+    const e = { k, q, obj };
     this.steht.push(e);
     if (zeigen) wachse(obj, { dur: 0.4 });
     return e;
@@ -94,27 +167,37 @@ export class Insel {
     F.weg(e.obj);
   }
 
+  /** Steht das Ding schon da, wird es an seinem Platz schöner. */
+  verschoenere(k, q) {
+    const e = this.steht.find((s) => s.k === k);
+    if (!e) return;
+    const p = e.obj.position.clone();
+    this.nimmWeg(e);
+    this.stelle(k, q, p, false);
+  }
+
   /** Ein Platz, an dem noch nichts steht, von der Mitte nach außen; ist alles voll, der luftigste. */
-  freierPlatz(k) {
+  freierPlatz(k, q = 1) {
     // Häuser und Bäume brauchen mehr Luft, damit sie nichts verdecken.
-    const breit = (d) => (DINGE[d].h >= 1.4 ? 1.7 : 0.95);
+    const breit = (d, guete) => (halb(d) > 1 ? 1.7 : 0.95) + (guete - 1) * 0.2;
     let best = null;
     for (let i = 0; i < 90; i++) {
       const a = i * 2.4;
       const r = Math.sqrt(i / 90) * 0.88;
       const p = INSEL.mitte.clone().add(V(Math.cos(a) * r * INSEL.rx, 0, 0.8 + Math.sin(a) * r * INSEL.rz * 0.85));
       const luft = Math.min(
-        p.distanceTo(HAUS) - 1.7,
+        p.distanceTo(HAUS) - F.HEIMBREITE[this.stufe] - 0.2,
         p.distanceTo(ECKE) - 0.95,
-        ...this.steht.map((e) => e.obj.position.distanceTo(p) - breit(e.k)),
+        ...this.steht.map((e) => e.obj.position.distanceTo(p) - breit(e.k, e.q)),
       );
-      if (luft > breit(k)) return p;
+      if (luft > breit(k, q)) return p;
       if (!best || luft > best.luft) best = { p, luft };
     }
     return best.p;
   }
 
-  tippe({ k, obj }) {
+  tippe({ k, obj: { userData } }) {
+    const obj = userData.innen;
     const { tipp } = DINGE[k];
     if (tipp) tipp(obj);
     else ton.leg();
@@ -131,7 +214,8 @@ export class Insel {
     }));
   }
 
-  lade(liste) {
-    for (const { k, x, z } of liste) if (DINGE[k]) this.stelle(k, INSEL.mitte.clone().add(V(x, 0, z)), false);
+  lade(liste, kiste) {
+    for (const { k, x, z } of liste) if (DINGE[k]) this.stelle(k, kiste[k], INSEL.mitte.clone().add(V(x, 0, z)), false);
+    this.#hervor();
   }
 }
