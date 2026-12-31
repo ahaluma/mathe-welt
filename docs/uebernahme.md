@@ -20,25 +20,3 @@ freie Angebote statt eines festen Wegs.
 
 `src/core/uebernommen/` bleibt möglichst nah am Original, samt englischer Kommentare, die teils auf
 Dateien in slides&ice verweisen.
-
-## Aus Fuchsinseln
-
-Quelle: `ahaluma/fuchsinseln`, Stand `1ff1438` (30. Dezember 2026). Die Inselwelt liegt in `src/welt/`, Datei für Datei
-wie dort unter `js/`, damit sich spätere Verbesserungen leicht nachziehen lassen. Deshalb prüfen eslint und prettier diesen
-Ordner nicht. Die Tests dazu heißen `test/welt-*.test.js`.
-
-| Datei in `src/welt/` | Geändert |
-| --- | --- |
-| `tasks.js`, `next.js` | neu: starten und wählen die Aufgaben für 4 bis 6 Jahre |
-| `store.js` | Lernstand je Fähigkeit und Protokoll aus mathe-welt; eigener Schlüssel `mathe-welt.v2`; übernimmt `mathe-welt.v1` |
-| `parents.js`, `i18n.js` | nur Deutsch; Lernstand aus mathe-welt statt Alter und Einstellungen |
-| `main.js` | lädt die Bilder der Bühnen mit; kein Offline-Betrieb |
-| `world.js` | Zeichen in den Sprechblasen aus `src/spiel/zeichen.js`; die Wippe stellt eine gewöhnliche Aufgabe |
-| `shapes.js`, `sea.js`, `art.js` | gekürzt oder kleine Anpassungen, weil Aufgabendateien fehlen |
-| alle anderen | unverändert |
-
-**Nicht übernommen:** die Aufgaben (`puzzles.js`, `math.js`, `practice.js`, `forms.js`, `jungle.js`, `machines.js`, `stairs.js`,
-`obstacles.js`), weil die 39 Fähigkeiten hier feiner für 4 bis 6 Jahre abgestuft sind.
-
-**Spielstände der früheren Welt** (bis 30. Dezember 2026, sieben Inseln in 2.5D) liest `src/spiel/uebernahme.js`: Name, Sterne,
-Lernstand, Geschenke, Fahrzeuge, Haus und Tierfreunde bleiben. Was aufgestellt war, liegt in der Tasche.

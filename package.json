@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Fuchsinseln mini: offene, fast wortlose Mathe-Spielwelt für Kinder von 4 bis 6",
+  "description": "Offene, fast wortlose Mathe-Spielwelt für Kinder von 4 bis 6 (Arbeitstitel)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

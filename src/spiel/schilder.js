@@ -6,7 +6,7 @@ import { FARBE, maleMuster, maleZahl } from './formen.js';
 export function maleZug(x, w, h, { wagons, place, from, sign }) {
   const links = from === 'links';
   const lok = (cx, cy, s) => {
-    x.fillStyle = '#e8435a';
+    x.fillStyle = '#e4513d';
     const r = links ? 1 : -1;
     x.fillRect(cx - s * 0.5, cy - s * 0.1, s, s * 0.45);
     x.fillRect(cx + (r > 0 ? 0 : -s * 0.5), cy - s * 0.5, s * 0.5, s * 0.5);
@@ -14,7 +14,7 @@ export function maleZug(x, w, h, { wagons, place, from, sign }) {
     raeder(cx, cy, s);
   };
   const raeder = (cx, cy, s) => {
-    x.fillStyle = '#24405a';
+    x.fillStyle = '#2f2a3a';
     for (const d of [-0.28, 0.28]) {
       x.beginPath();
       x.arc(cx + d * s, cy + s * 0.42, s * 0.13, 0, 7);
@@ -26,15 +26,15 @@ export function maleZug(x, w, h, { wagons, place, from, sign }) {
     const at = (i) => w / 2 + (i - wagons / 2) * s * 1.12 * (links ? 1 : -1);
     lok(at(0), h * 0.6, s);
     for (let i = 1; i <= wagons; i++) {
-      x.fillStyle = '#3f8efc';
+      x.fillStyle = '#3b7dd8';
       x.fillRect(at(i) - s * 0.45, h * 0.6, s * 0.9, s * 0.35);
       raeder(at(i), h * 0.6, s);
       if (i !== place) continue;
-      x.fillStyle = '#ffd23f';
+      x.fillStyle = '#f7c331';
       x.beginPath();
       x.arc(at(i), h * 0.6 - s * 0.28, s * 0.3, 0, 7);
       x.fill();
-      x.fillStyle = '#e8435a';
+      x.fillStyle = '#e4513d';
       x.beginPath();
       x.moveTo(at(i) - s * 0.28, h * 0.12);
       x.lineTo(at(i) + s * 0.28, h * 0.12);

@@ -5,6 +5,12 @@ import { ton } from '../ton.js';
 import { V, baueBuehne, kartenwahl, nur, reihe, verdeckt, vorn, zahlenschild } from './buehne.js';
 import { zuVielZuWenig } from './wiese.js';
 
+const BAER = { fell: 0x8a5a3a, bauch: 0xe2bf98, ohren: 'rund' };
+const baer = (kleid) => {
+  const b = F.figur({ ...BAER, kleid });
+  b.scale.setScalar(0.95);
+  return b;
+};
 /** Zwei Reihen zu fünf auf dem Blech, darunter ist noch Platz für zu viele. */
 const zelle = (i, z = -0.75) => V(((i % 5) - 2) * 0.82, 0, z - 0.42 + Math.floor(i / 5) * 0.84);
 const einReihig = (i, z = -0.75) => V(((i % 5) - 2) * 0.82, 0, z + Math.floor(i / 5) * 0.7);
@@ -52,9 +58,17 @@ const freunde = {
 
 export const baeckerei = {
   id: 'baeckerei',
+  waechst: 'baeckerei',
+  platz: V(-11.5, 0, 24),
   breite: 4.6,
-  baue() {
-    return { weicht: [] };
+  zeichen: '🥨',
+  baue(g) {
+    const haus = D.laden('brezel', 0xf7dcae, F.FARBE.rot);
+    haus.position.set(1.6, 0, -4.7);
+    const wirt = F.figur({ ...BAER, kleid: 0xfffaf0 });
+    wirt.position.set(-1.4, 0, -3.3);
+    g.add(haus, wirt);
+    return { wirt, haus, weicht: [wirt], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };
   },
   spiele: {
     complete: {
@@ -86,23 +100,23 @@ export const baeckerei = {
       buehne(g, a) {
         const xs = reihe(a.targets.length, 2.7);
         const heim = vorn(a.pieces.length, 0.85, { z: 2.4 });
-        const gaeste = xs.map((_, i) => F.tier(['bear', 'bunny', 'cat'][i]));
+        const baeren = xs.map((_, i) => baer([0xe4513d, 0x3b7dd8, 0xf7c331][i]));
         return baueBuehne(g, a, {
           breite: a.targets.length > 2 ? 5.4 : 4.6,
           teile: a.pieces.map((_, i) => ({ obj: D.keks(), heim: heim[i] })),
           ziele: xs.map((x) => ({ pos: V(x, 0, -0.4), obj: D.teller(1.2), liegt: aufTeller(x, -0.4) })),
-          deko: gaeste.map((o, i) => [o, V(xs[i], 0, -1.8)]),
+          deko: baeren.map((o, i) => [o, V(xs[i], 0, -1.8)]),
           glocke: V(a.targets.length > 2 ? 4.3 : 3.4, 0, 0.6),
           async falsch(zug) {
             ton.boing();
             // Wer weniger hat als ein anderer, wackelt.
             const n = a.targets.map((t) => zug.lying(t.id).length);
-            const wenig = gaeste.filter((_, i) => n[i] < Math.max(...n));
-            await Promise.all((wenig.length ? wenig : gaeste).map((o) => wackel(o, { dur: 1, stark: 0.2 })));
+            const wenig = baeren.filter((_, i) => n[i] < Math.max(...n));
+            await Promise.all((wenig.length ? wenig : baeren).map((o) => wackel(o, { dur: 1, stark: 0.2 })));
           },
           async fertig() {
             ton.fertig();
-            await Promise.all(gaeste.map((o, i) => hops(o, { mal: 3, hoch: 0.5, delay: i * 0.1 })));
+            await Promise.all(baeren.map((o, i) => hops(o, { mal: 3, hoch: 0.5, delay: i * 0.1 })));
           },
         });
       },
@@ -110,7 +124,7 @@ export const baeckerei = {
     double: {
       buehne(g, a) {
         const xs = [-2.9, -0.1];
-        const zwillinge = xs.map(() => F.tier('bear'));
+        const zwillinge = xs.map(() => baer(0x3b7dd8));
         const kekse = xs.map((x) => Array.from({ length: a.halb }, (_, i) => [D.keks(), aufTeller(x, -0.4)(i)]));
         const pos = V(xs[1], 0, -0.3);
         const v = a.haube ? verdeckt({ haube: D.haube(2.7, 1.3), pos, zeigen: 0, immer: false }) : null;

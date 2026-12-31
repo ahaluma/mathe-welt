@@ -7,9 +7,17 @@ import { zuVielZuWenig } from './wiese.js';
 
 export const markt = {
   id: 'markt',
+  waechst: 'markt',
+  platz: V(11.5, 0, -20),
   breite: 4.6,
-  baue() {
-    return { weicht: [] };
+  zeichen: '🍎',
+  baue(g) {
+    const haus = D.laden('apfel', 0xf3c9b8, F.FARBE.gelb);
+    haus.position.set(1.8, 0, -4.7);
+    const wirt = F.figur({ fell: 0x6b5a55, bauch: 0x8a7670, kleid: 0x3b8f8a, ohren: 'schaf' });
+    wirt.position.set(-1.4, 0, -3.3);
+    g.add(haus, wirt);
+    return { wirt, haus, weicht: [wirt], regt: (t) => (wirt.position.y = Math.abs(Math.sin(t * 6)) * 0.35) };
   },
   spiele: {
     'numeral-set': {
