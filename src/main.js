@@ -1,4 +1,5 @@
 import { Spiel } from './spiel/spiel.js';
+import { sternenhimmel, zehnertafel } from './spiel/sterne.js';
 import { zeigeBeobachtung } from './spiel/beobachten.js';
 
 const $ = (id) => document.getElementById(id);
@@ -6,38 +7,53 @@ const blasen = new Map();
 
 let lage = '';
 const ui = {
-  /** Welche Knöpfe zu sehen sind; `uebrig`: so viele Dinge stecken in der Tasche. */
-  lage(daheim, zustand, uebrig) {
-    const neu = [daheim, zustand, uebrig].join();
+  /** Welche Knöpfe zu sehen sind; `uebrig`: so viele Dinge liegen in der Kiste. */
+  lage({ daheim, zustand, uebrig, sterne, weit }) {
+    const neu = [daheim, zustand, uebrig, sterne, weit].join();
     if (neu === lage) return;
     lage = neu;
     const frei = zustand === 'welt';
     $('zur-insel').hidden = !(frei && !daheim);
-    $('tasche').hidden = !(frei && daheim);
+    $('kiste').hidden = $('weit').hidden = !(frei && daheim);
+    $('weit').classList.toggle('an', weit);
+    $('weit').setAttribute('aria-label', weit ? 'Wieder nah heran' : 'Die ganze Insel ansehen');
+    $('sterne').hidden = !(frei && sterne);
+    $('sterne').querySelector('.zahl').textContent = sterne;
     $('fertig').hidden = $('ablage').hidden = zustand !== 'schmuecken';
-    for (const id of ['zur-insel', 'tasche']) {
+    for (const id of ['zur-insel', 'kiste']) {
       const z = $(id).querySelector('.zahl');
       z.textContent = uebrig;
       z.hidden = uebrig < 1;
     }
   },
-  /** Das verdiente Ding erscheint groß und fliegt in den Knopf zur Insel. */
-  geschenk(bild) {
+  /** Die Zehnertafel mit dem neuen Stern; null räumt sie weg. */
+  stern(n) {
+    $('tafel').hidden = !n;
+    if (n) $('tafel').replaceChildren(zehnertafel(((n - 1) % 10) + 1, true));
+  },
+  /** Ein Paket zum Antippen. */
+  paket(an) {
+    $('paket').hidden = !an;
+  },
+  /** Das Geschenk erscheint groß und fliegt in die Kiste; `alt` zeigt daneben, wie es vorher war. */
+  geschenk(bild, alt) {
     const g = $('geschenk');
-    g.src = bild;
+    g.querySelector('.neu').src = bild;
+    g.classList.toggle('besser', Boolean(alt));
+    if (alt) g.querySelector('.alt').src = alt;
     g.hidden = false;
     g.classList.remove('fliegt');
     void g.offsetWidth; // damit die Bewegung wieder von vorn beginnt
     g.classList.add('fliegt');
-    g.onanimationend = () => (g.hidden = true);
+    g.onanimationend = (e) => e.target === g && (g.hidden = true);
   },
-  taschenhoehe: () => $('ablage').offsetHeight,
-  tasche(liste) {
+  kistenhoehe: () => $('ablage').offsetHeight,
+  kiste(liste) {
     const da = $('ablage');
     const weit = da.scrollLeft;
     // Knöpfe bleiben dieselben, solange ein Finger ein Ding herauszieht.
     for (const b of [...da.children]) if (!liste.some((t) => t.k === b.dataset.k)) b.hidden = true;
-    for (const { k, n, bild } of liste) {
+    for (const { k, bild } of liste) {
       let b = da.querySelector(`[data-k="${k}"]`);
       if (!b) {
         b = document.createElement('button');
@@ -45,12 +61,11 @@ const ui = {
         b.dataset.k = k;
         b.setAttribute('aria-label', 'Aufstellen');
         b.append(Object.assign(new Image(), { src: bild, alt: '', draggable: false }));
-        b.append(Object.assign(document.createElement('span'), { className: 'zahl' }));
         zieheHeraus(b, k);
         da.append(b);
       }
       b.hidden = false;
-      b.querySelector('.zahl').textContent = n;
+      b.firstChild.src = bild;
     }
     da.scrollLeft = weit;
   },
@@ -85,7 +100,7 @@ const ui = {
   },
 };
 
-/** Antippen stellt das Ding auf, nach oben ziehen trägt es am Finger auf die Insel; seitwärts rollt die Tasche. */
+/** Antippen stellt das Ding auf, nach oben ziehen trägt es am Finger auf die Insel; seitwärts rollt die Kiste. */
 function zieheHeraus(b, k) {
   let finger = null;
   b.addEventListener('pointerdown', (e) => {
@@ -100,7 +115,7 @@ function zieheHeraus(b, k) {
     if (dy > -14 && Math.hypot(dx, dy) > 14) finger.rollt = true;
     if (dy > -14 || Math.abs(dx) > -dy * 2) return;
     finger.zieht = true;
-    spiel.nimmAusTasche(k, e.clientX, e.clientY);
+    spiel.nimmAusKiste(k, e.clientX, e.clientY);
   });
   const los = (e) => {
     if (e.pointerId !== finger?.id) return;
@@ -126,7 +141,15 @@ try {
 if (spiel) {
   $('zurueck').onclick = () => spiel.verlasse();
   $('zur-insel').onclick = () => spiel.geheHeim();
-  $('tasche').onclick = () => spiel.schmuecke(true);
+  $('kiste').onclick = () => spiel.schmuecke(true);
+  $('weit').onclick = () => spiel.schaueWeit();
+  $('paket').onclick = () => spiel.packeAus?.();
+  $('sterne').onclick = () => {
+    $('himmel').replaceChildren(...sternenhimmel(spiel.stand.sterne));
+    $('himmel').hidden = false;
+    $('himmel').focus({ preventScroll: true });
+  };
+  $('himmel').onclick = $('himmel').onkeydown = () => ($('himmel').hidden = true);
   $('fertig').onclick = () => spiel.schmuecke(false);
 
   // Die Beobachtungsseite öffnet sich erst nach zwei Sekunden Drücken, damit kein Kind hineingerät.
@@ -144,7 +167,7 @@ if (spiel) {
   const bild = (jetzt) => {
     const dt = Math.min(0.1, (jetzt - vorher) / 1000);
     vorher = jetzt;
-    if ($('beobachtung').hidden) spiel.tick(dt);
+    if ($('beobachtung').hidden && $('himmel').hidden) spiel.tick(dt);
     requestAnimationFrame(bild);
   };
   requestAnimationFrame(bild);

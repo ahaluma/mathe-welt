@@ -5,12 +5,12 @@ import { createRng } from '../core/uebernommen/random.js';
 import { HELP } from '../core/uebernommen/help.js';
 import { neueAufgabe, spielbar } from '../aufgaben/aufgaben.js';
 import { Spielzug } from '../aufgaben/zug.js';
-import { ablauf, gleite, hops, wackel } from './ablauf.js';
+import { ablauf, gleite, hops, wackel, wachse } from './ablauf.js';
 import { ton, tonAn } from './ton.js';
 import * as F from './formen.js';
 import { Tal } from './tal.js';
-import { DINGE, ECKE, INSEL, Insel } from './insel.js';
-import { inDerTasche, verdienst } from './tasche.js';
+import { DINGE, ECKE, INSEL, Insel, baue } from './insel.js';
+import { belohne, heimStufe, inDerKiste } from './kiste.js';
 import { inselVon, wegNach } from './inseln.js';
 import { STATIONEN, ortVon } from './stationen.js';
 import * as speicher from './speicher.js';
@@ -32,7 +32,7 @@ function dunklerRing(innen, aussen) {
 }
 
 /**
- * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera, Hauptinsel. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft
+ * Das Spiel: Laufen, Aufgaben, Hilfe, Kamera, Sterne, Heimatinsel. Zustände: 'welt', 'aufgabe', 'szene' (etwas läuft
  * ab, Tippen wirkt nicht), 'fahrt' (im Zug) und 'schmuecken' (Dinge auf der Insel aufstellen).
  */
 export class Spiel {
@@ -45,7 +45,7 @@ export class Spiel {
 
     this.tal = new Tal(this.scene);
     this.insel = new Insel(this.scene);
-    this.bilder = new Map(); // kleine Bilder der Dinge für die Tasche
+    this.bilder = new Map(); // kleine Bilder der Dinge für die Kiste
     this.kind3d = F.figur({ fell: 0xf08a3c, bauch: 0xfff1e0, kleid: 0x3b7dd8, ohren: 'spitz' });
     this.freund3d = F.figur({ fell: 0x6b5a55, bauch: 0x8a7670, kleid: 0xe46a8a, ohren: 'schaf' });
     this.kind3d.position.set(0, 0, 2.2);
@@ -96,17 +96,15 @@ export class Spiel {
       playable: spielbar,
       station: (id) => ortVon[id],
     });
-    for (const [skill, n] of Object.entries(this.stand.gewachsen))
-      for (let i = 0; i < n; i++) this.tal.belohne(skill, false);
-    this.insel.lade((this.stand.insel ??= []));
+    // Die Landschaften beginnen immer frisch. Nur die Heimatinsel ist so, wie das Kind sie gemacht hat.
+    this.insel.wird(this.stand.heim);
+    this.tal.kulisse.heim();
+    this.insel.lade(this.stand.insel, this.stand.kiste);
     this.#angebote();
   }
 
-  /** `kommt`: was gleich noch wächst und schon zählt, auch wenn die Seite vorher geschlossen wird. */
-  #sichere(kommt = null) {
+  #sichere() {
     this.stand.kind = JSON.parse(JSON.stringify(this.kind));
-    this.stand.gewachsen = { ...this.tal.gewachsen };
-    if (kommt) this.stand.gewachsen[kommt] = (this.stand.gewachsen[kommt] ?? 0) + 1;
     this.stand.insel = this.insel.toJSON();
     speicher.sichere(this.stand);
   }
@@ -143,11 +141,13 @@ export class Spiel {
     if (this.schau) {
       blick = this.schau.clone().add(V(0, 0.8, 0));
       ort = blick.clone().add(V(0, 5.5, 8).multiplyScalar(F.ANSICHT.nah));
-    } else if (this.zustand === 'schmuecken') {
-      // Die ganze Insel auf einmal; unten bleibt Platz für die Tasche.
+    } else if (this.zustand === 'schmuecken' || this.weit) {
+      // Die ganze Insel auf einmal, auch wenn sie gewachsen ist; beim Aufstellen bleibt unten Platz für die Kiste.
       const hoch = window.innerHeight > window.innerWidth;
-      const d = this.#abstand(INSEL.rx + 0.9, hoch ? 0 : 30);
-      blick = INSEL.mitte.clone().add(V(0, 0, hoch ? 1.5 : 2.1));
+      const gross = INSEL.rz / 6.6;
+      const d = this.#abstand(INSEL.rx + 0.9, hoch ? 0 : 30 * gross);
+      const unten = this.zustand === 'schmuecken' ? (hoch ? 1.5 : 2.1) : 0;
+      blick = INSEL.mitte.clone().add(V(0, 0, unten * gross - (this.weit ? 0.9 : 0)));
       ort = blick.clone().add(V(...F.ANSICHT.buehne).setLength(d));
     } else if (this.buehne) {
       const s = this.station;
@@ -276,6 +276,7 @@ export class Spiel {
   // ---- Aufgabe ----
 
   #beginne(station) {
+    this.weit = false;
     const wahl = this.#angebot(station) ?? this.kind.taskAt(Object.keys(station.spiele));
     const aufgabe = neueAufgabe({ ...wahl, eased: wahl.eased ?? false }, this.rng);
     this.station = station;
@@ -455,14 +456,16 @@ export class Spiel {
     this.ui.aufgabe(false);
     this.ui.hand(null);
     this.#melde(zug.result());
-    this.#sichere(station.waechst);
+    // Stern und Geschenk zählen sofort, auch wenn die Seite mitten im Jubel geschlossen wird.
+    const geschenk = belohne(this.stand, station.waechst, this.rng);
+    if (geschenk?.vorher) this.insel.verschoenere(geschenk.k, geschenk.q);
+    this.#sichere();
     hops(this.kind3d, { mal: 3 });
     hops(this.freund3d, { mal: 3, delay: 0.1 });
     await this.buehne.fertig(zug);
-    // Die Kamera zeigt, was dadurch im Tal gewachsen ist.
+    // Die Kamera zeigt, was sich dadurch verändert. Es bleibt, bis das Kind auf eine andere Insel geht.
     this.tal.zeigeEnten(true);
     const neu = this.tal.belohne(station.waechst);
-    this.#sichere();
     if (neu) {
       const ort = neu.userData.ort ?? neu.position;
       this.schau = ort.clone();
@@ -470,9 +473,53 @@ export class Spiel {
       this.schau = null;
     }
     this.#raeumeAuf();
-    // Dazu gibt es ein Ding für die Hauptinsel: Es fliegt in den Inselknopf.
-    this.ui.geschenk(this.dingbild(verdienst(station.waechst, this.stand.gewachsen[station.waechst])));
-    ton.nimm();
+    await this.#zeigeStern(geschenk);
+  }
+
+  /** Der neue Stern kommt in die Zehnertafel. Beim fünften und zehnten Platz wartet ein Paket zum Auspacken. */
+  async #zeigeStern(geschenk) {
+    this.zustand = 'szene';
+    this.ui.stern(this.stand.sterne);
+    await ablauf.warte(0.5);
+    ton.passt();
+    await ablauf.warte(this.stand.sterne % 10 ? 1.3 : 2.4);
+    if (geschenk) {
+      const { k, q, vorher } = geschenk;
+      const auf = new Promise((los) => (this.packeAus = los));
+      this.ui.paket(true);
+      ton.nimm();
+      // Es geht auch von allein auf, damit nichts stehen bleibt.
+      await Promise.race([auf, ablauf.warte(8)]);
+      this.ui.paket(false);
+      ton.fertig();
+      // Wird ein Ding schöner, ist daneben zu sehen, wie es vorher war.
+      this.ui.geschenk(this.dingbild(k, q), vorher ? this.dingbild(k, vorher) : null);
+    }
+    this.ui.stern(null);
+    this.zustand = 'welt';
+  }
+
+  /** Wieder zu Hause: Für die neuen Sterne wird die Insel größer und das Haus schöner. */
+  async #heimWaechst() {
+    const stufe = heimStufe(this.stand.sterne);
+    const { rx, rz } = INSEL;
+    this.zustand = 'szene';
+    this.zeiger.visible = false;
+    this.weit = true;
+    await ablauf.warte(1.2);
+    this.insel.wird(stufe);
+    const boden = this.tal.kulisse.heim();
+    const von = [rx / INSEL.rx, rz / INSEL.rz];
+    this.stand.heim = stufe;
+    this.#sichere();
+    ton.fertig();
+    wachse(this.insel.haus, { dur: 0.9 });
+    ablauf.lauf(0.9, (k) => boden.scale.set(von[0] + (1 - von[0]) * k, 1, von[1] + (1 - von[1]) * k));
+    hops(this.kind3d, { mal: 3 });
+    hops(this.freund3d, { mal: 3, delay: 0.1 });
+    await ablauf.warte(2.6);
+    this.weit = false;
+    this.zustand = 'welt';
   }
 
   /** Das Kind geht mitten aus einer Aufgabe weg. Das zählt nur, wenn schon etwas schiefging. */
@@ -621,12 +668,18 @@ export class Spiel {
     this.zustand = 'welt';
   }
 
-  // ---- Hauptinsel ----
+  // ---- Heimatinsel ----
 
-  /** Wie viele Dinge noch in der Tasche stecken. */
+  /** Wie viele Dinge noch in der Kiste liegen. */
   #uebrig() {
-    const alle = Object.values(this.stand.gewachsen).reduce((a, b) => a + b, 0);
-    return alle - this.insel.steht.length;
+    return Object.keys(this.stand.kiste).length - this.insel.steht.length;
+  }
+
+  /** Der Weitblick zeigt die ganze Heimatinsel, bis das Kind wieder nah heranwill oder weggeht. */
+  schaueWeit() {
+    if (this.zustand !== 'welt' || !this.#daheim()) return;
+    this.weit = !this.weit;
+    ton.nimm();
   }
 
   #daheim() {
@@ -640,8 +693,8 @@ export class Spiel {
     this.#geheZu(V(0, 0, 2.2));
   }
 
-  tasche() {
-    return inDerTasche(this.stand.gewachsen, this.insel.steht).map(([k, n]) => ({ k, n, bild: this.dingbild(k) }));
+  kiste() {
+    return inDerKiste(this.stand.kiste, this.insel.steht).map(([k, q]) => ({ k, q, bild: this.dingbild(k, q) }));
   }
 
   schmuecke(an) {
@@ -653,10 +706,11 @@ export class Spiel {
     // Kind und Freund machen Platz und schauen vom Rand aus zu.
     this.kind3d.position.copy(ECKE);
     this.freund3d.position.copy(ECKE).add(V(1.2, 0, 0.5));
+    this.weit = false;
     this.zustand = an ? 'schmuecken' : 'welt';
     if (an) {
       ton.nimm();
-      this.ui.tasche(this.tasche());
+      this.ui.kiste(this.kiste());
     } else {
       ton.fertig();
       hops(this.kind3d, { mal: 2 });
@@ -665,25 +719,25 @@ export class Spiel {
     }
   }
 
-  /** Antippen in der Tasche: Das Ding sucht sich selbst einen freien Platz. */
+  /** Antippen in der Kiste: Das Ding sucht sich selbst einen freien Platz. */
   stelleAuf(k) {
     if (!this.#hat(k)) return;
-    this.insel.stelle(k, this.insel.freierPlatz(k));
+    this.insel.stelle(k, this.stand.kiste[k], this.insel.freierPlatz(k, this.stand.kiste[k]));
     ton.passt();
     this.#inselNeu();
   }
 
-  /** Aus der Tasche ziehen: Das Ding hängt am Finger. */
-  nimmAusTasche(k, x, y) {
+  /** Aus der Kiste ziehen: Das Ding hängt am Finger. */
+  nimmAusKiste(k, x, y) {
     if (!this.#hat(k)) return;
-    this.halt = { ding: this.insel.stelle(k, INSEL.mitte, false), dx: 0, dz: 0.8 };
+    this.halt = { ding: this.insel.stelle(k, this.stand.kiste[k], INSEL.mitte, false), dx: 0, dz: 0.8 };
     ton.nimm();
     this.zieheDing(x, y);
-    this.ui.tasche(this.tasche());
+    this.ui.kiste(this.kiste());
   }
 
   #hat(k) {
-    return this.zustand === 'schmuecken' && this.tasche().some((t) => t.k === k);
+    return this.zustand === 'schmuecken' && this.kiste().some((t) => t.k === k);
   }
 
   #fassDing(x, y) {
@@ -703,16 +757,19 @@ export class Spiel {
     this.halt.ding.obj.position.set(boden.x + this.halt.dx, 0.25, boden.z + this.halt.dz);
   }
 
-  /** Loslassen: auf der Insel bleibt es stehen, über der Tasche geht es zurück hinein. */
+  /** Loslassen: auf der Insel bleibt es stehen, über der Kiste geht es zurück hinein. */
   lassDing(y) {
     const h = this.halt;
     this.halt = null;
     if (!h?.ding) return;
     if (!h.bewegt) return this.insel.tippe(h.ding);
-    if (y > window.innerHeight - this.ui.taschenhoehe()) this.insel.nimmWeg(h.ding);
+    if (y > window.innerHeight - this.ui.kistenhoehe()) this.insel.nimmWeg(h.ding);
     else {
-      const { obj } = h.ding;
-      gleite(obj, Insel.begehbar(obj.position.clone()), { dur: 0.2 }).then(() => this.#sichere());
+      const { k, q, obj } = h.ding;
+      let p = Insel.begehbar(obj.position.clone());
+      // Hinter dem Haus wäre es nicht mehr zu finden.
+      if (this.insel.verdeckt(p)) p = this.insel.freierPlatz(k, q);
+      gleite(obj, p, { dur: 0.2 }).then(() => this.#sichere());
     }
     ton.leg();
     this.#inselNeu();
@@ -720,13 +777,14 @@ export class Spiel {
 
   #inselNeu() {
     this.#sichere();
-    this.ui.tasche(this.tasche());
+    this.ui.kiste(this.kiste());
   }
 
   /** Ein kleines Bild eines Dings, mit derselben Kamera gezeichnet wie die Welt. */
-  dingbild(k) {
-    if (this.bilder.has(k)) return this.bilder.get(k);
-    const obj = DINGE[k].bau();
+  dingbild(k, q = 1) {
+    const name = k + q;
+    if (this.bilder.has(name)) return this.bilder.get(name);
+    const obj = baue(k, q);
     const szene = new THREE.Scene();
     szene.background = new THREE.Color(0xfffaf0);
     szene.add(obj);
@@ -747,7 +805,7 @@ export class Spiel {
     this.groesse();
     F.ANSICHT.richte(this.kamera, this.kind3d.position, this.freund3d.position);
     this.renderer.render(this.scene, this.kamera);
-    this.bilder.set(k, url);
+    this.bilder.set(name, url);
     return url;
   }
 
@@ -794,6 +852,12 @@ export class Spiel {
         this.#hilf(stufe);
       }
     }
+    if (this.zustand === 'welt') {
+      const hier = inselVon(this.kind3d.position);
+      if (hier) this.tal.raeume(hier);
+      if (hier !== 'heim') this.weit = false;
+      else if (!this.ziel && this.stand.heim < heimStufe(this.stand.sterne)) this.#heimWaechst();
+    }
     F.gehBewegung(this.kind3d, dt, tempo);
     F.gehBewegung(this.freund3d, dt, freundTempo);
     this.zeiger.scale.setScalar(1 + Math.sin(this.zeit * 8) * 0.12);
@@ -807,7 +871,13 @@ export class Spiel {
     }
     this.#kameraZiel(1 - Math.exp(-dt * (this.zustand === 'fahrt' ? 6 : 3.6)));
     this.#blasen();
-    this.ui.lage(this.#daheim(), this.zustand, this.#uebrig());
+    this.ui.lage({
+      daheim: this.#daheim(),
+      zustand: this.zustand,
+      uebrig: this.#uebrig(),
+      sterne: this.stand.sterne,
+      weit: Boolean(this.weit),
+    });
     if (this.render !== false) this.renderer.render(this.scene, this.kamera);
   }
 
@@ -856,7 +926,7 @@ export class Spiel {
 
   /** Blasen am Bildrand zeigen zu den Orten, die gerade nicht zu sehen sind. */
   #blasen() {
-    const orte = this.zustand === 'welt' ? this.tal.stationen.filter((s) => this.#angebot(s)) : [];
+    const orte = this.zustand === 'welt' && !this.weit ? this.tal.stationen.filter((s) => this.#angebot(s)) : [];
     this.ui.blasen(
       orte.map((s) => {
         const p = this.aufSchirm(s.platz.clone().add(V(0, 0.8, 0)));
@@ -866,7 +936,7 @@ export class Spiel {
         // Die Richtung aus der Welt, nicht aus dem Bild: Die Kamera schaut immer nach Norden.
         const d = s.platz.clone().sub(this.kind3d.position);
         const k = Math.min((b / 2 - 52) / Math.abs(d.x || 0.01), (h / 2 - 52) / Math.abs(d.z || 0.01));
-        // Oben links ist der Knopf zur Insel.
+        // Oben links sind die Knöpfe für Heimat und Sterne.
         const x = b / 2 + d.x * k;
         const y = h / 2 + d.z * k;
         return {
@@ -874,7 +944,8 @@ export class Spiel {
           zeichen: s.zeichen,
           drin,
           x,
-          y: x < 145 ? Math.max(y, 150) : y,
+          // Unten rechts liegt zu Hause die Kiste.
+          y: x < 235 ? Math.max(y, 150) : x > b - 160 ? Math.min(y, h - 185) : y,
           winkel: Math.atan2(d.z, d.x),
         };
       }),

@@ -3,17 +3,17 @@ import * as F from './formen.js';
 import * as D from './dinge.js';
 import { kulisse } from './kulisse.js';
 import { createRng } from '../core/uebernommen/random.js';
-import { gleite, hops, wackel, wachse } from './ablauf.js';
+import { ablauf, gleite, hops, wackel, wachse } from './ablauf.js';
 import { ton } from './ton.js';
 import { STATIONEN } from './stationen.js';
-import { INSELN, anLand } from './inseln.js';
+import { INSELN, anLand, inselVon } from './inseln.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TEICH = { mitte: V(-31, 0, -7.8), r: 4.9 };
 export const GLEIS = 43;
 const BEET = V(-24.4, 0, 4.6); // hier blüht es, wenn die Körbe sortiert sind
 const BLUMEN = [0xf4a6b7, 0xffffff, 0xf7c331, 0xb58be0, 0xe4513d, 0x7cc4f0];
-/** Höchstens so viel wächst je Ort. Danach bleibt das Tal, wie es ist. */
+/** Höchstens so viel kommt je Ort während eines Besuchs dazu. */
 const MAX = {
   sort: 40,
   'one-to-one': 8,
@@ -26,13 +26,13 @@ const MAX = {
   markt: 9,
 };
 
-/** Das Tal, also alle Inseln: Landschaft, Dinge zum Anstupsen und alles, was durch die Hilfe des Kindes dazukommt. */
+/** Das Tal, also alle Inseln: Landschaft, Dinge zum Anstupsen und alles, was durch die Hilfe des Kindes kurz dazukommt. */
 export class Tal {
   constructor(scene) {
     this.scene = scene;
     this.spielzeuge = []; // { obj, tipp() }: was beim Antippen etwas tut
     this.hindernisse = [{ ...TEICH, r: TEICH.r + 0.3 }];
-    this.gewachsen = {};
+    this.frisch = []; // { skill, insel, obj }: was gerade dazukam und wieder geht
     this.enten = [];
     this.kueken = [];
     this.zug = { winkel: 0, wagen: [], faehrt: false };
@@ -52,7 +52,7 @@ export class Tal {
   #landschaft() {
     const { scene } = this;
     const rng = createRng(11);
-    kulisse(scene, { rng, teich: TEICH, plaetze: STATIONEN.map((s) => s.platz), gleis: GLEIS });
+    this.kulisse = kulisse(scene, { rng, teich: TEICH, plaetze: STATIONEN.map((s) => s.platz), gleis: GLEIS });
 
     // Bäume je Landschaft, von der Inselmitte aus. Vor den Spielorten und Brücken bleibt es frei.
     const herbst = [[0xe4713d, 0xf2935c, 0xb5562a], [0xf0b232, 0xf8cc62, 0xc98a1e], [0xc9482f, 0xe06a4d, 0x96331f]]; // prettier-ignore
@@ -163,9 +163,9 @@ export class Tal {
     });
   }
 
-  /** Lässt wachsen, was die Hilfe an diesem Ort bewirkt; gibt das Neue zurück, damit die Kamera hinschauen kann. */
-  belohne(skill, zeigen = true) {
-    const i = (this.gewachsen[skill] = (this.gewachsen[skill] ?? 0) + 1) - 1;
+  /** Zeigt, was die Hilfe an diesem Ort bewirkt; gibt das Neue zurück, damit die Kamera hinschauen kann. */
+  belohne(skill) {
+    const i = this.frisch.filter((f) => f.skill === skill).length;
     if (i >= MAX[skill]) return null;
     let neu;
     if (skill === 'sort') {
@@ -204,10 +204,31 @@ export class Tal {
       neu.scale.setScalar(0.72);
       neu.rotation.y = -0.3;
       this.scene.add(neu);
-      this.hindernisse.push({ mitte: V(x, 0, z), r: 1.3 });
+      this.hindernisse.push({ obj: neu, mitte: V(x, 0, z), r: 1.3 });
     }
-    if (zeigen) wachse(neu, { dur: 0.9, delay: 0.5 });
+    wachse(neu, { dur: 0.9, delay: 0.5 });
+    this.frisch.push({ skill, insel: inselVon(STATIONEN.find((s) => s.waechst === skill).platz), obj: neu });
     return neu;
+  }
+
+  /** Das Kind ist auf der Insel `hier`: Was auf anderen dazukam, verschwindet, und die Welt ist wieder wie vorher. */
+  raeume(hier) {
+    const alt = this.frisch.filter((f) => f.insel !== hier);
+    if (!alt.length) return;
+    this.frisch = this.frisch.filter((f) => f.insel === hier);
+    const weg = new Set(alt.map((f) => f.obj));
+    const bleibt = (e) => !weg.has(e.obj);
+    this.spielzeuge = this.spielzeuge.filter(bleibt);
+    this.hindernisse = this.hindernisse.filter(bleibt);
+    this.enten = this.enten.filter(bleibt);
+    this.kueken = this.kueken.filter(bleibt);
+    this.zug.wagen = this.zug.wagen.filter((w) => !weg.has(w));
+    for (const obj of weg) {
+      const teile = (obj.userData.ort ? [...obj.children] : [obj]).map((o) => [o, o.scale.clone()]);
+      ablauf
+        .lauf(0.5, (k) => teile.forEach(([o, s]) => o.scale.copy(s).multiplyScalar(Math.max(0.001, 1 - k))))
+        .then(() => F.weg(obj));
+    }
   }
 
   /** An den neuen Orten wächst es im Bogen hinter dem Haus und an den Seiten. */

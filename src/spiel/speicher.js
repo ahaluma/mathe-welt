@@ -1,12 +1,16 @@
 /** Der Spielstand im Browser: das Kind, das gerade spielt, und die Protokolle der früheren. */
+import { uebernimm } from './kiste.js';
+
 const KEY = 'mathe-welt.v1';
 
 const neu = (nummer) => ({
   nummer,
   seed: Math.floor(Math.random() * 2 ** 31),
   kind: null,
-  gewachsen: {},
-  insel: [], // was auf der Hauptinsel steht: { k, x, z }
+  sterne: 0,
+  kiste: {}, // was das Kind besitzt: Ding -> Güte 1 bis 3
+  insel: [], // was davon auf der Heimatinsel steht: { k, x, z }
+  heim: 0, // wie weit die Heimatinsel schon gewachsen ist
   gespielt: [],
   weg: [],
   seit: Date.now(),
@@ -24,7 +28,7 @@ function lies() {
 
 let alles = null;
 
-export const lade = () => (alles ??= lies()).jetzt;
+export const lade = () => uebernimm((alles ??= lies()).jetzt);
 export const kinder = () => [...alles.frueher, alles.jetzt];
 
 export function sichere() {

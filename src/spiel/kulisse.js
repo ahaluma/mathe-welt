@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FARBE, blume } from './formen.js';
+import { FARBE, blume, weg as entferne } from './formen.js';
+import { createRng } from '../core/uebernommen/random.js';
 import { bild, flach, papier } from './papier.js';
 import { BREITE, BRUECKEN, INSELN, inselVon, mass } from './inseln.js';
 
@@ -21,14 +22,16 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
 
   // Der Boden aus glatten Formen, eine über der anderen.
   let ebene = 0;
-  const grund = (form, farbe) => {
+  // Die Heimatinsel liegt in einer eigenen Gruppe, weil sie wächst: `heim` baut sie auf denselben Ebenen neu.
+  const grund = (form, farbe, { wo = scene, lage = ebene++ } = {}) => {
     const m = new THREE.Mesh(
       new THREE.ShapeGeometry(form, 40),
       new THREE.MeshBasicMaterial({ color: farbe, depthWrite: false }),
     );
     m.rotation.x = -Math.PI / 2;
-    m.renderOrder = -90 + ebene++;
-    scene.add(m);
+    m.renderOrder = -90 + lage;
+    m.userData.eigen = wo !== scene;
+    wo.add(m);
     return m;
   };
   // Eine weiche, etwas unregelmäßige Fläche; in der Form zeigt y nach Norden.
@@ -50,8 +53,10 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     return s;
   };
   // Der Umriss einer Insel, `weit` über ihren Rand hinaus.
-  const umriss = (weit, dz = 0) =>
-    Object.values(INSELN).map(({ mitte, rx, rz }, i) => {
+  const namen = Object.keys(INSELN).filter((n) => n !== 'heim');
+  const umriss = (weit, dz = 0, welche = namen) =>
+    welche.map((n, i) => {
+      const { mitte, rx, rz } = INSELN[n];
       const pts = Array.from({ length: 96 }, (_, j) => {
         const a = (j / 96) * Math.PI * 2;
         const k = 1 + 0.012 * (Math.sin(a * 3 + i) + Math.sin(a * 5 + i * 2));
@@ -63,8 +68,8 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   grund(kreis(150), 0x4faed6);
   grund([...umriss(2.6, 0.3), ring(gleis, 5.4)], 0x62bbdf);
   grund([...umriss(1.5, 0.3), ring(gleis, 3.9)], 0x8ad4ec);
-  const namen = Object.keys(INSELN);
   const [ufer, boden] = [umriss(0.75, 0.12), umriss(0.15)];
+  const unten = ebene;
   grund(umriss(0.8, 0.5), 0xc9b27c);
   namen.forEach((n, i) => grund(ufer[i], LANDSCHAFT[n].ufer));
   namen.forEach((n, i) => {
@@ -133,8 +138,11 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
         s.ei(0xe4513d, 0, 0.82, 0.13);
       }),
     );
-  const [schatten, traeger, bretter, fugen, laeufe] = [[], [], [], [], []];
-  for (const { enden: [a, b] } of BRUECKEN) {
+  const steg = ebene;
+  ebene += 5;
+  const baueBruecken = (welche, wo) => {
+    const [schatten, traeger, bretter, fugen, laeufe] = [[], [], [], [], []];
+    for (const { enden: [a, b] } of welche) {
     const [dx, dy] = [b.x - a.x, -(b.z - a.z)];
     const lang = Math.hypot(dx, dy);
     const [c, s] = [dx / lang, dy / lang];
@@ -155,22 +163,27 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
         const k = (i / m - 0.5) * lang;
         const p = pfosten();
         p.position.set(x + c * k, 0, -(y + s * k));
-        scene.add(p);
+        wo.add(p);
       }
     }
   } // prettier-ignore
-  grund(schatten, 0x3a8fb8);
-  grund(traeger, 0x8a5a35);
-  grund(bretter, 0xdcae78);
-  grund(fugen, 0xa8743c);
-  grund(laeufe, 0x8a5a35);
+    grund(schatten, 0x3a8fb8, { wo, lage: steg + 0 });
+    grund(traeger, 0x8a5a35, { wo, lage: steg + 1 });
+    grund(bretter, 0xdcae78, { wo, lage: steg + 2 });
+    grund(fugen, 0xa8743c, { wo, lage: steg + 3 });
+    grund(laeufe, 0x8a5a35, { wo, lage: steg + 4 });
+  };
+  baueBruecken(
+    BRUECKEN.filter((b) => b.inseln[0] !== 'heim'),
+    scene,
+  );
 
   // Kleine Wellen auf dem Meer.
   for (let i = 0; i < 90; i++) {
     const a = rng.next() * Math.PI * 2;
     const r = 8 + Math.sqrt(rng.next()) * 52;
     const p = new THREE.Vector3(Math.cos(a) * r, 0.01, Math.sin(a) * r);
-    if (Math.abs(r - gleis) < 3.5 || namen.some((n) => mass(n, p) < 1.3)) continue;
+    if (Math.abs(r - gleis) < 3.5 || mass('heim', p) < 1.9 || namen.some((n) => mass(n, p) < 1.3)) continue;
     const w = flach('welle', [-0.9, -0.2, 0.9, 0.2], (s) =>
       s.strich(0xe4f6fd, 0.09, (c) => {
         c.moveTo(-0.8, 0);
@@ -299,4 +312,37 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     w.scale.setScalar(k * 1.5);
     scene.add(w);
   }
+
+  /** Baut die Heimatinsel mit ihren Brücken in der heutigen Größe; `boden` ist nur die Insel selbst. */
+  let alt = null;
+  const heim = () => {
+    if (alt) entferne(alt);
+    alt = new THREE.Group();
+    const boden = new THREE.Group();
+    alt.add(boden);
+    const { mitte, rx, rz } = INSELN.heim;
+    const farben = LANDSCHAFT.heim;
+    const lege = (form, farbe, lage) => grund(form, farbe, { wo: boden, lage });
+    lege(umriss(2.6, 0.3, ['heim']), 0x62bbdf, 1.1);
+    lege(umriss(1.5, 0.3, ['heim']), 0x8ad4ec, 2.1);
+    lege(umriss(0.8, 0.5, ['heim']), 0xc9b27c, unten + 0.1);
+    lege(umriss(0.75, 0.12, ['heim']), farben.ufer, unten + 0.2);
+    lege(umriss(0.15, 0, ['heim']), farben.boden, unten + 0.3);
+    const wuerfel = createRng(5);
+    const flecken = Array.from({ length: Math.round((rx * rz) / 7) }, () => {
+      const a = wuerfel.next() * Math.PI * 2;
+      const r = Math.sqrt(wuerfel.next()) * 0.76;
+      return fleck(mitte.x + Math.cos(a) * r * rx, mitte.z + Math.sin(a) * r * rz, wuerfel.range(1, 2), wuerfel.range(0.6, 1.4), 0.15, wuerfel); // prettier-ignore
+    });
+    lege(flecken.filter((_, i) => i % 2), farben.hell, unten + 0.4); // prettier-ignore
+    lege(flecken.filter((_, i) => !(i % 2)), farben.dunkel, unten + 0.5); // prettier-ignore
+    baueBruecken(
+      BRUECKEN.filter((b) => b.inseln[0] === 'heim'),
+      alt,
+    );
+    scene.add(alt);
+    return boden;
+  };
+  heim();
+  return { heim };
 }

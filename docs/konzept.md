@@ -11,20 +11,31 @@ und die Welt wird mit jeder gelösten Aufgabe sichtbar lebendiger.
 2. **Die Situation erklärt die Aufgabe.** Sechs Enten, vier Schüsseln: Das Kind sieht, was fehlt.
    Es muss nichts lesen. Gesprochen wird nur, wo das Wort selbst die Aufgabe ist, etwa beim
    Zahlwort „vier“.
-3. **Mathe bewirkt etwas.** Der Zug fährt, weil die Wagen stimmen. Lob, Punkte und Sterne gibt es nicht.
+3. **Mathe bewirkt etwas.** Der Zug fährt, weil die Wagen stimmen. Punkte fürs Schnellsein und Lob für
+   Richtiges gibt es nicht. Sterne zählen nur, wie oft das Kind geholfen hat (Abschnitt 3).
 4. **Fehler sind Teil der Welt.** Der Turm wackelt, der Zug bleibt stehen. Niemand sagt „falsch“.
-5. **Die Welt bleibt, wie das Kind sie gemacht hat.** Gebautes steht beim nächsten Mal noch da.
+5. **Die Welt bleibt sauber, die Heimatinsel wächst.** Was sich durch eine Aufgabe verändert, ist zu sehen,
+   bis das Kind auf eine andere Insel geht. Auf Dauer bleibt nur, was auf der Heimatinsel steht.
 
 ## 3. Die Inseln und ihre Orte
 
-In der Mitte liegt die **Hauptinsel** des Kindes mit dem Haus des Fuchses. Darum liegen sechs
+In der Mitte liegt die **Heimatinsel** des Kindes mit dem Haus des Fuchses. Darum liegen sechs
 Landschaften: Wiese, Wald (Werkstatt), Wüste (Markt), Schnee (Bahnhof), Blumen (Garten) und Herbst
-(Bäckerei). Von der Hauptinsel führt eine Brücke auf jede Insel, und außen herum sind die Nachbarn
+(Bäckerei). Von der Heimatinsel führt eine Brücke auf jede Insel, und außen herum sind die Nachbarn
 verbunden. Außen fährt der Zug über einen Damm im Meer.
 
-Jede gelöste Aufgabe bringt genau ein Ding für die Tasche. Auf der Hauptinsel stellt das Kind seine
-Dinge auf: antippen oder ziehen. Es kann sie verschieben und zurücklegen, und beim Antippen tun viele
-etwas. Verloren geht nichts, und kaufen kann man nichts. Was auf den Landschaften wächst, bleibt dort.
+**Sterne:** Jede gelöste Aufgabe ist ein Stern, egal wie viele Versuche sie brauchte. Er kommt in eine
+Zehnertafel, und zehn Sterne werden ein Sternbild. Sterne werden nie ausgegeben oder weggenommen.
+
+**Geschenke:** Jeder fünfte Stern bringt ein Paket zum Auspacken. Darin ist ein neues Ding, oder eines wird
+schöner; dann ist daneben zu sehen, wie es vorher war. Jedes der 23 Dinge gibt es genau einmal, in drei
+Güten: schlicht, mit Blumen und Stern, auf goldenem Platz unter Lichtern. Kaufen kann man nichts.
+
+**Heimatinsel:** Aus der Kiste stellt das Kind seine Dinge auf, durch Antippen oder Ziehen. Es kann sie
+verschieben und in die Kiste zurücklegen, und beim Antippen tun viele etwas. Bei 10, 25, 50 und 100 Sternen
+wird die Insel größer und das Haus des Fuchses schöner. Der Weitblick zeigt die ganze Insel auf einmal.
+
+Die Ideen dazu stammen aus `ahaluma/fuchsinseln`. Code: [src/spiel/kiste.js](../src/spiel/kiste.js).
 
 
 Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
@@ -116,8 +127,9 @@ Code: [src/core/angebote.js](../src/core/angebote.js), Regeln der Stufen: `src/c
 
 - **Die Welt ist auch ohne Aufgabe ein Spielzeug:** In Pfützen springen, Enten anstupsen, auf dem Zug
   mitfahren, rutschen. Nichts davon wird gemessen.
-- **Jede gelöste Aufgabe ändert das Tal** und schaltet etwas zum Spielen frei: Die gebaute Brücke
-  bleibt, die gefütterte Ente schwimmt mit.
+- **Jede gelöste Aufgabe verändert etwas, das gleich zu sehen ist:** Ein Küken schlüpft, ein Wagen hängt am
+  Zug. Geht das Kind auf eine andere Insel, ist die Landschaft wieder frisch.
+- **Sterne und Geschenke** lassen die Heimatinsel wachsen (Abschnitt 3).
 - **Überraschungen:** Tageszeit, Wetter und Besucher wechseln.
 - **Der Freund** läuft mit, zeigt nach einer Pause, *wo* es weitergeht, und darf sich selbst irren.
 - **Kein Druck:** keine Zeit, kein Verlieren, jederzeit weggehen. Ein sanftes Tagesende statt „noch eine Runde“.

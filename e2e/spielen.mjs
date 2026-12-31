@@ -4,6 +4,7 @@
  *   node e2e/spielen.mjs [Ordner für Bilder] [--hoch] [--teil=1/4] [--nur=sort,count]   (--hoch: Handy hochkant)
  */
 import { createRequire } from 'node:module';
+import { DINGE_VON } from '../src/spiel/kiste.js';
 
 let chromium;
 try {
@@ -213,7 +214,7 @@ await bis('szene');
 await bis('welt');
 console.log('ok Pilz');
 
-// Hauptinsel: über die Brücken nach Hause, Verdientes aufstellen, verschieben, zurücklegen; alles bleibt.
+// Heimatinsel: über die Brücken nach Hause, aus der Kiste aufstellen, verschieben, zurücklegen; alles bleibt.
 const insel = () => page.evaluate(() => window.__spiel.insel.toJSON());
 const dingOrt = (i) =>
   page.evaluate((i) => {
@@ -222,20 +223,35 @@ const dingOrt = (i) =>
     p.y += 0.4;
     return s.aufSchirm(p);
   }, i);
+const drin = () => page.evaluate(() => window.__spiel.kiste().length);
+const stand = (f) => page.evaluate((f) => window.__spiel.stand[f], f);
+const neuLaden = async () => {
+  await page.reload();
+  await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+};
+const geloest = await page.evaluate(() => window.__spiel.stand.gespielt.filter((r) => r.solved).length);
+pruefe((await stand('sterne')) === geloest, `Sterne: ${await stand('sterne')} statt ${geloest}`);
+pruefe(Object.values(await stand('kiste')).reduce((a, b) => a + b, 0) === Math.floor(geloest / 5), 'Geschenke');
 await page.click('#zur-insel');
-for (let i = 0; i < 40 && (await page.isHidden('#tasche')); i++) await vor(0.5);
+for (let i = 0; i < 60 && (await page.isHidden('#kiste')); i++) await vor(0.5);
+await vor(4);
+await bis('welt');
+// Für die Sterne ist die Insel gewachsen, und sie bleibt so groß.
+const breit = () => page.evaluate(() => window.__spiel.insel.stufe);
+pruefe((await breit()) > 0 && (await breit()) === (await stand('heim')), 'Die Heimatinsel wächst nicht');
+await page.click('#weit');
 await vor(3);
-await page.click('#tasche');
+const ufer = await page.evaluate(() => {
+  const s = window.__spiel;
+  const p = s.kind3d.position.clone();
+  return [-10, 10].map((x) => s.aufSchirm(p.set(x, 0, 0)).x);
+});
+pruefe(ufer[0] > 0 && ufer[1] < page.viewportSize().width, 'Der Weitblick zeigt nicht die ganze Insel');
+await bild('weitblick');
+await page.click('#kiste');
 await vor(3);
-const drin = () =>
-  page.evaluate(() =>
-    window.__spiel
-      .tasche()
-      .map((t) => t.n)
-      .reduce((a, b) => a + b, 0),
-  );
 const verdient = await drin();
-pruefe(verdient > 0, 'Die Tasche ist leer');
+pruefe(verdient > 0, 'Die Kiste ist leer');
 await page.click('#ablage button:not([hidden])');
 await vor(1);
 pruefe((await insel()).length === 1 && (await drin()) === verdient - 1, 'Aufstellen geht nicht');
@@ -245,11 +261,12 @@ await ziehe(von, { x: von.x + 60, y: von.y + 40 });
 await vor(1);
 const [ding] = await insel();
 pruefe(ding.x > vorherDing.x + 0.5 && ding.z > vorherDing.z + 0.5, 'Verschieben geht nicht');
-await bild('hauptinsel');
-await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
+await bild('heimatinsel');
+const stufe = await breit();
+await neuLaden();
 pruefe(JSON.stringify(await insel()) === JSON.stringify([ding]), 'Die Insel ist nicht gespeichert');
-await page.click('#tasche');
+pruefe((await breit()) === stufe, 'Die Größe der Insel ist nicht gespeichert');
+await page.click('#kiste');
 await vor(3);
 von = await dingOrt(0);
 await ziehe(von, { x: von.x, y: page.viewportSize().height - 40 });
@@ -261,48 +278,75 @@ await ziehe(
   { x: page.viewportSize().width / 2, y: page.viewportSize().height / 2 },
 );
 await vor(1);
-pruefe((await insel()).length === 1, 'Aus der Tasche ziehen geht nicht');
+pruefe((await insel()).length === 1 && (await drin()) === verdient - 1, 'Aus der Kiste ziehen geht nicht');
 await page.click('#fertig');
 await vor(1);
-console.log('ok Hauptinsel');
+await page.click('#sterne');
+await bild('sterne');
+await page.click('#himmel', { position: { x: 5, y: 5 } });
+pruefe(await page.isHidden('#himmel'), 'Der Sternenhimmel geht nicht zu');
+console.log('ok Heimatinsel');
 await page.waitForTimeout(300);
 const last = await page.evaluate(() => window.__spiel.renderer.info.render);
 console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
 
-// Wird die Seite mitten im Jubel geschlossen, ist das neue Küken trotzdem da, und keins geht verloren.
+// Die Welt bleibt sauber: Das neue Küken ist zu sehen, bis das Kind auf eine andere Insel geht.
 const kueken = () => page.evaluate(() => window.__spiel.tal.kueken.length);
-const davor = await kueken();
-await page.evaluate(() => {
-  const s = window.__spiel;
-  s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
-  s.kind3d.position.set(-21, 0, -2);
-  s.geheZu('nest');
-});
-await bis('aufgabe');
+const neuesKueken = async () => {
+  await page.evaluate(() => {
+    const s = window.__spiel;
+    s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
+    s.kind3d.position.set(-21, 0, -2);
+    s.geheZu('nest');
+  });
+  await bis('aufgabe');
+  await vor(2);
+  for (let i = 0; i < 12; i++) {
+    const n = await page.evaluate(() => window.__spiel.zug.next());
+    await tipp(n.ring ? await wo('glocke') : await wo('teil', n.piece));
+    await vor(0.6);
+    if (n.ring) break;
+  }
+};
+await vor(1);
+pruefe((await kueken()) === 0, 'Zu Hause liegt noch ein Küken auf der Wiese');
+// Der fünfte Stern bringt ein Paket. Das Ding darin gibt es genau einmal, und hier wird es schöner.
+await page.evaluate((alle) => {
+  const { stand, kind3d } = window.__spiel;
+  kind3d.position.set(-21, 0, -2); // zu Hause würde gleich die Insel wachsen
+  stand.sterne = 104;
+  for (const k of alle) stand.kiste[k] = 3;
+  stand.kiste.kueken = 1;
+}, Object.values(DINGE_VON).flat());
+await neuesKueken();
+for (let i = 0; i < 40 && (await page.isHidden('#paket')); i++) await vor(0.5);
+await bild('paket');
+const paket = await page.locator('#paket').boundingBox(); // es wackelt, deshalb nicht page.click
+await tipp({ x: paket.x + paket.width / 2, y: paket.y + paket.height / 2 });
+await bis('welt', 3);
+pruefe((await page.locator('#geschenk.besser').count()) === 1, 'Vorher und nachher fehlen');
+await bild('geschenk');
+pruefe((await stand('kiste')).kueken === 2 && (await kueken()) === 1, 'Das Küken wird nicht schöner');
 await vor(2);
-for (let i = 0; i < 12; i++) {
-  const n = await page.evaluate(() => window.__spiel.zug.next());
-  await tipp(n.ring ? await wo('glocke') : await wo('teil', n.piece));
-  await vor(0.6);
-  if (n.ring) break;
-}
-await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
-pruefe((await kueken()) === davor + 1, `Küken: ${davor}, nach dem Neuladen ${await kueken()}`);
-console.log('ok Küken bleiben');
+pruefe((await kueken()) === 1, 'Das Küken verschwindet zu früh');
+await page.evaluate(() => window.__spiel.geheHeim());
+for (let i = 0; i < 60 && (await kueken()); i++) await vor(0.5);
+pruefe((await kueken()) === 0, 'Das Küken bleibt auf der Wiese');
 
-// Neu laden: Das Tal bleibt, wie das Kind es gemacht hat.
-const vorher = await page.evaluate(() => [
-  window.__spiel.stand.gespielt.length,
-  JSON.stringify(window.__spiel.tal.gewachsen),
-]);
-await page.reload();
-await page.waitForFunction(() => window.__spiel?.zeit > 0.2);
-const nachher = await page.evaluate(() => [
-  window.__spiel.stand.gespielt.length,
-  JSON.stringify(window.__spiel.tal.gewachsen),
-]);
-pruefe(JSON.stringify(vorher) === JSON.stringify(nachher), `Gespeichert: ${vorher} / ${nachher}`);
+// Wird die Seite mitten im Jubel geschlossen, zählt der Stern trotzdem, und die Landschaft ist wieder frisch.
+await vor(5);
+await bis('welt');
+const sterne = await stand('sterne');
+await neuesKueken();
+await neuLaden();
+pruefe((await stand('sterne')) === sterne + 1 && (await kueken()) === 0, 'Der Stern ging verloren');
+console.log('ok Saubere Welt, Sterne und Geschenke');
+
+// Neu laden: Was gespielt wurde und was dem Kind gehört, bleibt.
+const alles = () => page.evaluate(() => JSON.stringify(window.__spiel.stand));
+const vorher = await alles();
+await neuLaden();
+pruefe(vorher === (await alles()), 'Der Spielstand ändert sich beim Laden');
 await page.waitForTimeout(500);
 await bild('welt-spaeter');
 await page.hover('#erwachsene');
