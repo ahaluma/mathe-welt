@@ -232,8 +232,7 @@ export class Spiel {
   #tippWelt(x, y) {
     this.folgt = false;
     const dinge = this.tal.spielzeuge.map((s) => ({ ...s, p: s.obj.position.clone().add(V(0, s.hoehe, 0)), r: 0.75 }));
-    for (const e of this.insel.steht)
-      dinge.push({ insel: e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.75 });
+    dinge.push(...this.#aufInsel().map(({ e, ...wo }) => ({ insel: e, ...wo })));
     const freund = { p: this.freund3d.position.clone().add(V(0, 0.8, 0)), r: 0.7, freund: true };
     const nah = this.#getroffen(x, y, [...dinge, freund], 26);
     const boden = this.#aufEbene(x, y);
@@ -740,9 +739,15 @@ export class Spiel {
     return this.zustand === 'schmuecken' && this.kiste().some((t) => t.k === k);
   }
 
+  /** Wo man die Dinge auf der Insel antippen kann: an der Mitte und unten, damit auch hohe überall greifbar sind. */
+  #aufInsel() {
+    return this.insel.steht.flatMap((e) =>
+      [DINGE[e.k].h, 0.3].map((h) => ({ e, p: e.obj.position.clone().add(V(0, h, 0)), r: 0.7 })),
+    );
+  }
+
   #fassDing(x, y) {
-    const dinge = this.insel.steht.map((e) => ({ e, p: e.obj.position.clone().add(V(0, DINGE[e.k].h, 0)), r: 0.7 }));
-    const nah = this.#getroffen(x, y, dinge, 26);
+    const nah = this.#getroffen(x, y, this.#aufInsel(), 26);
     const boden = nah && this.#aufEbene(x, y);
     if (!boden) return;
     const p = nah.e.obj.position;

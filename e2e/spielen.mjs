@@ -248,11 +248,13 @@ const ufer = await page.evaluate(() => {
 });
 pruefe(ufer[0] > 0 && ufer[1] < page.viewportSize().width, 'Der Weitblick zeigt nicht die ganze Insel');
 await bild('weitblick');
+// Ein Haus ist hoch: Es muss sich auch unten greifen lassen.
+await page.evaluate(() => (window.__spiel.stand.kiste['haus-rot'] ??= 1));
 await page.click('#kiste');
 await vor(3);
 const verdient = await drin();
 pruefe(verdient > 0, 'Die Kiste ist leer');
-await page.click('#ablage button:not([hidden])');
+await page.click('#ablage [data-k="haus-rot"]');
 await vor(1);
 pruefe((await insel()).length === 1 && (await drin()) === verdient - 1, 'Aufstellen geht nicht');
 const [vorherDing] = await insel();
