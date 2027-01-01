@@ -13,7 +13,7 @@
   },
   "werkstatt": {
     "name": "Werkstatt",
-    "need": "Brücke, Treppe, Mauer und Turm aus passenden Teilen bauen"
+    "need": "Brücke, Treppe, Mauer und Turm aus passenden Teilen bauen, wiegen und füllen"
   },
   "garten": {
     "name": "Garten",
@@ -21,6 +21,6 @@
   },
   "markt": {
     "name": "Markt",
-    "need": "Körbe sortieren, Kisten füllen, Mosaik legen und mit Münzen einkaufen"
+    "need": "Körbe sortieren, Kisten füllen und mit Münzen einkaufen"
   }
 }

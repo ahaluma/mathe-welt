@@ -22,8 +22,13 @@ export class Tal {
       const g = new THREE.Group();
       g.position.copy(s.platz);
       scene.add(g);
-      const da = s.baue(g);
-      const station = { ...s, g, da, rest: null };
+      const station = { ...s, g, da: null, rest: null, bauten: {} };
+      for (const [skill, { baue }] of Object.entries(s.aufgaben)) {
+        const eigen = new THREE.Group();
+        eigen.visible = false;
+        g.add(eigen);
+        station.bauten[skill] = { g: eigen, ...baue(eigen) };
+      }
       this.zeige(station, 'heil');
       return station;
     });
@@ -34,11 +39,19 @@ export class Tal {
   /**
    * Wie ein Platz aussieht: 'heil' (nichts zu tun), 'offen' (hier wartet eine Aufgabe), 'fertig' (das Ergebnis
    * ist noch zu sehen: `rest`, oder ohne Ergebnis wieder heil) oder 'spiel' (die Bühne steht, nur `mit` bleibt).
+   * `skill` sagt, welche der Aufgaben dieses Platzes; ohne Aufgabe sieht er immer gleich aus.
    */
-  zeige(s, zustand, { rest = null, mit = [] } = {}) {
+  zeige(s, zustand, { skill = zustand === 'heil' ? Object.keys(s.aufgaben)[0] : s.skill, rest = null, mit = [] } = {}) {
+    const teile = (da) => new Set([...da.heil, ...da.offen, ...(da.koerbe ?? []), da.lok, da.floss, da.huhn, da.nest]);
+    if (s.rest) {
+      const alt = teile(s.da);
+      for (const o of s.rest) if (!alt.has(o)) F.weg(o);
+    }
+    s.skill = skill;
+    s.da = s.bauten[skill];
+    for (const b of Object.values(s.bauten)) b.g.visible = b === s.da;
     const { heil, offen } = s.da;
-    const eigene = new Set([...heil, ...offen, ...(s.da.koerbe ?? []), s.da.lok, s.da.floss, s.da.huhn, s.da.nest]);
-    for (const o of s.rest ?? []) if (!eigene.has(o)) F.weg(o);
+    const eigene = teile(s.da);
     s.rest = zustand === 'fertig' ? rest : null;
     s.zustand = zustand;
     for (const o of eigene) {
@@ -77,7 +90,6 @@ export class Tal {
 
     // In der Mitte hinten steht je ein Haus, um das man herumgeht.
     const haeuser = {
-      wiese: () => F.haus(0xe0b27a, 0x9c5a3c),
       wald: () => D.laden('hammer', 0xd9c7a8, F.FARBE.blau),
       wueste: () => D.laden('apfel', 0xf3c9b8, F.FARBE.gelb),
       schnee: () => F.haus(0xf6d6c2, 0x3b7dd8),
@@ -105,7 +117,7 @@ export class Tal {
       (Math.abs(p.x - BACH.x) > 2.2 || p.z > BACH.z + 3 || p.z < BACH.z - 9) &&
       belegt.every((q) => q.distanceTo(p) > luft) &&
       haus.every((q) => Math.abs(q.x - p.x) > 2.4 || p.z < q.z || p.z > q.z + 5);
-    const suche = (insel, n, rand, luft, tief = [insel === 'schnee' ? 5.4 : 4.7, 5.8]) => {
+    const suche = (insel, n, rand, luft, tief = [insel === 'schnee' ? 5.4 : 4.7, 8]) => {
       const { mitte, rx, rz } = INSELN[insel];
       const orte = [];
       for (let i = 0; i < 900 && orte.length < n; i++) {
@@ -120,16 +132,18 @@ export class Tal {
     };
 
     // Pilze sind Trampoline, auf jeder Insel einer. Der erste steht auf der Wiese.
-    this.pilze = Object.keys(haeuser).flatMap((insel, i) =>
-      suche(insel, 1, [0, 0.6], 2, [4.2, 5]).map((p) => {
-        const o = F.pilz();
-        o.position.copy(p);
-        o.scale.setScalar(1 + (i % 3) * 0.12);
-        scene.add(o);
-        this.spielzeuge.push({ obj: o, hoehe: 0.6, pilz: true, tipp: () => wackel(o) });
-        return o;
-      }),
-    );
+    this.pilze = Object.keys(INSELN)
+      .filter((n) => n !== 'heim')
+      .flatMap((insel, i) =>
+        suche(insel, 1, [0, 0.6], 2, [4.2, 5]).map((p) => {
+          const o = F.pilz();
+          o.position.copy(p);
+          o.scale.setScalar(1 + (i % 3) * 0.12);
+          scene.add(o);
+          this.spielzeuge.push({ obj: o, hoehe: 0.6, pilz: true, tipp: () => wackel(o) });
+          return o;
+        }),
+      );
     const mann = F.schneemann();
     mann.position.copy(suche('schnee', 1, [0.5, 0.8], 2)[0]);
     scene.add(mann);
@@ -161,7 +175,7 @@ export class Tal {
       });
 
     // Der Bach hält auf, und die Brücke auch, solange sie kaputt ist.
-    const bruecke = this.stationen.find((s) => s.id === 'length');
+    const bruecke = this.stationen.find((s) => s.id === 'bruecke');
     this.hindernisse.push({ mitte: BACH.clone().add(V(0, 0, 0.5)), r: 1.3, wenn: () => bruecke.zustand === 'offen' });
     for (let z = -2.6; mass('wald', BACH.clone().add(V(0, 0, z))) < 1; z -= 1.5)
       this.hindernisse.push({ mitte: BACH.clone().add(V(0, 0, z)), r: 1.3 });
@@ -228,9 +242,9 @@ export class Tal {
   }
 
   /** Jetzt gibt es an diesem Platz etwas zu tun. */
-  oeffne(s) {
-    const schon = new Set(s.da[s.zustand] ?? []);
-    this.zeige(s, 'offen');
+  oeffne(s, skill) {
+    const schon = new Set(s.skill === skill ? s.da[s.zustand] : []);
+    this.zeige(s, 'offen', { skill });
     for (const o of s.da.offen) if (!schon.has(o)) wachse(o, { dur: 0.4 });
   }
 

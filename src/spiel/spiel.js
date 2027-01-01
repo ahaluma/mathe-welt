@@ -12,7 +12,7 @@ import { Tal } from './tal.js';
 import { DINGE, ECKE, INSEL, Insel, baue } from './insel.js';
 import { belohne, heimStufe, inDerKiste } from './kiste.js';
 import { inselVon, wegNach } from './inseln.js';
-import { STATIONEN, gruppeVon } from './stationen.js';
+import { STATIONEN, gruppeVon, platzVon } from './stationen.js';
 import * as speicher from './speicher.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -102,7 +102,7 @@ export class Spiel {
     this.tal.kulisse.heim();
     this.insel.lade(this.stand.insel, this.stand.kiste);
     this.#angebote();
-    for (const s of this.tal.stationen) if (this.offers.has(s.id)) this.tal.zeige(s, 'offen');
+    for (const s of this.tal.stationen) if (this.offers.has(s.id)) this.tal.zeige(s, 'offen', this.offers.get(s.id));
   }
 
   #sichere() {
@@ -112,8 +112,9 @@ export class Spiel {
   }
 
   #angebote() {
-    const behalte = this.tal.stationen.filter((s) => s.zustand === 'offen').map((s) => s.id);
-    this.offers = new Map(this.kind.plaetze({ behalte }).map((o) => [o.skill, o]));
+    const behalte = this.tal.stationen.filter((s) => s.zustand === 'offen').map((s) => s.skill);
+    const ort = (skill) => platzVon(skill).id;
+    this.offers = new Map(this.kind.plaetze({ behalte, ort }).map((o) => [ort(o.skill), o]));
   }
 
   /**
@@ -123,13 +124,13 @@ export class Spiel {
   #plaetze(dt) {
     for (const s of this.tal.stationen) {
       if (s === this.station) continue;
-      const dran = this.offers.has(s.id);
+      const dran = this.offers.get(s.id)?.skill;
       if (s.zustand === 'fertig') {
         // Was das Kind gerade geschafft hat, darf es erst einmal anschauen.
         s.seit = (s.seit ?? 0) + dt;
-        if (dran && s.seit > SCHAUEN) this.tal.oeffne(s);
-      } else if (s.zustand === 'heil' && dran) this.tal.oeffne(s);
-      else if (s.zustand === 'offen' && !dran && s.platz.distanceTo(this.kind3d.position) > 16)
+        if (dran && s.seit > SCHAUEN) this.tal.oeffne(s, dran);
+      } else if (s.zustand === 'heil' && dran) this.tal.oeffne(s, dran);
+      else if (s.zustand === 'offen' && dran !== s.skill && s.platz.distanceTo(this.kind3d.position) > 16)
         this.tal.zeige(s, 'heil');
       if (s.zustand !== 'fertig') s.seit = 0;
     }
@@ -279,7 +280,7 @@ export class Spiel {
   geheZu(ort) {
     if (this.zustand !== 'welt') return;
     tonAn();
-    this.#geheZurStation(this.tal.stationen.find((s) => s.id === ort));
+    this.#geheZurStation(this.tal.stationen.find((s) => s.id === platzVon(ort).id));
   }
 
   #geheZurStation(s) {
@@ -292,19 +293,23 @@ export class Spiel {
     // Ist hier gerade nichts zu tun, bleibt das Kind einfach stehen.
     if (station.zustand !== 'offen' && !this.offers.has(station.id)) return;
     this.weit = false;
-    const wahl = this.offers.get(station.id) ?? this.kind.taskFor(station.id);
+    // Gespielt wird, was zu sehen ist; nur ein gerade gelöster Platz zeigt erst jetzt seine nächste Aufgabe.
+    const angebot = this.offers.get(station.id);
+    const wahl =
+      station.zustand !== 'offen' || angebot?.skill === station.skill ? angebot : this.kind.taskFor(station.skill);
     const aufgabe = neueAufgabe({ ...wahl, eased: wahl.eased ?? false }, this.rng);
     this.station = station;
     this.zug = new Spielzug(aufgabe, { onHelp: (stufe) => (this.hilfeWartet = stufe) });
-    const spiel = station.spiele[aufgabe.skill];
-    this.tal.zeige(station, 'spiel', { mit: spiel.mit?.(station.da) ?? [] });
+    const { skill } = aufgabe;
+    const { spiel, breite } = station.aufgaben[skill];
+    this.tal.zeige(station, 'spiel', { skill, mit: spiel.mit?.(station.bauten[skill]) ?? [] });
     // Die Nachbarplätze machen Platz: Nichts verdeckt die Bühne, und niemand zählt fremde Kekse mit.
     for (const s of this.tal.stationen) {
       const d = s.platz.clone().sub(station.platz);
       s.g.visible = s === station || Math.abs(d.x) > 12 || Math.abs(d.z) > 12;
     }
-    this.buehne = spiel.buehne(station.g, aufgabe, station.da);
-    this.buehne.breite ??= station.breite;
+    this.buehne = spiel.buehne(station.da.g, aufgabe, station.da);
+    this.buehne.breite ??= breite;
     this.zustand = 'aufgabe';
     this.halt = null;
     this.gewaehlt = null;
@@ -474,7 +479,7 @@ export class Spiel {
     this.ui.hand(null);
     this.#melde(zug.result());
     // Stern und Geschenk zählen sofort, auch wenn die Seite mitten im Jubel geschlossen wird.
-    const geschenk = belohne(this.stand, station.gruppe, this.rng);
+    const geschenk = belohne(this.stand, gruppeVon[station.skill], this.rng);
     if (geschenk?.vorher) this.insel.verschoenere(geschenk.k, geschenk.q);
     this.#sichere();
     hops(this.kind3d, { mal: 3 });
@@ -559,8 +564,9 @@ export class Spiel {
     this.buehne = this.station = this.zug = this.halt = null;
     this.gewaehlt = null;
     this.ui.hand(null);
-    this.kind3d.position.copy(station.platz).add(V(-0.7, 0, 3.6));
-    this.freund3d.position.copy(station.platz).add(V(0.9, 0, 3.4));
+    // Daneben, damit sie nicht verdecken, was gerade entstanden ist.
+    this.kind3d.position.copy(this.tal.begehbar(station.platz.clone().add(V(-3.3, 0, 3.7))));
+    this.freund3d.position.copy(this.tal.begehbar(station.platz.clone().add(V(-4.7, 0, 3.4))));
     this.zustand = 'welt';
   }
 
@@ -885,7 +891,7 @@ export class Spiel {
       // Alle paar Sekunden regt sich etwas, dann ist kurz Ruhe.
       if (s.zustand === 'offen') this.tal.rege(s, regt && this.zeit % 3.2 < 1.5 ? this.zeit : 0);
     }
-    this.tal.zeigeEnten(!['spiel', 'fertig'].includes(this.tal.stationen.find((s) => s.id === 'one-to-one').zustand));
+    this.tal.zeigeEnten(!['spiel', 'fertig'].includes(this.tal.stationen.find((s) => s.id === 'teich').zustand));
     this.#kameraZiel(1 - Math.exp(-dt * (this.zustand === 'fahrt' ? 6 : 3.6)));
     this.#blasen();
     this.ui.lage({
@@ -980,6 +986,6 @@ export class Spiel {
   }
 }
 
-const RANDOST = 53.5; // am Schienendamm, ganz im Osten
+const RANDOST = 43.5; // am Schienendamm, ganz im Osten
 
 export { STATIONEN, skills };

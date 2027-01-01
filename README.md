@@ -11,7 +11,7 @@ Das Spiel erkennt beim Spielen, was ein Kind schon kann, und bietet ihm danach p
 | [docs/plan.md](docs/plan.md) | In welcher Reihenfolge es entsteht, und wann eine Etappe fertig ist |
 | [docs/uebernahme.md](docs/uebernahme.md) | Was aus slides&ice kommt und was nicht |
 
-**Stand:** Alle 39 Fähigkeiten haben auf sechs Inseln je einen festen Platz und sind in 2.5D spielbar. Mit Kindern ist noch nichts getestet.
+**Stand:** Alle 39 Fähigkeiten sind an 14 Plätzen auf sechs Inseln in 2.5D spielbar. Mit Kindern ist noch nichts getestet.
 
 ```sh
 npm install

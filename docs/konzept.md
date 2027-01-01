@@ -41,21 +41,31 @@ Die Ideen dazu stammen aus `ahaluma/fuchsinseln`. Code: [src/spiel/kiste.js](../
 Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
 [skills.json](../src/data/skills.json)); ein Test prüft das.
 
-| Ort | Was dort los ist | Fähigkeiten |
+| Insel | Platz | Fähigkeiten |
 | --- | --- | --- |
-| Wiese am Teich | Hühner brüten, Enten und Küken haben Hunger | Zählen, auf einen Blick erkennen, schätzen, jedem genau eins, Mengen vergleichen, Mengen bleiben gleich, Unterschied |
-| Herbst: Bäckerei | Bleche füllen, Kisten packen, gerecht verteilen | Ergänzen, Fünfer- und Zehner-Freunde, Fünf und Zehn als Struktur, zerlegen, wegnehmen, verdoppeln, teilen |
-| Schnee: Bahnhof | Wagen ordnen, Koffer und Gäste unterbringen | Zahlenreihe, rückwärts zählen, Ziffern, erster/zweiter/dritter, eins mehr/weniger, Uhr, zuerst und dann |
-| Wald: Werkstatt | Brücke, Treppe, Mauer und Turm aus passenden Teilen | Formen, Körper, Länge, nach Länge ordnen, Gewicht, Füllmenge |
-| Blumen: Garten | Beete bepflanzen, der Schmetterling braucht zwei gleiche Flügel | Muster fortsetzen, Fehler finden, abbilden, übertragen, Symmetrie |
-| Wüste: Markt | Körbe sortieren, Kisten füllen, Mosaik legen, einkaufen | Sortieren, Lage, Wahrscheinlichkeit, Ziffer und Menge, gleiche Menge anders gezeigt, Geld |
+| Wiese | Teich | jedem genau eins |
+| | Hühnernest | Zählen, auf einen Blick erkennen, schätzen |
+| | Futterplatz | Mengen vergleichen, Mengen bleiben gleich, Unterschied |
+| Herbst | Backblech | Ergänzen, Fünfer- und Zehner-Freunde, Fünf und Zehn als Struktur, wegnehmen |
+| | Bärentisch | Teilen, verdoppeln, zerlegen |
+| Schnee | Gleis | Zahlenreihe, rückwärts zählen, eins mehr/weniger, erster/zweiter/dritter |
+| | Bahnhof | Ziffern, Uhr, zuerst und dann |
+| Wald | Brücke am Bach | Länge |
+| | Baustelle | Formen, Körper, nach Länge ordnen, Lage |
+| | Waage | Gewicht, Füllmenge |
+| Blumen | Beet | Muster fortsetzen, Fehler finden, abbilden, übertragen |
+| | Schmetterling | Symmetrie |
+| Wüste | Körbe | Sortieren, Wahrscheinlichkeit |
+| | Marktstand | Ziffer und Menge, gleiche Menge anders gezeigt, Geld |
 
-**Jede Aufgabenart hat genau einen festen Platz**, dort wo sie hingehört: die Brücke am Bach, das Floß am
-Teich, die Eier beim Huhn. Am Platz selbst ist zu sehen, ob es etwas zu tun gibt:
+**Ein Platz ist für mehrere Aufgabenarten da**, die zusammenpassen: am Nest alles mit Eiern, am Gleis alles
+mit Zügen. Zu sehen ist immer nur eine, und die nächste löst sie ab. So bleiben die Inseln übersichtlich.
+Jeder Platz liegt, wo er hingehört: die Brücke am Bach, das Floß am Teich. Am Platz selbst ist zu sehen, ob
+es etwas zu tun gibt:
 
-- **Passt die Aufgabe gerade zum Lernstand, fehlt dort etwas:** Die Brücke ist gebrochen, und ein Küken
+- **Passt eine seiner Aufgaben gerade zum Lernstand, fehlt dort etwas:** Die Brücke ist gebrochen, und ein Küken
   kommt nicht hinüber.
-- **Passt sie gerade nicht, ist alles heil**, und es gibt nichts zu tun. Kaputt gehen darf etwas vor den
+- **Passt gerade keine, ist alles heil**, und es gibt nichts zu tun. Kaputt gehen darf etwas vor den
   Augen des Kindes, heil wird es nur, wenn das Kind weiter weg ist.
 - **Nach der Aufgabe ist genau das zu sehen, was das Kind bewirkt hat:** Aus drei Eiern schlüpfen drei
   Küken. Lässt sich nichts Passendes zeigen, ändert sich nichts. Geht das Kind auf eine andere Insel, ist
@@ -92,12 +102,12 @@ und wirklicher Stufe je Fähigkeit; „ohne“ heißt, jedes Kind beginnt bei nu
 
 | Kind kann | Aufgaben | Sauber gelöst | Fehler | Ohne Erkennung | 2+ Stufen zu hoch |
 | --- | --- | --- | --- | --- | --- |
-| nichts | 6,1 | 25 % | 0,01 | 0,00 | 0 % |
-| 10 % der Stufen | 19,1 | 55 % | 0,25 | 0,31 | 0 % |
-| 25 % der Stufen | 23,4 | 67 % | 0,54 | 0,77 | 3 % |
-| 50 % der Stufen | 24,0 | 76 % | 0,93 | 1,56 | 8 % |
-| 75 % der Stufen | 23,6 | 81 % | 0,93 | 2,33 | 5 % |
-| alles | 24,0 | 88 % | 0,71 | 3,10 | 0 % |
+| nichts | 6,1 | 25 % | 0,00 | 0,00 | 0 % |
+| 10 % der Stufen | 17,9 | 53 % | 0,26 | 0,31 | 0 % |
+| 25 % der Stufen | 23,6 | 67 % | 0,54 | 0,77 | 3 % |
+| 50 % der Stufen | 24,0 | 75 % | 0,88 | 1,56 | 6 % |
+| 75 % der Stufen | 23,5 | 82 % | 0,90 | 2,33 | 6 % |
+| alles | 23,8 | 88 % | 0,63 | 3,10 | 0 % |
 
 Die Erkennung hilft vor allem Kindern, die schon viel können. Bei Kindern mit wenig Vorwissen ist der
 Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wissen. Ob die Annahmen
@@ -108,8 +118,8 @@ Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wi
 **Die Leiter: Jeder Platz beginnt leicht und wird schnell schwerer, bis zum ersten Mal etwas
 scheitert.** Das gilt für jedes Kind.
 
-- Verwandte Plätze bilden eine Gruppe, zum Beispiel alle Muster. In einer Gruppe kommt das Leichteste zuerst,
-  und der nächste Platz öffnet sich erst, wenn der davor einmal sauber gelöst ist oder dreimal versucht wurde.
+- Verwandte Aufgabenarten bilden eine Gruppe, zum Beispiel alle Muster. In einer Gruppe kommt die leichteste
+  zuerst, und die nächste erst, wenn die davor einmal sauber gelöst ist oder dreimal versucht wurde.
 - Jede saubere Aufgabe bringt sofort die nächste Stufe, und derselbe Platz bietet sie nach ein paar Sekunden an.
 - Sobald eine Fähigkeit einmal gescheitert ist, braucht sie zwei saubere Aufgaben je Stufe.
 - Nach zweimal Scheitern ohne saubere Aufgabe dazwischen geht es eine Stufe zurück.
@@ -118,7 +128,7 @@ scheitert.** Das gilt für jedes Kind.
 
 Code: [src/core/leiter.js](../src/core/leiter.js).
 
-An bis zu sechs Plätzen gibt es zugleich etwas zu tun, und das Kind wählt frei. Drei davon wählt das Spiel so:
+An bis zu sechs der 14 Plätze gibt es zugleich etwas zu tun, und das Kind wählt frei. Drei davon wählt das Spiel so:
 
 | Angebot | Was es ist |
 | --- | --- |

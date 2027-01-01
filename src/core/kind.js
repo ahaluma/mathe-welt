@@ -38,24 +38,32 @@ export class Kind {
 
   /**
    * An welchen Plätzen der Welt es gerade etwas zu tun gibt: die Angebote und dazu, was sonst noch passt.
-   * Was schon offen war (`behalte`), bleibt es, solange es passt. Nach zwei mühsamen Aufgaben kommt nichts dazu.
+   * Was schon offen war (`behalte`), bleibt es, solange es passt. `ort(skill)`: wo die Fähigkeit gespielt wird;
+   * jeder Platz zeigt nur eine Aufgabe. Nach zwei mühsamen Aufgaben bleibt es bei wenigen und bei Bekanntem.
    */
-  plaetze({ now = new Date(), behalte = [], anzahl = 6 } = {}) {
-    const out = this.offers({ now });
-    const dazu = (ids) => {
+  plaetze({ now = new Date(), behalte = [], anzahl = 6, ort = (id) => id } = {}) {
+    const out = [];
+    const frei = (id) => !out.some((o) => ort(o.skill) === ort(id));
+    for (const o of this.offers({ now })) if (frei(o.skill)) out.push(o);
+    const muede = this.#muede();
+    const hoechstens = muede ? 3 : anzahl;
+    const dazu = (ids, bis = hoechstens) => {
       for (const id of ids) {
-        if (out.length >= anzahl) return;
-        if (id !== this.zuletzt && !out.some((o) => o.skill === id)) out.push({ role: 'offen', ...this.taskFor(id) });
+        if (out.length >= bis) return;
+        if (id !== this.zuletzt && frei(id)) out.push({ role: 'offen', ...this.taskFor(id) });
       }
     };
-    if (this.#muede()) return out;
-    const passt = this.#passend();
+    const passt = this.#passend().filter((id) => !muede || this.#gespielt(id));
     dazu(behalte.filter((id) => passt.includes(id)));
     dazu(passt);
     // Schon das erste Mal gibt es mehr als einen Platz: das Leichteste, was es gibt.
-    if (this.vorwissen && out.length < 3)
-      dazu(this.#nachLeichtigkeit().map((o) => o.skill).slice(0, 4 - out.length)); // prettier-ignore
+    if (this.vorwissen && !muede && out.length < 3)
+      dazu(this.#nachLeichtigkeit().map((o) => o.skill), 4); // prettier-ignore
     return out;
+  }
+
+  #gespielt(id) {
+    return this.vorwissen ? this.vorwissen.seen.some((s) => s.skill === id) : this.learner.skills[id].attempts > 0;
   }
 
   /** Die letzten beiden Aufgaben waren mühsam. */
