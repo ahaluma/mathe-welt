@@ -121,7 +121,7 @@ export class Tal {
 
     // Pilze sind Trampoline, auf jeder Insel einer. Der erste steht auf der Wiese.
     this.pilze = Object.keys(haeuser).flatMap((insel, i) =>
-      suche(insel, 1, [0, 0.6], 2, [4.7, 3.4]).map((p) => {
+      suche(insel, 1, [0, 0.6], 2, [4.2, 5]).map((p) => {
         const o = F.pilz();
         o.position.copy(p);
         o.scale.setScalar(1 + (i % 3) * 0.12);
