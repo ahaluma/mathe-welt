@@ -25,6 +25,7 @@ export function vorn(n, abstand, { z = 2.2, proReihe = 7, tief = 0.8 } = {}) {
  *   deko:  [[obj, Ort], ...] was sonst noch dasteht
  *   glocke: Ort der Glocke bei Aufgaben, die das Kind selbst beendet
  *   tipps: [{ p, r, tipp }] was beim Antippen noch etwas zeigt
+ *   bleibt(zug, b): was nach der Aufgabe an diesem Platz stehen bleibt; ohne sie sieht er wieder aus wie vorher
  *   los(b), ende(b): am Anfang und beim Abräumen; falsch(zug, b), fertig(zug, b): wenn es anders sein soll als üblich
  */
 export function baueBuehne(g, a, { teile, ziele, deko = [], glocke = null, tipps = [], breite, los, ende, ...eigen }) {
@@ -74,6 +75,7 @@ export function baueBuehne(g, a, { teile, ziele, deko = [], glocke = null, tipps
         await Promise.all([...zug.placed.keys()].map((id, i) => hops(dinge.get(id), { mal: 2, hoch: 0.35, delay: i * 0.08 }))); // prettier-ignore
       }
     },
+    bleibt: eigen.bleibt ? (zug) => eigen.bleibt(zug, b) : null,
     ende() {
       b.vorbei = true;
       ende?.(b);
@@ -82,6 +84,11 @@ export function baueBuehne(g, a, { teile, ziele, deko = [], glocke = null, tipps
   los?.(b);
   return b;
 }
+
+/** Die Teile, die das Kind hingelegt hat. */
+export const gelegt = (zug, b) => [...zug.placed.keys()].map((id) => b.teile.get(id));
+/** Die Dinge an allen Zielen. */
+export const zielobjekte = (a, b) => a.targets.map((t) => b.zielding(t.id)).filter(Boolean);
 
 /** Läuft ab, solange die Bühne steht; danach ist Schluss, ohne dass noch etwas umherfliegt. */
 export const nur = async (b, ...schritte) => {

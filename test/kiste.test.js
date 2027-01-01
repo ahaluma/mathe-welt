@@ -10,7 +10,7 @@ const summe = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 describe('Sterne, Geschenke und Kiste', () => {
   it('jeder Spielplatz hat eigene Dinge, jedes nur einmal, und alle lassen sich aufstellen', () => {
-    expect(Object.keys(DINGE_VON).sort()).toEqual(STATIONEN.map((s) => s.waechst).sort());
+    expect(Object.keys(DINGE_VON).sort()).toEqual([...new Set(STATIONEN.map((s) => s.gruppe))].sort());
     expect(new Set(ALLE).size).toBe(ALLE.length);
     expect([...ALLE].sort()).toEqual(Object.keys(DINGE).sort());
   });

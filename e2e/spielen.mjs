@@ -96,7 +96,7 @@ async function spiele(skill, level, mitZiehen) {
     ([skill, level]) => {
       const s = window.__spiel;
       s.offers = new Map([[skill, { skill, level, eased: false }]]);
-      const ort = s.tal.stationen.find((x) => x.spiele[skill]);
+      const ort = s.tal.stationen.find((x) => x.id === skill);
       s.kind3d.position.copy(ort.platz).z += 6;
       s.geheZu(ort.id);
     },
@@ -178,8 +178,9 @@ if (teil > 1 || nur) await ende();
 await page.evaluate(() => {
   const s = window.__spiel;
   s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
-  s.kind3d.position.set(-26, 0, 9);
-  s.geheZu('koerbe');
+  const { platz } = s.tal.stationen.find((x) => x.id === 'sort');
+  s.kind3d.position.copy(platz).z += 6;
+  s.geheZu('sort');
 });
 await bis('aufgabe');
 await vor(45);
@@ -195,7 +196,7 @@ pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück 
 console.log('ok Hilfe und Weggehen');
 
 // Zug fahren und auf dem Pilz hüpfen.
-await page.evaluate(() => window.__spiel.kind3d.position.set(38, 0, 2));
+await page.evaluate(() => window.__spiel.kind3d.position.set(52, 0, 0));
 await vor(3);
 const zugOrt = await page.evaluate(() =>
   window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
@@ -207,7 +208,7 @@ await bild('fahrt');
 await bis('welt');
 console.log('ok Zugfahrt');
 
-await page.evaluate(() => window.__spiel.kind3d.position.set(-19, 0, 4.5));
+await page.evaluate(() => (window.__spiel.kind3d.position.copy(window.__spiel.tal.pilze[0].position).z += 3));
 await vor(3);
 await tipp(await page.evaluate(() => window.__spiel.aufSchirm(window.__spiel.tal.pilze[0].position.clone().setY(0.6))));
 await bis('szene');
@@ -292,17 +293,25 @@ await page.waitForTimeout(300);
 const last = await page.evaluate(() => window.__spiel.renderer.info.render);
 console.log(`gezeichnet: ${last.calls} Teile, ${last.triangles} Dreiecke`);
 
-// Die Welt bleibt sauber: Das neue Küken ist zu sehen, bis das Kind auf eine andere Insel geht.
-const kueken = () => page.evaluate(() => window.__spiel.tal.kueken.length);
+// Die Welt bleibt sauber: Aus jedem Ei wird genau ein Küken, bis das Kind auf eine andere Insel geht.
+const platz = (id) =>
+  page.evaluate((id) => {
+    const s = window.__spiel.tal.stationen.find((x) => x.id === id);
+    const sieht = (l) => l.every((o) => o.visible);
+    return { zustand: s.zustand, rest: s.rest?.length ?? 0, heil: sieht(s.da.heil), offen: sieht(s.da.offen) };
+  }, id);
+const kueken = async () => Math.max(0, (await platz('count')).rest - 2); // ohne Huhn und Nest
+let eier = 0;
 const neuesKueken = async () => {
   await page.evaluate(() => {
     const s = window.__spiel;
     s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
-    s.kind3d.position.set(-21, 0, -2);
-    s.geheZu('nest');
+    s.kind3d.position.copy(s.tal.stationen.find((x) => x.id === 'count').platz).z += 6;
+    s.geheZu('count');
   });
   await bis('aufgabe');
   await vor(2);
+  eier = await page.evaluate(() => window.__spiel.zug.needed);
   for (let i = 0; i < 12; i++) {
     const n = await page.evaluate(() => window.__spiel.zug.next());
     await tipp(n.ring ? await wo('glocke') : await wo('teil', n.piece));
@@ -315,7 +324,7 @@ pruefe((await kueken()) === 0, 'Zu Hause liegt noch ein Küken auf der Wiese');
 // Der fünfte Stern bringt ein Paket. Das Ding darin gibt es genau einmal, und hier wird es schöner.
 await page.evaluate((alle) => {
   const { stand, kind3d } = window.__spiel;
-  kind3d.position.set(-21, 0, -2); // zu Hause würde gleich die Insel wachsen
+  kind3d.position.set(-25, 0, -2); // zu Hause würde gleich die Insel wachsen
   stand.sterne = 104;
   for (const k of alle) stand.kiste[k] = 3;
   stand.kiste.kueken = 1;
@@ -328,9 +337,12 @@ await tipp({ x: paket.x + paket.width / 2, y: paket.y + paket.height / 2 });
 await bis('welt', 3);
 pruefe((await page.locator('#geschenk.besser').count()) === 1, 'Vorher und nachher fehlen');
 await bild('geschenk');
-pruefe((await stand('kiste')).kueken === 2 && (await kueken()) === 1, 'Das Küken wird nicht schöner');
+pruefe(
+  (await stand('kiste')).kueken === 2 && (await kueken()) === eier,
+  'Aus den Eiern werden nicht genauso viele Küken',
+);
 await vor(2);
-pruefe((await kueken()) === 1, 'Das Küken verschwindet zu früh');
+pruefe((await kueken()) === eier, 'Die Küken verschwinden zu früh');
 await page.evaluate(() => window.__spiel.geheHeim());
 for (let i = 0; i < 60 && (await kueken()); i++) await vor(0.5);
 pruefe((await kueken()) === 0, 'Das Küken bleibt auf der Wiese');
@@ -343,6 +355,32 @@ await neuesKueken();
 await neuLaden();
 pruefe((await stand('sterne')) === sterne + 1 && (await kueken()) === 0, 'Der Stern ging verloren');
 console.log('ok Saubere Welt, Sterne und Geschenke');
+
+// Passt eine Aufgabe gerade nicht, ist ihre Brücke heil, und dort gibt es nichts zu tun. Passt sie, ist die Brücke kaputt.
+const zurBruecke = (angebote) =>
+  page.evaluate((angebote) => {
+    const s = window.__spiel;
+    s.offers = new Map(angebote);
+    const p = s.tal.stationen.find((x) => x.id === 'length');
+    s.tal.zeige(p, 'heil');
+    s.kind3d.position.copy(p.platz).z += 6;
+    s.geheZu('length');
+  }, angebote);
+await zurBruecke([]);
+await vor(3);
+pruefe((await platz('length')).heil && !(await platz('length')).offen, 'Die Brücke ist nicht heil');
+pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'An der heilen Brücke beginnt eine Aufgabe');
+await bild('bruecke-heil');
+await zurBruecke([['length', { skill: 'length', level: 1 }]]);
+await vor(0.3);
+pruefe((await platz('length')).offen && !(await platz('length')).heil, 'Die Brücke ist nicht kaputt');
+await vor(0.1);
+await bild('bruecke-kaputt');
+await bis('aufgabe');
+await page.click('#zurueck');
+await page.evaluate(() => window.__spiel.geheHeim());
+await bis('welt');
+console.log('ok Brücke heil und kaputt');
 
 // Neu laden: Was gespielt wurde und was dem Kind gehört, bleibt.
 const alles = () => page.evaluate(() => JSON.stringify(window.__spiel.stand));

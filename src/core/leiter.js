@@ -20,6 +20,8 @@ import { nodesOf } from './vorwissen.js';
  */
 export const LEITER = { sauber: 2, muehe: 2, versuche: 3 };
 
+export const scheitert = (r) => !r.solved || (r.maxHelp ?? 0) >= HELP.TRY || (r.mistakes ?? 0) >= 2;
+
 export class Leiter {
   /** `station(skill)`: an welcher Station die Fähigkeit gespielt wird. */
   constructor(skills, saved = null, station = (id) => skills[id].place) {
@@ -52,11 +54,6 @@ export class Leiter {
     });
   }
 
-  /** Die leichteste dieser Fähigkeiten. */
-  leichteste(ids) {
-    return this.reihe.find((id) => ids.includes(id));
-  }
-
   /** Ob das Kind hier gerade schnell steigt: noch nie gescheitert, und es gibt eine schwerere Stufe. */
   steigt(skill) {
     const s = this.stand[skill];
@@ -72,7 +69,7 @@ export class Leiter {
       s.geschafft = true;
       s.muehe = 0;
       if (difficulty >= s.stufe && !result.eased) s.sauber += 1;
-    } else if (!result.solved || (result.maxHelp ?? 0) >= HELP.TRY || (result.mistakes ?? 0) >= 2) {
+    } else if (scheitert(result)) {
       s.gebremst = true;
       s.muehe += 1;
       if (s.muehe >= LEITER.muehe) Object.assign(s, { stufe: Math.max(1, s.stufe - 1), sauber: 0, muehe: 0 });

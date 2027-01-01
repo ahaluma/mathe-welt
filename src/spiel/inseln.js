@@ -8,28 +8,34 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
  */
 export const INSELN = {
   heim: { mitte: V(0, 0, 0), rx: 9.2, rz: 6.6 },
-  wiese: { mitte: V(-27, 0, -1.5), rx: 13, rz: 13 },
-  wald: { mitte: V(-11.5, 0, -21.5), rx: 10, rz: 8.8 },
-  wueste: { mitte: V(11.5, 0, -21.5), rx: 10, rz: 8.8 },
-  schnee: { mitte: V(29, 0, -2.5), rx: 12, rz: 14.5 },
-  blumen: { mitte: V(11.5, 0, 22.5), rx: 10, rz: 8.8 },
-  herbst: { mitte: V(-11.5, 0, 22.5), rx: 10, rz: 8.8 },
+  wiese: { mitte: V(-30, 0, 0), rx: 14.5, rz: 17 },
+  wald: { mitte: V(-16.5, 0, -30), rx: 14, rz: 13.5 },
+  wueste: { mitte: V(16.5, 0, -30), rx: 14, rz: 13.5 },
+  schnee: { mitte: V(30, 0, 0), rx: 14.5, rz: 17 },
+  blumen: { mitte: V(16.5, 0, 30), rx: 14, rz: 13.5 },
+  herbst: { mitte: V(-16.5, 0, 33.5), rx: 14, rz: 17 },
 };
+/** So weit ist der Schienenring von der Mitte weg. */
+export const GLEIS = 57;
 
-/** Brücken: zwei Inseln und wo die Brücke auf jeder ankommt. Von der Heimatinsel aus und einmal außen herum. */
+/**
+ * Brücken: zwei Inseln und wo die Brücke auf jeder ankommt. Von der Heimatinsel aus und einmal außen herum.
+ * Der letzte Steg führt vom Bahnhof zum Zug.
+ */
 export const BRUECKEN = [
-  ['heim', 'wiese', -8.2, 0, -15.4, 0],
-  ['heim', 'schnee', 8.2, 0, 18.2, 0],
-  ['heim', 'wald', -4.5, -4.8, -8.5, -14.2],
-  ['heim', 'wueste', 4.5, -4.8, 8.5, -14.2],
-  ['heim', 'herbst', -4.5, 4.8, -8.5, 15.2],
-  ['heim', 'blumen', 4.5, 4.8, 8.5, 15.2],
-  ['wiese', 'wald', -18.2, -10, -18, -16.8],
-  ['wald', 'wueste', -2.8, -21.5, 2.8, -21.5],
-  ['wueste', 'schnee', 18, -16.8, 21, -11.2],
-  ['schnee', 'blumen', 21.3, 6.6, 17.8, 17.3],
-  ['blumen', 'herbst', 2.8, 22.5, -2.8, 22.5],
-  ['herbst', 'wiese', -17.8, 17.3, -20.5, 8],
+  ['heim', 'wiese', -8.2, 0, -17, 0],
+  ['heim', 'schnee', 8.2, 0, 17, 0],
+  ['heim', 'wald', -4.5, -4.8, -11, -19.2],
+  ['heim', 'wueste', 4.5, -4.8, 11, -19.2],
+  ['heim', 'herbst', -4.5, 4.8, -11, 19.4],
+  ['heim', 'blumen', 4.5, 4.8, 11, 19.2],
+  ['wiese', 'wald', -24, -13.6, -22.5, -19.6],
+  ['wald', 'wueste', -4, -30, 4, -30],
+  ['wueste', 'schnee', 22.5, -19.6, 24, -13.6],
+  ['schnee', 'blumen', 24, 13.6, 22.5, 19.6],
+  ['blumen', 'herbst', 4, 31, -4, 31],
+  ['herbst', 'wiese', -22.5, 19.8, -24, 13.6],
+  ['schnee', null, 43, 0, GLEIS - 2, 0],
 ].map(([a, b, x1, z1, x2, z2]) => ({ inseln: [a, b], enden: [V(x1, 0, z1), V(x2, 0, z2)] }));
 
 /** Die Heimatinsel wächst in Stufen, und ihre Brücken rücken mit. Alle anderen Inseln bleiben, wie sie sind. */

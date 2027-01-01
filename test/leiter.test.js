@@ -3,9 +3,9 @@ import skills from '../src/data/skills.json';
 import { Kind } from '../src/core/kind.js';
 import { Leiter } from '../src/core/leiter.js';
 import { createRng } from '../src/core/uebernommen/random.js';
-import { STATIONEN, ortVon } from '../src/spiel/stationen.js';
+import { gruppeVon } from '../src/spiel/stationen.js';
 
-const station = (id) => ortVon[id];
+const station = (id) => gruppeVon[id];
 const DAY = 86400000;
 const start = new Date(2026, 0, 5).getTime();
 const ergebnis = (o, gut) => ({
@@ -17,14 +17,17 @@ const ergebnis = (o, gut) => ({
   maxHelp: gut ? 0 : 3,
 });
 
-/** Ein Kind spielt `n` Aufgaben, mal ein Angebot, mal an einer Station seiner Wahl. */
+/** Ein Kind spielt `n` Aufgaben an Plätzen, an denen es gerade etwas zu tun gibt. */
 function spiele({ n, seed, koennen }) {
   const rng = createRng(seed);
   const kind = new Kind(skills, { seed, station });
   const folge = [];
+  let behalte = [];
   for (let i = 0; i < n; i++) {
     const now = new Date(start + Math.floor(i / 10) * DAY);
-    const o = rng.next() < 0.6 ? rng.pick(kind.offers({ now })) : kind.taskAt(Object.keys(rng.pick(STATIONEN).spiele));
+    const plaetze = kind.plaetze({ now, behalte });
+    behalte = plaetze.map((p) => p.skill);
+    const o = rng.pick(plaetze);
     const gut = rng.next() < koennen;
     folge.push({ ...o, gut });
     kind.record(ergebnis(o, gut), now);

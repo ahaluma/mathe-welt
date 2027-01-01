@@ -16,7 +16,7 @@ const LANDSCHAFT = {
 };
 
 /** Der Hintergrund als Bühnenbild: Meer, Inseln mit Wegen, Brücken, Schienendamm, dahinter Hügel und Himmel. */
-export function kulisse(scene, { rng, teich, plaetze, gleis }) {
+export function kulisse(scene, { rng, teich, bach, plaetze, gleis }) {
   scene.background = new THREE.Color(0xcfeaf5);
   scene.fog = null;
 
@@ -65,7 +65,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
       return new THREE.Shape(pts);
     });
 
-  grund(kreis(150), 0x4faed6);
+  grund(kreis(210), 0x4faed6);
   grund([...umriss(2.6, 0.3), ring(gleis, 5.4)], 0x62bbdf);
   grund([...umriss(1.5, 0.3), ring(gleis, 3.9)], 0x8ad4ec);
   const [ufer, boden] = [umriss(0.75, 0.12), umriss(0.15)];
@@ -105,9 +105,18 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     const hier = plaetze.filter((p) => inselVon(p) === n);
     const enden = BRUECKEN.flatMap((b) => b.enden.filter((_, i) => b.inseln[i] === n));
     const strecken = enden.map((e) => [e, hier.reduce((a, b) => (a.distanceTo(e) < b.distanceTo(e) ? a : b))]);
-    for (let i = 1; i < hier.length; i++) strecken.push([hier[i - 1], hier[i]]);
+    // Jeder Platz hängt am nächsten, der schon am Wegenetz liegt.
+    const netz = [hier[0]];
+    for (const offen = new Set(hier.slice(1)); offen.size;) {
+      const [p, q] = [...offen]
+        .flatMap((a) => netz.map((b) => [a, b]))
+        .reduce((a, b) => (a[0].distanceTo(a[1]) <= b[0].distanceTo(b[1]) ? a : b));
+      strecken.push([q, p]);
+      netz.push(p);
+      offen.delete(p);
+    }
     for (const [b, r, farbe] of [[0.95, 1.75, rand], [0.8, 1.6, weg]]) // prettier-ignore
-      grund([...strecken.map(([p, q], i) => band(p, q, b, i)), ...hier.map((p) => fleck(p.x, p.z + 0.3, r + 2.2, r + 1.2, 0.02))], farbe); // prettier-ignore
+      grund([...strecken.map(([p, q], i) => band(p, q, b, i)), ...hier.map((p) => fleck(p.x, p.z + 0.3, r + 1.9, r + 0.7, 0.02))], farbe); // prettier-ignore
   }
 
   const { mitte } = teich;
@@ -116,6 +125,25 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   grund(fleck(mitte.x, mitte.z - 0.15, teich.r - 0.25, teich.r - 0.3, 0.03), FARBE.wasser);
   grund(fleck(mitte.x - 0.6, mitte.z - 0.9, teich.r - 1.8, teich.r - 2.2, 0.08), 0x7bcdeb);
 
+  // Der Bach kommt vom Nordufer und endet hinter der Brücke in einer Mulde.
+  const nord = INSELN.wald.mitte.z - INSELN.wald.rz - 0.6;
+  const lauf = (b, unten) => {
+    const seite = (k) =>
+      Array.from({ length: 25 }, (_, i) => {
+        const z = nord + ((bach.z + unten - nord) * i) / 24;
+        const gerade = Math.min(1, Math.abs(z - bach.z) / 4); // an der Brücke fließt er gerade
+        return new THREE.Vector2(bach.x + k * b + Math.sin(z * 1.1) * 0.35 * gerade, -z);
+      });
+    const bogen = Array.from({ length: 9 }, (_, i) => {
+      const a = ((i + 1) / 10) * Math.PI;
+      return new THREE.Vector2(bach.x + Math.cos(a) * b, -(bach.z + unten) - Math.sin(a) * b * 0.6);
+    });
+    return new THREE.Shape([...seite(1), ...bogen, ...seite(-1).reverse()]);
+  };
+  grund(lauf(1.45, 0.45), 0xfff6dc);
+  grund(lauf(1.2, 0.4), 0x4faed6);
+  grund(lauf(0.95, 0.3), FARBE.wasser);
+
   // Der Schienendamm rund um alle Inseln.
   grund(ring(gleis, 2.9), 0xc9b27c);
   grund(ring(gleis, 2.5), 0xe5d8b8);
@@ -123,8 +151,8 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     const ecke = (r, q) => new THREE.Vector2(x + cos * r - sin * q, y + sin * r + cos * q);
     return new THREE.Shape([ecke(-l, -b), ecke(l, -b), ecke(l, b), ecke(-l, b)]);
   };
-  const schwellen = Array.from({ length: 316 }, (_, i) => {
-    const a = (i / 316) * Math.PI * 2;
+  const schwellen = Array.from({ length: 420 }, (_, i) => {
+    const a = (i / 420) * Math.PI * 2;
     return balken(Math.cos(a) * gleis, Math.sin(a) * gleis, Math.cos(a), Math.sin(a), 0.62, 0.12);
   });
   grund(schwellen, FARBE.stamm);
@@ -179,9 +207,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
   );
 
   // Kleine Wellen auf dem Meer.
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 170; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = 8 + Math.sqrt(rng.next()) * 52;
+    const r = 8 + Math.sqrt(rng.next()) * 72;
     const p = new THREE.Vector3(Math.cos(a) * r, 0.01, Math.sin(a) * r);
     if (Math.abs(r - gleis) < 3.5 || mass('heim', p) < 1.9 || namen.some((n) => mass(n, p) < 1.3)) continue;
     const w = flach('welle', [-0.9, -0.2, 0.9, 0.2], (s) =>
@@ -196,6 +224,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
 
   const frei = (p, luft) =>
     Math.hypot(p.x - mitte.x, p.z - mitte.z) > teich.r + 0.9 &&
+    (Math.abs(p.x - bach.x) > 1.9 || p.z > bach.z + 2) &&
     plaetze.every((q) => q.distanceTo(p) > luft) &&
     BRUECKEN.every((b) => b.enden.every((e) => e.distanceTo(p) > 1.8));
   const irgendwo = (n) => {
@@ -292,9 +321,9 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
     o.position.set(0, 0, z);
     scene.add(o);
   };
-  kette('huegel-fern', -76, 112, 11, 0xb4dcc0, 0.13);
-  kette('huegel-mitte', -67, 98, 7, 0x9bd08f, 0.19, 0x74b27a);
-  kette('huegel-nah', -59, 86, 3.6, 0x83c263, 0.24, 0x4f9a55);
+  kette('huegel-fern', -92, 150, 12, 0xb4dcc0, 0.13);
+  kette('huegel-mitte', -83, 132, 7.6, 0x9bd08f, 0.19, 0x74b27a);
+  kette('huegel-nah', -75, 118, 4, 0x83c263, 0.24, 0x4f9a55);
 
   for (const [x, y, k] of [
     [-22, 13, 1.6],
@@ -308,7 +337,7 @@ export function kulisse(scene, { rng, teich, plaetze, gleis }) {
         s.kasten(0xffffff, -1.5, 0.05, 3.1, 0.7, 0.35);
       }, { px: 60, ton: 0.06 }), // prettier-ignore
     );
-    w.position.set(x * 1.4, y + 2, -82);
+    w.position.set(x * 1.4, y + 3, -98);
     w.scale.setScalar(k * 1.5);
     scene.add(w);
   }

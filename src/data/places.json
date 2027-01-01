@@ -1,7 +1,7 @@
 {
   "wiese": {
     "name": "Wiese am Teich",
-    "need": "Tiere kommen an und wollen Futter, Körbe und Verstecke"
+    "need": "Hühner brüten, Enten und Küken haben Hunger"
   },
   "baeckerei": {
     "name": "Bäckerei",
@@ -13,14 +13,14 @@
   },
   "werkstatt": {
     "name": "Werkstatt",
-    "need": "Brücken, Treppen und Häuser aus passenden Teilen bauen"
+    "need": "Brücke, Treppe, Mauer und Turm aus passenden Teilen bauen"
   },
   "garten": {
     "name": "Garten",
-    "need": "Beete, Lichterketten und Zäune in Mustern fortsetzen"
+    "need": "Beete in Mustern bepflanzen, der Schmetterling braucht zwei gleiche Flügel"
   },
   "markt": {
     "name": "Markt",
-    "need": "Kisten beschriften, vergleichen und mit Münzen einkaufen"
+    "need": "Körbe sortieren, Kisten füllen, Mosaik legen und mit Münzen einkaufen"
   }
 }

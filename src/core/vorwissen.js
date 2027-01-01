@@ -169,6 +169,15 @@ export class Vorwissen {
     return out;
   }
 
+  /** Alle erlaubten Aufgaben, die leichteste zuerst. */
+  chancen(erlaubt = () => true) {
+    const p = this.chances();
+    return this.nodes
+      .map(({ skill, level }, i) => ({ skill, level, chance: p[i] }))
+      .filter((o) => this.playable(o.skill) && erlaubt(o))
+      .sort((a, b) => b.chance - a.chance);
+  }
+
   #placeOf({ skill }) {
     return this.skills[skill].place;
   }
