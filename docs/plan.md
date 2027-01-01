@@ -42,7 +42,7 @@ Was gespielt wurde, steht danach auf der Beobachtungsseite hinter dem Zahnrad.
 | Risiko | Gegenmittel |
 | --- | --- |
 | Kinder verstehen eine Aufgabe ohne Worte nicht | der Test mit Kindern prüft das, bevor endgültige Grafik entsteht |
-| In der offenen Welt weiß das Kind nicht wohin | höchstens drei Orte regen sich, der Freund schaut dorthin |
+| In der offenen Welt weiß das Kind nicht wohin | höchstens drei Blasen zeigen zu den nächsten offenen Plätzen, der Freund schaut dorthin |
 | Die Erkennung liegt bei echten Kindern daneben | Einschätzung bleibt vorläufig; Werte in Etappe 6 nachstellen |
 | Die Welt ruckelt auf älteren Tablets | gezeichnete Ausschnitte statt 3D-Formen; in Etappe 2 auf echten Geräten prüfen |
-| 39 Fähigkeiten sind zu viel auf einmal | höchstens drei Orte regen sich; Schwereres kommt erst, wenn das Leichtere sitzt |
+| 39 Fähigkeiten sind zu viel auf einmal | höchstens sechs Plätze sind offen; Schwereres kommt erst, wenn das Leichtere sitzt |

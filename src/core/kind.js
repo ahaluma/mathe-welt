@@ -1,8 +1,8 @@
 import { createLearner, dayNumber, recordTask, isClean, isEased, levelOf } from './uebernommen/learner.js';
-import { Vorwissen, applyKnown, correctPlaced } from './vorwissen.js';
-import { Leiter } from './leiter.js';
+import { VORWISSEN, Vorwissen, applyKnown, correctPlaced } from './vorwissen.js';
+import { Leiter, scheitert } from './leiter.js';
 import { offersFor } from './angebote.js';
-import { openSkills } from './uebernommen/skills.js';
+import { focusSkills, openSkills } from './uebernommen/skills.js';
 
 /**
  * Ein Kind im Spiel: Die Welt fragt nach Angeboten und meldet, was gespielt wurde. Ob das Vorwissen
@@ -36,6 +36,51 @@ export class Kind {
     return [{ role: 'steigern', skill, level: this.leiter.stufe(skill), eased: false }, ...andere.slice(0, 2)];
   }
 
+  /**
+   * An welchen Plätzen der Welt es gerade etwas zu tun gibt: die Angebote und dazu, was sonst noch passt.
+   * Was schon offen war (`behalte`), bleibt es, solange es passt. Nach zwei mühsamen Aufgaben kommt nichts dazu.
+   */
+  plaetze({ now = new Date(), behalte = [], anzahl = 6 } = {}) {
+    const out = this.offers({ now });
+    const dazu = (ids) => {
+      for (const id of ids) {
+        if (out.length >= anzahl) return;
+        if (id !== this.zuletzt && !out.some((o) => o.skill === id)) out.push({ role: 'offen', ...this.taskFor(id) });
+      }
+    };
+    if (this.#muede()) return out;
+    const passt = this.#passend();
+    dazu(behalte.filter((id) => passt.includes(id)));
+    dazu(passt);
+    // Schon das erste Mal gibt es mehr als einen Platz: das Leichteste, was es gibt.
+    if (this.vorwissen && out.length < 3)
+      dazu(this.#nachLeichtigkeit().map((o) => o.skill).slice(0, 4 - out.length)); // prettier-ignore
+    return out;
+  }
+
+  /** Die letzten beiden Aufgaben waren mühsam. */
+  #muede() {
+    if (this.vorwissen) return this.vorwissen.seen.length > 1 && this.vorwissen.seen.slice(-2).every((s) => !s.clean);
+    const h = this.learner.history;
+    return h.length > 1 && h.slice(-2).every(scheitert);
+  }
+
+  /** Alle Fähigkeiten, deren Aufgabe gerade passt, das Wichtigste zuerst. */
+  #passend() {
+    if (this.vorwissen)
+      return this.#nachLeichtigkeit().filter((o) => o.chance >= VORWISSEN.usual).map((o) => o.skill); // prettier-ignore
+    const offen = openSkills(this.skills, this.learner).filter((id) => this.playable(id) && this.#dran(id));
+    const zuletzt = this.learner.history.map((r) => r.skill);
+    const gelernt = Object.keys(this.learner.skills)
+      .filter((id) => this.learner.skills[id].attempts && this.playable(id) && !offen.includes(id))
+      .sort((a, b) => zuletzt.lastIndexOf(a) - zuletzt.lastIndexOf(b));
+    return [...focusSkills(this.skills, this.learner, offen, offen.length), ...gelernt];
+  }
+
+  #nachLeichtigkeit() {
+    return this.vorwissen.chancen(({ skill, level }) => this.#dran(skill) && level === this.leiter.stufe(skill));
+  }
+
   /** Was zuletzt gespielt wurde. */
   get zuletzt() {
     return (this.vorwissen ? this.vorwissen.seen : this.learner.history).at(-1)?.skill;
@@ -60,7 +105,7 @@ export class Kind {
     return this.leiter.dran(id, (x) => this.playable(x) && (!offen || offen.includes(x)));
   }
 
-  /** Welche Stufe gespielt wird, wenn das Kind von sich aus zu einem Ort geht, an dem sich gerade nichts regt. */
+  /** Die Aufgabe, die bei dieser Fähigkeit gerade passt. */
   taskFor(skill) {
     const level = this.leiter.stufe(skill);
     // Kleinere Zahlen gibt es nur auf der Stufe, auf der das Lernmodell sie für nötig hält.
@@ -69,25 +114,6 @@ export class Kind {
       level,
       eased: !this.vorwissen && level === levelOf(this.learner, skill) && isEased(this.learner, skill),
     };
-  }
-
-  /**
-   * Was an einem Ort mit mehreren Fähigkeiten drankommt, wenn sich dort gerade nichts regt: eine, die schon
-   * offen oder gelernt ist, und davon die, die am längsten nicht dran war. Ist noch keine offen, die leichteste.
-   * Steigt das Kind hier gerade schnell, geht es damit weiter.
-   */
-  taskAt(ids) {
-    const kann = this.vorwissen
-      ? ids.filter((id) => this.vorwissen.likely(id))
-      : ids.filter((id) => this.learner.skills[id].attempts > 0 || openSkills(this.skills, this.learner).includes(id));
-    const zuletzt = this.vorwissen ? this.vorwissen.seen.map((s) => s.skill) : this.learner.history.map((r) => r.skill);
-    const steigt = ids.filter((id) => this.playable(id) && this.leiter.steigt(id));
-    const wahl = steigt.length
-      ? steigt
-      : kann
-          .filter((id) => this.playable(id) && this.#dran(id))
-          .sort((a, b) => zuletzt.lastIndexOf(a) - zuletzt.lastIndexOf(b));
-    return this.taskFor(wahl[0] ?? this.leiter.leichteste(ids));
   }
 
   /** result: wie bei `recordTask`; `difficulty` ist die Stufe, `obstacle` der Spielort. */

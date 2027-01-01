@@ -2,7 +2,7 @@
   "sort": {
     "name": "Sortieren",
     "strand": "muster",
-    "place": "wiese",
+    "place": "markt",
     "maxLevel": 3,
     "needs": {}
   },
@@ -63,7 +63,7 @@
   "position": {
     "name": "Lage und Bauplan",
     "strand": "raum",
-    "place": "werkstatt",
+    "place": "markt",
     "maxLevel": 3,
     "needs": {
       "shapes": 2
@@ -137,7 +137,7 @@
   "chance": {
     "name": "Wahrscheinlichkeit",
     "strand": "muster",
-    "place": "wiese",
+    "place": "markt",
     "maxLevel": 3,
     "needs": {
       "compare-sets": 3,
@@ -211,7 +211,7 @@
   "symmetry": {
     "name": "Symmetrie",
     "strand": "raum",
-    "place": "werkstatt",
+    "place": "garten",
     "maxLevel": 3,
     "needs": {
       "position": 2
@@ -313,7 +313,7 @@
   "difference": {
     "name": "Unterschied",
     "strand": "rechnen",
-    "place": "markt",
+    "place": "wiese",
     "maxLevel": 3,
     "needs": {
       "compare-sets": 2,

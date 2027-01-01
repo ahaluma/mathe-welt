@@ -3,9 +3,9 @@ import skills from '../src/data/skills.json';
 import { Kind } from '../src/core/kind.js';
 import { Leiter } from '../src/core/leiter.js';
 import { createRng } from '../src/core/uebernommen/random.js';
-import { STATIONEN, ortVon } from '../src/spiel/stationen.js';
+import { gruppeVon } from '../src/spiel/stationen.js';
 
-const station = (id) => ortVon[id];
+const station = (id) => gruppeVon[id];
 const DAY = 86400000;
 const start = new Date(2026, 0, 5).getTime();
 const ergebnis = (o, gut) => ({
@@ -17,14 +17,17 @@ const ergebnis = (o, gut) => ({
   maxHelp: gut ? 0 : 3,
 });
 
-/** Ein Kind spielt `n` Aufgaben, mal ein Angebot, mal an einer Station seiner Wahl. */
+/** Ein Kind spielt `n` Aufgaben an Plätzen, an denen es gerade etwas zu tun gibt. */
 function spiele({ n, seed, koennen }) {
   const rng = createRng(seed);
   const kind = new Kind(skills, { seed, station });
   const folge = [];
+  let behalte = [];
   for (let i = 0; i < n; i++) {
     const now = new Date(start + Math.floor(i / 10) * DAY);
-    const o = rng.next() < 0.6 ? rng.pick(kind.offers({ now })) : kind.taskAt(Object.keys(rng.pick(STATIONEN).spiele));
+    const plaetze = kind.plaetze({ now, behalte });
+    behalte = plaetze.map((p) => p.skill);
+    const o = rng.pick(plaetze);
     const gut = rng.next() < koennen;
     folge.push({ ...o, gut });
     kind.record(ergebnis(o, gut), now);
@@ -33,8 +36,10 @@ function spiele({ n, seed, koennen }) {
 }
 
 describe('Jede Station beginnt leicht und wird schnell schwerer, bis etwas scheitert', () => {
-  it('ohne Scheitern bringt jede saubere Aufgabe die nächste Stufe, danach erst zwei', () => {
-    for (const koennen of [1, 0.8, 0.4])
+  // Je Können ein eigener Test: Zusammen dauern 15 simulierte Kinder auf langsamen Rechnern zu lange.
+  it.each([1, 0.8, 0.4])(
+    'Können %d: jede saubere Aufgabe eine Stufe, nach dem ersten Scheitern erst zwei',
+    (koennen) => {
       for (let seed = 1; seed <= 5; seed++) {
         const stand = {};
         for (const { skill, level, gut, eased } of spiele({ n: 150, seed, koennen })) {
@@ -46,7 +51,8 @@ describe('Jede Station beginnt leicht und wird schnell schwerer, bis etwas schei
           if (!gut) s.gescheitert = true;
         }
       }
-  });
+    },
+  );
 
   it('wer die erste Aufgabe schafft, bekommt an derselben Station gleich die nächste Stufe angeboten', () => {
     const kind = new Kind(skills, { seed: 1, station });

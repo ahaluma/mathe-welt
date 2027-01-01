@@ -1,35 +1,79 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import skills from '../src/data/skills.json';
 import { Kind } from '../src/core/kind.js';
-import { STATIONEN, ortVon } from '../src/spiel/stationen.js';
+import { BACH, STATIONEN, TEICH, gruppeVon, platzVon } from '../src/spiel/stationen.js';
+import { inselVon, mass } from '../src/spiel/inseln.js';
 
-describe('Spielorte', () => {
-  it('jede Fähigkeit wird an genau einem Ort gespielt', () => {
-    const alle = STATIONEN.flatMap((s) => Object.keys(s.spiele));
-    expect([...alle].sort()).toEqual(Object.keys(skills).sort());
-    expect(Object.keys(ortVon)).toHaveLength(alle.length);
+describe('Plätze', () => {
+  it('jede Aufgabenart hat genau einen festen Platz', () => {
+    expect(STATIONEN.map((s) => s.id).sort()).toEqual(Object.keys(skills).sort());
+    for (const s of STATIONEN) expect(Object.keys(s.spiele)).toEqual([s.id]);
   });
 
-  it('an einem Spielplatz gehört alles zum selben Ort', () => {
-    for (const s of STATIONEN) expect(new Set(Object.keys(s.spiele).map((id) => skills[id].place)).size, s.id).toBe(1);
+  it('die Plätze liegen auf ihrer Insel und kommen sich nicht in die Quere', () => {
+    for (const a of STATIONEN) {
+      expect(inselVon(a.platz), a.id).toBe(a.insel);
+      for (const b of STATIONEN)
+        if (a !== b) expect(a.platz.distanceTo(b.platz), `${a.id} ${b.id}`).toBeGreaterThan(6.8);
+    }
   });
 
-  it('wer von sich aus hingeht, bekommt etwas Leichtes und nicht zweimal dasselbe', () => {
-    const kind = new Kind(skills, { seed: 1 });
-    const markt = Object.keys(STATIONEN.find((s) => s.id === 'markt').spiele);
-    expect(kind.taskAt(markt)).toMatchObject({ skill: 'numeral-set', level: 1 });
-    kind.vorwissen = null;
-    const spielt = (skill, difficulty) =>
-      kind.record({ skill, taskType: skill, obstacle: skill, difficulty, solved: true, mistakes: 0, maxHelp: 0 });
-    const kennt = ['sort', 'compare-sets'];
-    // Eine angefangene Fähigkeit steigt erst bis oben, danach wechseln sie sich ab.
-    for (const id of kennt)
-      for (let l = 1; l <= skills[id].maxLevel; l++) {
-        if (l > 1) expect(kind.taskAt(kennt)).toMatchObject({ skill: id, level: l });
-        spielt(id, l);
-      }
-    expect(kind.taskAt(kennt).skill).toBe('sort');
-    spielt('sort', 3);
-    expect(kind.taskAt(kennt).skill).toBe('compare-sets');
+  it('auf einer Insel gehört alles zum selben Ort', () => {
+    for (const insel of ['wiese', 'wueste', 'herbst', 'schnee', 'blumen', 'wald'])
+      expect(new Set(STATIONEN.filter((s) => s.insel === insel).map((s) => skills[s.id].place)).size, insel).toBe(1);
+  });
+
+  it('Brücken und Enten sind dort, wo Wasser ist', () => {
+    expect(BACH.distanceTo(platzVon('length').platz)).toBeLessThan(1);
+    expect(mass('wald', BACH)).toBeLessThan(1);
+    const floss = platzVon('one-to-one').platz.clone();
+    floss.z -= 1.7;
+    expect(floss.distanceTo(TEICH.mitte)).toBeLessThan(TEICH.r);
+  });
+});
+
+describe('Was es zu tun gibt', () => {
+  const now = new Date('2026-01-05T10:00:00');
+  let kind;
+  beforeAll(() => (kind = new Kind(skills, { seed: 1, station: (id) => gruppeVon[id] })));
+  const spiele = ({ skill, level }, gut) =>
+    kind.record(
+      { skill, taskType: skill, obstacle: skill, difficulty: level, solved: true, mistakes: gut ? 0 : 3, maxHelp: gut ? 0 : 3 },
+      now,
+    ); // prettier-ignore
+
+  it('schon am Anfang gibt es mehrere Plätze, und nirgends zweimal dasselbe', () => {
+    const plaetze = kind.plaetze({ now });
+    expect(plaetze.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(plaetze.map((o) => o.skill)).size).toBe(plaetze.length);
+  });
+
+  it('was offen war, bleibt offen, solange es passt', () => {
+    const vorher = kind.plaetze({ now });
+    spiele(vorher[0], true);
+    const behalte = vorher.slice(1).map((o) => o.skill);
+    const nachher = kind.plaetze({ now, behalte }).map((o) => o.skill);
+    expect(behalte.filter((id) => nachher.includes(id)).length).toBeGreaterThanOrEqual(behalte.length - 2);
+  });
+
+  it('nach zwei mühsamen Aufgaben wird es ruhiger', () => {
+    for (let i = 0; i < 2; i++) spiele(kind.plaetze({ now })[0], false);
+    expect(kind.plaetze({ now }).length).toBeLessThanOrEqual(3);
+  });
+
+  it('es gibt immer etwas zu tun, von der ersten bis zur letzten Aufgabe', () => {
+    const k = new Kind(skills, { seed: 2, station: (id) => gruppeVon[id] });
+    let behalte = [];
+    const gesehen = new Set();
+    for (let i = 0; i < 400; i++) {
+      const tag = new Date(now.getTime() + Math.floor(i / 12) * 864e5);
+      const plaetze = k.plaetze({ now: tag, behalte });
+      expect(plaetze.length, `Aufgabe ${i}`).toBeGreaterThanOrEqual(2);
+      const o = plaetze[i % plaetze.length];
+      gesehen.add(o.skill);
+      k.record({ skill: o.skill, taskType: o.skill, obstacle: o.skill, difficulty: o.level, solved: true, mistakes: 0, maxHelp: 0 }, tag); // prettier-ignore
+      behalte = plaetze.map((p) => p.skill);
+    }
+    expect(gesehen.size).toBe(Object.keys(skills).length);
   });
 });

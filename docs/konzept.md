@@ -43,16 +43,26 @@ Jede der 39 Fähigkeiten hat einen Ort ([places.json](../src/data/places.json),
 
 | Ort | Was dort los ist | Fähigkeiten |
 | --- | --- | --- |
-| Wiese am Teich | Tiere kommen an und wollen Futter, Körbe und Verstecke | Sortieren, auf einen Blick erkennen, jedem genau eins, zählen, Mengen vergleichen, Mengen bleiben gleich, schätzen, Wahrscheinlichkeit |
-| Bäckerei | Bleche füllen, Kisten packen, gerecht verteilen | Ergänzen, Fünfer- und Zehner-Freunde, Fünf und Zehn als Struktur, zerlegen, wegnehmen, verdoppeln, teilen |
-| Bahnhof | Wagen ordnen, Gleise ergänzen, der Zug soll fahren | Zahlenreihe, rückwärts zählen, Ziffern, erster/zweiter/dritter, eins mehr/weniger, Uhr, zuerst und dann |
-| Werkstatt | Brücken, Treppen und Häuser aus passenden Teilen | Formen, Körper, Länge, nach Länge ordnen, Lage, Symmetrie, Gewicht, Füllmenge |
-| Garten | Beete, Lichterketten und Zäune fortsetzen | Muster fortsetzen, Fehler finden, abbilden, übertragen |
-| Markt | Kisten beschriften, vergleichen, mit Münzen einkaufen | Ziffer und Menge, gleiche Menge anders gezeigt, Unterschied, Geld |
+| Wiese am Teich | Hühner brüten, Enten und Küken haben Hunger | Zählen, auf einen Blick erkennen, schätzen, jedem genau eins, Mengen vergleichen, Mengen bleiben gleich, Unterschied |
+| Herbst: Bäckerei | Bleche füllen, Kisten packen, gerecht verteilen | Ergänzen, Fünfer- und Zehner-Freunde, Fünf und Zehn als Struktur, zerlegen, wegnehmen, verdoppeln, teilen |
+| Schnee: Bahnhof | Wagen ordnen, Koffer und Gäste unterbringen | Zahlenreihe, rückwärts zählen, Ziffern, erster/zweiter/dritter, eins mehr/weniger, Uhr, zuerst und dann |
+| Wald: Werkstatt | Brücke, Treppe, Mauer und Turm aus passenden Teilen | Formen, Körper, Länge, nach Länge ordnen, Gewicht, Füllmenge |
+| Blumen: Garten | Beete bepflanzen, der Schmetterling braucht zwei gleiche Flügel | Muster fortsetzen, Fehler finden, abbilden, übertragen, Symmetrie |
+| Wüste: Markt | Körbe sortieren, Kisten füllen, Mosaik legen, einkaufen | Sortieren, Lage, Wahrscheinlichkeit, Ziffer und Menge, gleiche Menge anders gezeigt, Geld |
 
-Die Wiese hat drei Spielplätze (Körbe, Teich, Nest) und der Bahnhof zwei (Depot, Bahnsteig), die anderen
-Orte je einen. Regt sich dort nichts, spielt das Kind beim Hingehen etwas, das es schon kennt. Gesprochen
-wird nur an zwei Stellen, an denen das Zahlwort selbst dazugehört: bei Ziffern und bei der Uhr.
+**Jede Aufgabenart hat genau einen festen Platz**, dort wo sie hingehört: die Brücke am Bach, das Floß am
+Teich, die Eier beim Huhn. Am Platz selbst ist zu sehen, ob es etwas zu tun gibt:
+
+- **Passt die Aufgabe gerade zum Lernstand, fehlt dort etwas:** Die Brücke ist gebrochen, und ein Küken
+  kommt nicht hinüber.
+- **Passt sie gerade nicht, ist alles heil**, und es gibt nichts zu tun. Kaputt gehen darf etwas vor den
+  Augen des Kindes, heil wird es nur, wenn das Kind weiter weg ist.
+- **Nach der Aufgabe ist genau das zu sehen, was das Kind bewirkt hat:** Aus drei Eiern schlüpfen drei
+  Küken. Lässt sich nichts Passendes zeigen, ändert sich nichts. Geht das Kind auf eine andere Insel, ist
+  der Platz wieder wie vorher.
+
+Gesprochen wird nur an zwei Stellen, an denen das Zahlwort selbst dazugehört: bei Ziffern und bei der Uhr.
+Code: [src/spiel/stationen.js](../src/spiel/stationen.js).
 
 Später möglich: zählen bis 20, Wege und Raster, einfache Bildtabellen. Bewusst nicht dabei sind
 Rechenaufgaben mit Zeichen (3 + 2 = ?), Stellenwert und alles, wofür das Kind lesen müsste.
@@ -82,12 +92,12 @@ und wirklicher Stufe je Fähigkeit; „ohne“ heißt, jedes Kind beginnt bei nu
 
 | Kind kann | Aufgaben | Sauber gelöst | Fehler | Ohne Erkennung | 2+ Stufen zu hoch |
 | --- | --- | --- | --- | --- | --- |
-| nichts | 6,0 | 25 % | 0,00 | 0,00 | 0 % |
-| 10 % der Stufen | 17,7 | 52 % | 0,26 | 0,31 | 0 % |
-| 25 % der Stufen | 23,1 | 68 % | 0,54 | 0,77 | 4 % |
-| 50 % der Stufen | 23,5 | 74 % | 0,92 | 1,56 | 7 % |
-| 75 % der Stufen | 23,5 | 81 % | 0,89 | 2,33 | 5 % |
-| alles | 23,9 | 88 % | 0,62 | 3,10 | 0 % |
+| nichts | 6,1 | 25 % | 0,01 | 0,00 | 0 % |
+| 10 % der Stufen | 19,1 | 55 % | 0,25 | 0,31 | 0 % |
+| 25 % der Stufen | 23,4 | 67 % | 0,54 | 0,77 | 3 % |
+| 50 % der Stufen | 24,0 | 76 % | 0,93 | 1,56 | 8 % |
+| 75 % der Stufen | 23,6 | 81 % | 0,93 | 2,33 | 5 % |
+| alles | 24,0 | 88 % | 0,71 | 3,10 | 0 % |
 
 Die Erkennung hilft vor allem Kindern, die schon viel können. Bei Kindern mit wenig Vorwissen ist der
 Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wissen. Ob die Annahmen
@@ -95,12 +105,12 @@ Gewinn klein. Die simulierten Kinder haben absichtlich sehr ungleichmäßiges Wi
 
 ## 5. Reihenfolge der Aktivitäten
 
-**Die Leiter: Jede Station beginnt leicht und wird schnell schwerer, bis zum ersten Mal etwas
+**Die Leiter: Jeder Platz beginnt leicht und wird schnell schwerer, bis zum ersten Mal etwas
 scheitert.** Das gilt für jedes Kind.
 
-- Die erste Aufgabe an jeder Station ist ihre leichteste. Die nächste Fähigkeit kommt dort erst, wenn
-  die davor einmal sauber gelöst ist oder dreimal versucht wurde.
-- Jede saubere Aufgabe bringt sofort die nächste Stufe, und dieselbe Station bietet sie gleich an.
+- Verwandte Plätze bilden eine Gruppe, zum Beispiel alle Muster. In einer Gruppe kommt das Leichteste zuerst,
+  und der nächste Platz öffnet sich erst, wenn der davor einmal sauber gelöst ist oder dreimal versucht wurde.
+- Jede saubere Aufgabe bringt sofort die nächste Stufe, und derselbe Platz bietet sie nach ein paar Sekunden an.
 - Sobald eine Fähigkeit einmal gescheitert ist, braucht sie zwei saubere Aufgaben je Stufe.
 - Nach zweimal Scheitern ohne saubere Aufgabe dazwischen geht es eine Stufe zurück.
 - Gescheitert heißt: nicht gelöst, nur mit einem Schritt des Freundes gelöst oder mindestens zwei
@@ -108,7 +118,7 @@ scheitert.** Das gilt für jedes Kind.
 
 Code: [src/core/leiter.js](../src/core/leiter.js).
 
-Nach der Erkennung regt sich an bis zu drei Orten etwas, und das Kind wählt frei:
+An bis zu sechs Plätzen gibt es zugleich etwas zu tun, und das Kind wählt frei. Drei davon wählt das Spiel so:
 
 | Angebot | Was es ist |
 | --- | --- |
@@ -119,7 +129,8 @@ Nach der Erkennung regt sich an bis zu drei Orten etwas, und das Kind wählt fre
 - Eine Fähigkeit öffnet sich, wenn ihre Voraussetzungen gezeigt sind.
 - Als sicher gelernt gilt eine Stufe, wenn 3 der letzten 4 Aufgaben sauber waren, an mindestens zwei Tagen, und
   Raten das nicht erklärt. Sie kommt nach 2, 5 und 10 Tagen wieder.
-- Nach zwei mühsamen Aufgaben gibt es nichts Neues, sondern Leichtes.
+- Die übrigen Plätze sind, was sonst noch passt. Was offen war, bleibt offen, solange es passt.
+- Nach zwei mühsamen Aufgaben sind es höchstens drei Plätze, und es kommt nichts Neues, sondern Leichtes.
 
 Code: [src/core/angebote.js](../src/core/angebote.js), Regeln der Stufen: `src/core/uebernommen/learner.js`.
 
@@ -127,8 +138,8 @@ Code: [src/core/angebote.js](../src/core/angebote.js), Regeln der Stufen: `src/c
 
 - **Die Welt ist auch ohne Aufgabe ein Spielzeug:** In Pfützen springen, Enten anstupsen, auf dem Zug
   mitfahren, rutschen. Nichts davon wird gemessen.
-- **Jede gelöste Aufgabe verändert etwas, das gleich zu sehen ist:** Ein Küken schlüpft, ein Wagen hängt am
-  Zug. Geht das Kind auf eine andere Insel, ist die Landschaft wieder frisch.
+- **Jede gelöste Aufgabe verändert etwas, das gleich zu sehen ist:** Aus den Eiern schlüpfen
+  genauso viele Küken, die Brücke ist wieder ganz. Geht das Kind auf eine andere Insel, ist die Landschaft wieder frisch.
 - **Sterne und Geschenke** lassen die Heimatinsel wachsen (Abschnitt 3).
 - **Überraschungen:** Tageszeit, Wetter und Besucher wechseln.
 - **Der Freund** läuft mit, zeigt nach einer Pause, *wo* es weitergeht, und darf sich selbst irren.
