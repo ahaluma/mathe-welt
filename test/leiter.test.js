@@ -36,8 +36,10 @@ function spiele({ n, seed, koennen }) {
 }
 
 describe('Jede Station beginnt leicht und wird schnell schwerer, bis etwas scheitert', () => {
-  it('ohne Scheitern bringt jede saubere Aufgabe die nächste Stufe, danach erst zwei', () => {
-    for (const koennen of [1, 0.8, 0.4])
+  // Je Können ein eigener Test: Zusammen dauern 15 simulierte Kinder auf langsamen Rechnern zu lange.
+  it.each([1, 0.8, 0.4])(
+    'Können %d: jede saubere Aufgabe eine Stufe, nach dem ersten Scheitern erst zwei',
+    (koennen) => {
       for (let seed = 1; seed <= 5; seed++) {
         const stand = {};
         for (const { skill, level, gut, eased } of spiele({ n: 150, seed, koennen })) {
@@ -49,7 +51,8 @@ describe('Jede Station beginnt leicht und wird schnell schwerer, bis etwas schei
           if (!gut) s.gescheitert = true;
         }
       }
-  });
+    },
+  );
 
   it('wer die erste Aufgabe schafft, bekommt an derselben Station gleich die nächste Stufe angeboten', () => {
     const kind = new Kind(skills, { seed: 1, station });
