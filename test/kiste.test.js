@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/core/uebernommen/random.js';
-import { STATIONEN } from '../src/spiel/stationen.js';
+import { gruppeVon } from '../src/spiel/stationen.js';
 import { HEIMSTUFEN } from '../src/spiel/inseln.js';
 import { DINGE } from '../src/spiel/insel.js';
 import { DINGE_VON, GUETE, belohne, heimStufe, inDerKiste, uebernimm } from '../src/spiel/kiste.js';
@@ -10,7 +10,7 @@ const summe = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 describe('Sterne, Geschenke und Kiste', () => {
   it('jeder Spielplatz hat eigene Dinge, jedes nur einmal, und alle lassen sich aufstellen', () => {
-    expect(Object.keys(DINGE_VON).sort()).toEqual([...new Set(STATIONEN.map((s) => s.gruppe))].sort());
+    expect(Object.keys(DINGE_VON).sort()).toEqual([...new Set(Object.values(gruppeVon))].sort());
     expect(new Set(ALLE).size).toBe(ALLE.length);
     expect([...ALLE].sort()).toEqual(Object.keys(DINGE).sort());
   });

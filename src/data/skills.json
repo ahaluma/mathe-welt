@@ -63,7 +63,7 @@
   "position": {
     "name": "Lage und Bauplan",
     "strand": "raum",
-    "place": "markt",
+    "place": "werkstatt",
     "maxLevel": 3,
     "needs": {
       "shapes": 2

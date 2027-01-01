@@ -151,8 +151,8 @@ export function kulisse(scene, { rng, teich, bach, plaetze, gleis }) {
     const ecke = (r, q) => new THREE.Vector2(x + cos * r - sin * q, y + sin * r + cos * q);
     return new THREE.Shape([ecke(-l, -b), ecke(l, -b), ecke(l, b), ecke(-l, b)]);
   };
-  const schwellen = Array.from({ length: 420 }, (_, i) => {
-    const a = (i / 420) * Math.PI * 2;
+  const schwellen = Array.from({ length: 346 }, (_, i) => {
+    const a = (i / 346) * Math.PI * 2;
     return balken(Math.cos(a) * gleis, Math.sin(a) * gleis, Math.cos(a), Math.sin(a), 0.62, 0.12);
   });
   grund(schwellen, FARBE.stamm);
@@ -207,9 +207,9 @@ export function kulisse(scene, { rng, teich, bach, plaetze, gleis }) {
   );
 
   // Kleine Wellen auf dem Meer.
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 130; i++) {
     const a = rng.next() * Math.PI * 2;
-    const r = 8 + Math.sqrt(rng.next()) * 72;
+    const r = 8 + Math.sqrt(rng.next()) * 62;
     const p = new THREE.Vector3(Math.cos(a) * r, 0.01, Math.sin(a) * r);
     if (Math.abs(r - gleis) < 3.5 || mass('heim', p) < 1.9 || namen.some((n) => mass(n, p) < 1.3)) continue;
     const w = flach('welle', [-0.9, -0.2, 0.9, 0.2], (s) =>
@@ -321,9 +321,9 @@ export function kulisse(scene, { rng, teich, bach, plaetze, gleis }) {
     o.position.set(0, 0, z);
     scene.add(o);
   };
-  kette('huegel-fern', -92, 150, 12, 0xb4dcc0, 0.13);
-  kette('huegel-mitte', -83, 132, 7.6, 0x9bd08f, 0.19, 0x74b27a);
-  kette('huegel-nah', -75, 118, 4, 0x83c263, 0.24, 0x4f9a55);
+  kette('huegel-fern', -82, 130, 11.5, 0xb4dcc0, 0.13);
+  kette('huegel-mitte', -73, 114, 7.2, 0x9bd08f, 0.19, 0x74b27a);
+  kette('huegel-nah', -65, 100, 3.8, 0x83c263, 0.24, 0x4f9a55);
 
   for (const [x, y, k] of [
     [-22, 13, 1.6],
@@ -337,7 +337,7 @@ export function kulisse(scene, { rng, teich, bach, plaetze, gleis }) {
         s.kasten(0xffffff, -1.5, 0.05, 3.1, 0.7, 0.35);
       }, { px: 60, ton: 0.06 }), // prettier-ignore
     );
-    w.position.set(x * 1.4, y + 3, -98);
+    w.position.set(x * 1.4, y + 2.5, -88);
     w.scale.setScalar(k * 1.5);
     scene.add(w);
   }

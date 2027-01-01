@@ -95,8 +95,10 @@ async function spiele(skill, level, mitZiehen) {
   await page.evaluate(
     ([skill, level]) => {
       const s = window.__spiel;
-      s.offers = new Map([[skill, { skill, level, eased: false }]]);
-      const ort = s.tal.stationen.find((x) => x.id === skill);
+
+      const ort = s.tal.stationen.find((x) => x.aufgaben[skill]);
+      s.tal.zeige(ort, 'heil');
+      s.offers = new Map([[ort.id, { skill, level, eased: false }]]);
       s.kind3d.position.copy(ort.platz).z += 6;
       s.geheZu(ort.id);
     },
@@ -177,8 +179,8 @@ if (teil > 1 || nur) await ende();
 // Hilfe: Wer nichts tut, bekommt am Ende alles bis auf den letzten Schritt gezeigt.
 await page.evaluate(() => {
   const s = window.__spiel;
-  s.offers = new Map([['sort', { skill: 'sort', level: 2 }]]);
-  const { platz } = s.tal.stationen.find((x) => x.id === 'sort');
+  s.offers = new Map([['koerbe', { skill: 'sort', level: 2 }]]);
+  const { platz } = s.tal.stationen.find((x) => x.id === 'koerbe');
   s.kind3d.position.copy(platz).z += 6;
   s.geheZu('sort');
 });
@@ -196,7 +198,7 @@ pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'Zurück 
 console.log('ok Hilfe und Weggehen');
 
 // Zug fahren und auf dem Pilz hüpfen.
-await page.evaluate(() => window.__spiel.kind3d.position.set(52, 0, 0));
+await page.evaluate(() => window.__spiel.kind3d.position.set(42, 0, 0));
 await vor(3);
 const zugOrt = await page.evaluate(() =>
   window.__spiel.aufSchirm(window.__spiel.tal.zug.lok.position.clone().setY(0.6)),
@@ -300,13 +302,13 @@ const platz = (id) =>
     const sieht = (l) => l.every((o) => o.visible);
     return { zustand: s.zustand, rest: s.rest?.length ?? 0, heil: sieht(s.da.heil), offen: sieht(s.da.offen) };
   }, id);
-const kueken = async () => Math.max(0, (await platz('count')).rest - 2); // ohne Huhn und Nest
+const kueken = async () => Math.max(0, (await platz('nest')).rest - 2); // ohne Huhn und Nest
 let eier = 0;
 const neuesKueken = async () => {
   await page.evaluate(() => {
     const s = window.__spiel;
-    s.offers = new Map([['count', { skill: 'count', level: 1 }]]);
-    s.kind3d.position.copy(s.tal.stationen.find((x) => x.id === 'count').platz).z += 6;
+    s.offers = new Map([['nest', { skill: 'count', level: 1 }]]);
+    s.kind3d.position.copy(s.tal.stationen.find((x) => x.id === 'nest').platz).z += 6;
     s.geheZu('count');
   });
   await bis('aufgabe');
@@ -324,7 +326,7 @@ pruefe((await kueken()) === 0, 'Zu Hause liegt noch ein Küken auf der Wiese');
 // Der fünfte Stern bringt ein Paket. Das Ding darin gibt es genau einmal, und hier wird es schöner.
 await page.evaluate((alle) => {
   const { stand, kind3d } = window.__spiel;
-  kind3d.position.set(-25, 0, -2); // zu Hause würde gleich die Insel wachsen
+  kind3d.position.set(-22, 0, 2); // zu Hause würde gleich die Insel wachsen
   stand.sterne = 104;
   for (const k of alle) stand.kiste[k] = 3;
   stand.kiste.kueken = 1;
@@ -361,19 +363,19 @@ const zurBruecke = (angebote) =>
   page.evaluate((angebote) => {
     const s = window.__spiel;
     s.offers = new Map(angebote);
-    const p = s.tal.stationen.find((x) => x.id === 'length');
+    const p = s.tal.stationen.find((x) => x.id === 'bruecke');
     s.tal.zeige(p, 'heil');
     s.kind3d.position.copy(p.platz).z += 6;
     s.geheZu('length');
   }, angebote);
 await zurBruecke([]);
 await vor(3);
-pruefe((await platz('length')).heil && !(await platz('length')).offen, 'Die Brücke ist nicht heil');
+pruefe((await platz('bruecke')).heil && !(await platz('bruecke')).offen, 'Die Brücke ist nicht heil');
 pruefe((await page.evaluate(() => window.__spiel.zustand)) === 'welt', 'An der heilen Brücke beginnt eine Aufgabe');
 await bild('bruecke-heil');
-await zurBruecke([['length', { skill: 'length', level: 1 }]]);
+await zurBruecke([['bruecke', { skill: 'length', level: 1 }]]);
 await vor(0.3);
-pruefe((await platz('length')).offen && !(await platz('length')).heil, 'Die Brücke ist nicht kaputt');
+pruefe((await platz('bruecke')).offen && !(await platz('bruecke')).heil, 'Die Brücke ist nicht kaputt');
 await vor(0.1);
 await bild('bruecke-kaputt');
 await bis('aufgabe');
